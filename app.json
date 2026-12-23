@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "fantasy-play-caller",
+    "name": "FF Helper",
     "slug": "fantasy-play-caller",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,7 +24,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "FF Helper",
+      "shortName": "FF Helper"
     },
     "plugins": [
       "expo-notifications"

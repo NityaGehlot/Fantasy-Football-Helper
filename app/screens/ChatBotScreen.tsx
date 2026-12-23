@@ -14,6 +14,7 @@ import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { radius, shadowFor, type Palette } from "../theme";
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
+import BrandMark from '../components/BrandMark';
 
 const BLANK = "____";
 
@@ -160,8 +161,8 @@ export default function ChatBotScreen() {
       >
         {chatMessages.length === 0 && (
           <View style={styles.welcome}>
-            <View style={styles.welcomeIcon}>
-              <Ionicons name="sparkles" size={26} color={colors.primary} />
+            <View style={{ marginBottom: 4 }}>
+              <BrandMark size={56} />
             </View>
             <Text style={styles.welcomeTitle}>Your fantasy assistant</Text>
             <Text style={styles.welcomeText}>
@@ -178,8 +179,8 @@ export default function ChatBotScreen() {
           return (
             <View key={m.id} style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
               {!isUser && (
-                <View style={styles.avatar}>
-                  <Ionicons name="sparkles" size={14} color={colors.onPrimary} />
+                <View style={{ marginRight: 6 }}>
+                  <BrandMark size={26} />
                 </View>
               )}
               <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble]}>

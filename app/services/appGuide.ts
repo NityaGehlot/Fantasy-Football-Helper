@@ -197,9 +197,10 @@ export function matchGuide(question: string, limit = 3): GuideTopic[] {
 }
 
 // The first-run tutorial: a short walk through the app.
-export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string }[] = [
+export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string; logo?: boolean }[] = [
   {
     icon: 'american-football',
+    logo: true,
     title: 'Welcome to Fantasy Football Helper',
     body: 'Your Sleeper league, with smarter advice: live win odds, lineup checks, injury and IR help, a trade agent and an AI assistant that explains its picks. Here is a quick tour.',
   },

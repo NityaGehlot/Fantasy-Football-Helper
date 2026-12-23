@@ -18,6 +18,7 @@ import TradeIdeasScreen from "./screens/TradeIdeasScreen";
 import ExtensionScreen from "./screens/ExtensionScreen";
 import FollowingScreen from "./screens/FollowingScreen";
 import LeaguesModal from './components/LeaguesModal';
+import BrandMark from './components/BrandMark';
 import NotificationBell from './components/NotificationBell';
 import HelpAssistant from './components/HelpAssistant';
 import Tutorial from './components/Tutorial';
@@ -202,7 +203,12 @@ function TabNavigator() {
         headerShadowVisible: false,
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      {/* Home's top bar carries the logo; other tabs keep plain titles. */}
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ headerLeft: () => <View style={{ marginLeft: 16 }}><BrandMark size={28} /></View> }}
+      />
       <Tab.Screen name="Fantasy" component={FantasyScreen} />
       <Tab.Screen name="Trades" component={TradeIdeasScreen} options={{ title: 'Trade Agent', tabBarLabel: 'Trades' }} />
       <Tab.Screen name="ChatBot" component={ChatBotScreen} options={{ title: 'AI Assistant', tabBarLabel: 'Assistant' }} />

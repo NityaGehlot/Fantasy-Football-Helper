@@ -12,6 +12,7 @@ import { TUTORIAL_STEPS } from '../services/appGuide';
 import { finishTutorial, openTutorial, shouldAutoStart, tutorialDone, useTutorialVisible } from '../services/onboarding';
 import LeaguesModal from './LeaguesModal';
 import LeagueIdHelp from './LeagueIdHelp';
+import BrandMark from './BrandMark';
 import { navigationRef } from '../navigationRef';
 import { radius, shadowFor, type Palette } from '../theme';
 
@@ -61,9 +62,13 @@ export default function Tutorial() {
               ))}
             </View>
             <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ alignItems: 'center', gap: 12 }}>
-              <View style={styles.icon}>
-                <Ionicons name={s.icon as any} size={30} color={colors.primary} />
-              </View>
+              {s.logo ? (
+                <BrandMark size={64} />
+              ) : (
+                <View style={styles.icon}>
+                  <Ionicons name={s.icon as any} size={30} color={colors.primary} />
+                </View>
+              )}
               <Text style={styles.title}>{s.title}</Text>
               <Text style={styles.body}>{s.body}</Text>
               {s.topic === 'add-league' && <LeagueIdHelp />}
