@@ -12,6 +12,7 @@ import { TUTORIAL_STEPS } from '../services/appGuide';
 import { finishTutorial, openTutorial, shouldAutoStart, tutorialDone, useTutorialVisible } from '../services/onboarding';
 import LeaguesModal from './LeaguesModal';
 import LeagueIdHelp from './LeagueIdHelp';
+import { navigationRef } from '../navigationRef';
 import { radius, shadowFor, type Palette } from '../theme';
 
 export default function Tutorial() {
@@ -66,6 +67,19 @@ export default function Tutorial() {
               <Text style={styles.title}>{s.title}</Text>
               <Text style={styles.body}>{s.body}</Text>
               {s.topic === 'add-league' && <LeagueIdHelp />}
+              {s.topic === 'extension' && (
+                <Pressable
+                  style={styles.inlineBtn}
+                  onPress={() => {
+                    finishTutorial(uid);
+                    if (navigationRef.isReady()) navigationRef.navigate('Extension');
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="extension-puzzle-outline" size={16} color={colors.primary} />
+                  <Text style={styles.inlineBtnText}>Set it up now</Text>
+                </Pressable>
+              )}
             </ScrollView>
             <View style={styles.buttons}>
               {step > 0 ? (
@@ -104,6 +118,8 @@ const makeStyles = (c: Palette) => ({
   progress: { flexDirection: 'row' as const, gap: 5, justifyContent: 'center' as const, marginBottom: 16 },
   dot: { width: 22, height: 4, borderRadius: 2, backgroundColor: c.border },
   icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
+  inlineBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  inlineBtnText: { color: c.primary, fontWeight: '800' as const, fontSize: 13 },
   title: { fontSize: 20, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const },
   body: { fontSize: 14, color: c.textMuted, lineHeight: 21, textAlign: 'center' as const },
   buttons: { flexDirection: 'row' as const, gap: 10, marginTop: 18 },

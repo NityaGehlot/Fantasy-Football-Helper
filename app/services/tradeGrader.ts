@@ -76,7 +76,7 @@ export function counterMessage(partner: string, counter: CounterOffer): string {
 }
 
 export const fetchTradeFor = (leagueId: string, rosterId: number, ownerId: string | undefined, playerId: string) =>
-  post<{ owner: string | null; mine?: boolean; ideas: TradeIdea[] }>('/trade-for', { leagueId, rosterId, ownerId, playerId });
+  post<{ owner: string | null; mine?: boolean; ideas: TradeIdea[]; deadline?: { open: boolean; label: string } }>('/trade-for', { leagueId, rosterId, ownerId, playerId });
 
 export const gradeTradeOffer = (args: { leagueId: string; rosterId: number; ownerId?: string; partnerRosterId: number; give: string[]; get: string[]; mode?: 'send' | 'receive' }) =>
   post<TradeGrade>('/grade-trade', args);

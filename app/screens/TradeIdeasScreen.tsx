@@ -17,6 +17,7 @@ import {
 import { radius, shadowFor, getPositionColor, type Palette } from '../theme';
 import TradeGrader from '../components/TradeGrader';
 import TradeOffers from '../components/TradeOffers';
+import TradeDeadlineBanner from '../components/TradeDeadlineBanner';
 
 const GUIDE_DISMISSED_KEY = 'ffh_trade_guide_dismissed_v1';
 
@@ -356,6 +357,8 @@ export default function TradeIdeasScreen() {
           <Text style={styles.guideLine}>• Tap any number (or its ⓘ) to see what it means.</Text>
         </View>
       )}
+
+      {activeLeagueId && <TradeDeadlineBanner leagueId={activeLeagueId} />}
 
       {activeLeagueId && (
         <TradeOffers

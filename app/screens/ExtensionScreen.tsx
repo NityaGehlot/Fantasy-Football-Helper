@@ -10,15 +10,21 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { auth } from '../services/firebase';
 import { createPairing, unlinkDevice, watchLinkedDevices, type LinkedDevice } from '../services/extensionLink';
 import { formatCode, PAIRING_TTL_MS } from '../services/pairingCode';
-import { newlyLinked, seenAgo } from '../services/extensionTrades';
+import { newlyLinked, seenAgo, setupSteps } from '../services/extensionTrades';
 import { radius, type Palette } from '../theme';
 
 const ZIP_PATH = '/ffhelper-extension.zip';
-const INSTALL_STEPS = [
-  'Download the extension and unzip it.',
-  'In Chrome, Edge or Brave, open chrome://extensions and turn on Developer mode (top right).',
-  'Click Load unpacked and choose the unzipped folder.',
-  'Click the FF Helper icon in your toolbar and enter the code below.',
+// What to do for each setup step (setupSteps says which are done).
+const STEP_DETAILS = [
+  'Click Download below. Your browser saves ffhelper-extension.zip; double-click it to unzip it into a folder.',
+  'In Chrome, Edge or Brave, type chrome://extensions in the address bar and press Enter. Turn on Developer mode (switch at the top right), click Load unpacked (top left) and pick the ffhelper-extension folder. Then click the puzzle-piece icon in the toolbar and pin FF Helper.',
+  'Come back to this page and click Connect this browser, or type the code into the FF Helper popup.',
+];
+const TROUBLESHOOTING: { q: string; a: string }[] = [
+  { q: "I don't see Developer mode", a: 'It is a switch at the top right of the chrome://extensions page. In Edge it is on the left side, under Extensions.' },
+  { q: 'Safari or Firefox', a: 'The extension works in Chrome, Edge and Brave for now. Open FF Helper in one of those to set it up.' },
+  { q: "I'm on my phone", a: 'Phones cannot run browser extensions. Set it up on a computer; the offers then show in the app on your phone too.' },
+  { q: 'Connected, but no offers show up', a: 'Open your league on sleeper.com (the Trades page is best). Then click the FF Helper icon and choose Check what I see.' },
 ];
 
 // Pick a name to show in the extension. Never the email address.
@@ -35,10 +41,53 @@ export default function ExtensionScreen() {
   const [downloadError, setDownloadError] = useState('');
   const [now, setNow] = useState(Date.now());
   const [justLinked, setJustLinked] = useState(false);
+  // Is the extension installed in this browser? (Its bridge marks the page; web only.)
+  const [installed, setInstalled] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [openHelp, setOpenHelp] = useState<number | null>(null);
   // Browsers (id -> link time) when the current code was made, to notice the one that links.
   const devicesAtCode = useRef(new Map<string, number>());
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const check = () => setInstalled(!!(globalThis as any).document?.documentElement?.getAttribute('data-ffh-extension'));
+    check();
+    const id = setInterval(check, 2000); // notices an install without reloading
+    return () => clearInterval(id);
+  }, []);
+
+  // One click: make a code and hand it to the extension in this browser (it asks you to confirm).
+  const connectHere = async () => {
+    if (!user || Platform.OS !== 'web') return;
+    setConnecting(true);
+    setError('');
+    try {
+      const label = labelFor(user);
+      devicesAtCode.current = new Map((devices ?? []).map(d => [d.id, d.linkedAt]));
+      const { code } = await createPairing(user.uid, label);
+      const w: any = globalThis;
+      const result: any = await new Promise(resolve => {
+        const onMsg = (e: any) => {
+          if (e.source !== w || e.origin !== w.location.origin || e.data?.tag !== 'ffh-pair-result-v1') return;
+          w.removeEventListener('message', onMsg);
+          resolve(e.data);
+        };
+        w.addEventListener('message', onMsg);
+        w.postMessage({ tag: 'ffh-pair-v1', code, label }, w.location.origin);
+        setTimeout(() => { w.removeEventListener('message', onMsg); resolve({ ok: false, error: 'timeout' }); }, 60000);
+      });
+      if (result.ok) setJustLinked(true);
+      else if (result.error !== 'declined') setError(result.error === 'timeout' ? "The extension didn't answer. Reload this page and try again." : "Couldn't connect. Try again, or use a code instead.");
+    } catch {
+      setError("Couldn't connect. Check your connection and try again.");
+    } finally {
+      setConnecting(false);
+    }
+  };
+  const linked = (devices?.length ?? 0) > 0;
+  const steps = setupSteps({ installed, linked });
 
   useEffect(() => {
     if (!user) return;
@@ -124,10 +173,17 @@ export default function ExtensionScreen() {
         <Text style={styles.note}>Browser extensions run on computers. Open FF Helper on your computer's browser to download it.</Text>
       )}
       <View style={styles.steps}>
-        {INSTALL_STEPS.map((s, i) => (
-          <View key={s} style={styles.step}>
-            <Text style={styles.stepNum}>{i + 1}</Text>
-            <Text style={styles.stepText}>{s}</Text>
+        {steps.map((st, i) => (
+          <View key={st.title} style={styles.step}>
+            {st.done ? (
+              <Ionicons name="checkmark-circle" size={22} color={colors.success} accessibilityLabel="Done" />
+            ) : (
+              <Text style={styles.stepNum}>{i + 1}</Text>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.stepTitle, st.done && { color: colors.textMuted }]}>{st.title}</Text>
+              {!st.done && <Text style={styles.stepText}>{STEP_DETAILS[i]}</Text>}
+            </View>
           </View>
         ))}
       </View>
@@ -153,10 +209,19 @@ export default function ExtensionScreen() {
         </View>
       ) : (
         <View style={{ gap: 8 }}>
+          {installed && (
+            <>
+              <Pressable style={styles.primaryBtn} onPress={connectHere} disabled={connecting} accessibilityRole="button">
+                {connecting ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="flash-outline" size={18} color={colors.onPrimary} />}
+                <Text style={styles.primaryText}>Connect this browser</Text>
+              </Pressable>
+              <Text style={styles.note}>The extension asks you to confirm. Using another computer? Get a code instead.</Text>
+            </>
+          )}
           {expired && <Text style={styles.note}>That code expired. Make a new one.</Text>}
-          <Pressable style={styles.primaryBtn} onPress={makeCode} disabled={creating} accessibilityRole="button">
-            {creating ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="key-outline" size={18} color={colors.onPrimary} />}
-            <Text style={styles.primaryText}>{expired ? 'Make a new code' : 'Get a connect code'}</Text>
+          <Pressable style={installed ? styles.secondaryBtn : styles.primaryBtn} onPress={makeCode} disabled={creating} accessibilityRole="button">
+            {creating ? <ActivityIndicator color={installed ? colors.primary : colors.onPrimary} /> : <Ionicons name="key-outline" size={18} color={installed ? colors.primary : colors.onPrimary} />}
+            <Text style={installed ? styles.secondaryText : styles.primaryText}>{expired ? 'Make a new code' : 'Get a connect code'}</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
@@ -183,6 +248,19 @@ export default function ExtensionScreen() {
           </View>
         </>
       )}
+
+      <Text style={styles.h2}>Having trouble?</Text>
+      <View style={styles.list}>
+        {TROUBLESHOOTING.map((t, i) => (
+          <Pressable key={t.q} style={styles.helpRow} onPress={() => setOpenHelp(openHelp === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: openHelp === i }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.deviceName, { flex: 1 }]}>{t.q}</Text>
+              <Ionicons name={openHelp === i ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
+            </View>
+            {openHelp === i && <Text style={styles.stepText}>{t.a}</Text>}
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -204,6 +282,10 @@ const makeStyles = (c: Palette) => ({
   steps: { gap: 8 },
   step: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
   stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.primarySoft, color: c.primary, fontWeight: '800' as const, fontSize: 12, textAlign: 'center' as const, lineHeight: 22 },
+  stepTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text, marginBottom: 2 },
+  secondaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 10 },
+  secondaryText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
+  helpRow: { padding: 12, gap: 6, borderTopWidth: 1, borderTopColor: c.border },
   stepText: { flex: 1, fontSize: 14, lineHeight: 21, color: c.text },
   // The one bold element: the code, set like a jersey number.
   codeCard: { alignItems: 'center' as const, gap: 10, paddingVertical: 22, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 2, borderColor: c.primary },

@@ -3,6 +3,7 @@
 // Each handler returns the LLM prompt plus a plain-text fallback answer built from the same
 // pre-computed numbers, which is shown if the local model is unavailable.
 
+import { tradeDeadline } from "../utils/tradeDeadline";
 import { DEFAULT_SLOTS, SLOT_ELIGIBILITY } from "./lineup";
 import { getLineupCheck } from "./lineupCheck";
 import { evaluateTrade, generateTradeIdeas, LeagueTeam, TradePlayer } from "./tradeEngine";
@@ -413,8 +414,17 @@ export async function handleAdvisorQuestion(
   switch (intent) {
     case "waiver":
       return await handleWaiver(message, ctx, me);
-    case "trade":
-      return handleTrade(message, ctx, me);
+    case "trade": {
+      // Trades after the deadline can't be made: say so instead of suggesting some.
+      const deadline = tradeDeadline(ctx.league, await getNflState().catch(() => null));
+      if (!deadline.open) return { reply: `${deadline.label}, so trades can't be made now. Waiver pickups and your lineup are where you can still improve your team.`, fallback: "" };
+      const result = handleTrade(message, ctx, me);
+      if (deadline.weeksLeft === 0) {
+        const note = `\n\nNote: ${deadline.label}. Any trade has to be sent and accepted before it passes.`;
+        return { ...result, prompt: result.prompt ? `${result.prompt}\nMention that the trade deadline is this week.` : result.prompt, fallback: `${result.fallback}${note}` };
+      }
+      return result;
+    }
     case "draft":
       return handleDraft(message, ctx, me);
     case "start_sit":

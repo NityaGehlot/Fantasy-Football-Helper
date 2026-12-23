@@ -11,6 +11,7 @@ import PlayerCard from '../components/PlayerCard';
 import SearchBarAndFilter from '../components/SearchBarAndFilter';
 import LeagueNewsCarousel from '../components/LeagueNewsCarousel';
 import FavoritesNews from '../components/FavoritesNews';
+import ExtensionPromoCard from '../components/ExtensionPromoCard';
 import DropAlerts from '../components/DropAlerts';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -102,6 +103,8 @@ export default function HomeScreen() {
       <LeagueNewsCarousel />
 
       <FavoritesNews players={players} />
+
+      <ExtensionPromoCard />
 
       <TouchableOpacity style={styles.compareCard} onPress={() => navigation.navigate('ComparePlayer', {})}>
         <View style={styles.compareIcon}>

@@ -1,4 +1,5 @@
 // app/backend/routes.ts
+import { tradeDeadline } from "./utils/tradeDeadline";
 import { mergeTransactions, tradeFitsLeague, validateExtraTransactions } from "./utils/extraTransactions";
 import { Router, Request, Response } from "express";
 import fetch from "node-fetch";
@@ -704,8 +705,11 @@ export function registerRoutes(router: Router): void {
       const owner = ctx.teams.find(t => t.players.some(p => p.id === String(playerId)));
       if (!owner) return res.json({ owner: null, ideas: [] });
       if (owner.rosterId === ctx.me.rosterId) return res.json({ owner: owner.teamName, mine: true, ideas: [] });
+      // Past the league's trade deadline: no offers to suggest.
+      const deadline = tradeDeadline(ctx.league, await getNflState().catch(() => null));
+      if (!deadline.open) return res.json({ owner: owner.teamName, ideas: [], deadline });
       await addPlayoffSchedules(ctx);
-      res.json({ owner: owner.teamName, ideas: tradeForPlayer(ctx.me, owner, String(playerId), ctx.slots) });
+      res.json({ owner: owner.teamName, ideas: tradeForPlayer(ctx.me, owner, String(playerId), ctx.slots), deadline });
     } catch (err: any) {
       console.error("❌ Trade-for failed:", err);
       res.status(500).json({ error: err?.message || "Failed to build a trade" });
@@ -841,6 +845,18 @@ ANSWER:`;
   // ===============================
   // Trade Agent: trade ideas for the user's team
   // ===============================
+  // Your league's trade deadline, for the Trades tab banner.
+  router.get("/trade-deadline", async (req: Request, res: Response) => {
+    const leagueId = String(req.query.leagueId ?? "");
+    if (!leagueId) return res.status(400).json({ error: "leagueId is required" });
+    try {
+      const [league, state] = await Promise.all([getLeague(leagueId), getNflState().catch(() => null)]);
+      res.json(tradeDeadline(league, state));
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Failed to read the trade deadline" });
+    }
+  });
+
   router.post("/trade-ideas", async (req: Request, res: Response) => {
     const { leagueId, rosterId, ownerId, untouchable } = (req.body ?? {}) as {
       leagueId?: string;
@@ -857,6 +873,11 @@ ANSWER:`;
       if (!ctx.me) {
         return res.status(404).json({ error: "Your team was not found in this league." });
       }
+      // Past your league's trade deadline: no ideas (they couldn't be made anyway).
+      const deadline = tradeDeadline(ctx.league, await getNflState().catch(() => null));
+      if (!deadline.open) {
+        return res.json({ generatedAt: new Date().toISOString(), season: ctx.values.season, leagueId: String(leagueId), ideas: [], deadline });
+      }
       await addPlayoffSchedules(ctx);
       const others = ctx.teams.filter(t => t.rosterId !== ctx.me!.rosterId);
       const ideas = generateTradeIdeas(ctx.me, others, ctx.slots, {
@@ -872,6 +893,7 @@ ANSWER:`;
         season: ctx.values.season,
         leagueId: String(leagueId),
         ideas,
+        deadline,
       });
     } catch (err) {
       console.error("❌ Trade ideas failed:", err);

@@ -18,12 +18,12 @@ mkdirSync(dist, { recursive: true });
 
 const common = { bundle: true, minify: false, target: 'chrome111', logLevel: 'warning', legalComments: 'none' };
 // Content scripts and the popup are classic scripts; the background worker is a module.
-await build({ ...common, entryPoints: ['content-main', 'content-relay', 'popup'].map(n => join(src, `${n}.ts`)), outdir: dist, format: 'iife' });
+await build({ ...common, entryPoints: ['content-main', 'content-relay', 'app-bridge', 'popup'].map(n => join(src, `${n}.ts`)), outdir: dist, format: 'iife' });
 await build({ ...common, entryPoints: [join(src, 'background.ts')], outdir: dist, format: 'esm' });
 
 copyFileSync(join(root, 'extension/manifest.json'), join(dist, 'manifest.json'));
 copyFileSync(join(src, 'popup.html'), join(dist, 'popup.html'));
-copyFileSync(join(root, 'assets/icon.png'), join(dist, 'icon.png'));
+for (const size of [16, 48, 128]) copyFileSync(join(root, `assets/brand/ext-${size}.png`), join(dist, `icon-${size}.png`));
 copyFileSync(join(root, 'extension/PRIVACY.md'), join(dist, 'PRIVACY.md'));
 
 const files = {};

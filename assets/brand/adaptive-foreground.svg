@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.62) translate(-512 -512)">
+    <g transform="rotate(-35 512 512)"><path d="M132 512 C 250 296, 774 296, 892 512 C 774 728, 250 728, 132 512 Z" fill="#ffffff"/>
+    <clipPath id="ballclip"><path d="M132 512 C 250 296, 774 296, 892 512 C 774 728, 250 728, 132 512 Z"/></clipPath>
+    <path class="stripe" clip-path="url(#ballclip)" d="M282 330 C 262 420, 262 604, 282 694 M742 330 C 762 420, 762 604, 742 694" stroke="#4f46e5" stroke-width="26" fill="none" stroke-linecap="round"/></g>
+    <path d="M330 640 C 430 640, 470 560, 520 500 S 620 400, 690 380" stroke="#f59e0b" stroke-width="54" fill="none" stroke-linecap="round"/>
+    <path d="M640 318 L 744 366 L 676 452 Z" fill="#f59e0b" stroke="#f59e0b" stroke-width="18" stroke-linejoin="round"/>
+    <circle cx="330" cy="640" r="34" fill="#1e1b4b"/>
+  </g>
+</svg>

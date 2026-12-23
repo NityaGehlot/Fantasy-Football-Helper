@@ -49,3 +49,12 @@ export function draftPickLines(picks: unknown[] | undefined, myRosterId: number)
 export function newlyLinked(before: Map<string, number>, after: { id: string; linkedAt: number }[]): boolean {
   return after.some(d => before.get(d.id) !== d.linkedAt);
 }
+
+/** The three setup steps, ticked off as the app sees the extension installed and linked. */
+export function setupSteps({ installed, linked }: { installed: boolean; linked: boolean }): { title: string; done: boolean }[] {
+  return [
+    { title: 'Download the extension', done: installed },
+    { title: 'Add it to Chrome', done: installed },
+    { title: 'Connect it to your account', done: linked },
+  ];
+}

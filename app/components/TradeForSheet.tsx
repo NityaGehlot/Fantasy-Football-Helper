@@ -30,16 +30,20 @@ export default function TradeForSheet({
   const [owner, setOwner] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
   const [error, setError] = useState('');
+  // Set when the league's trade deadline has passed.
+  const [closed, setClosed] = useState('');
 
   useEffect(() => {
     if (!visible || !player) return;
     setIdeas(null);
     setPick(0);
     setError('');
+    setClosed('');
     fetchTradeFor(leagueId, team.rosterId, team.ownerId, player.id)
       .then(d => {
         setOwner(d.owner);
         setIdeas(d.ideas ?? []);
+        if (d.deadline && !d.deadline.open) setClosed(d.deadline.label);
       })
       .catch(e => setError(e?.message || 'Could not build a trade'));
   }, [visible, player?.id, leagueId]);
@@ -61,6 +65,8 @@ export default function TradeForSheet({
             <Text style={styles.error}>{error}</Text>
           ) : ideas === null ? (
             <ActivityIndicator style={{ padding: 24 }} />
+          ) : closed ? (
+            <Text style={styles.sub}>{closed}, so trades can't be made now.</Text>
           ) : !idea ? (
             <Text style={styles.sub}>
               {owner ? `Couldn't find a fair offer to ${owner} for him from your roster right now.` : "He isn't on a team in your league."}

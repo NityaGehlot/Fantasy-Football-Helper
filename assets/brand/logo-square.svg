@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- FF Helper mark: a football whose laces become a play route (chalk arrow) -->
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b52f0"/>
+      <stop offset="1" stop-color="#3b33c9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="0" fill="url(#field)"/>
+  <g transform="rotate(-35 512 512)">
+    <path d="M132 512 C 250 296, 774 296, 892 512 C 774 728, 250 728, 132 512 Z" fill="#ffffff"/>
+    <clipPath id="ballclip"><path d="M132 512 C 250 296, 774 296, 892 512 C 774 728, 250 728, 132 512 Z"/></clipPath>
+    <path class="stripe" clip-path="url(#ballclip)" d="M282 330 C 262 420, 262 604, 282 694 M742 330 C 762 420, 762 604, 742 694" stroke="#4f46e5" stroke-width="26" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- the route: starts low-left, cuts up and to the right -->
+  <path d="M330 640 C 430 640, 470 560, 520 500 S 620 400, 690 380" stroke="#f59e0b" stroke-width="54" fill="none" stroke-linecap="round"/>
+  <path d="M640 318 L 744 366 L 676 452 Z" fill="#f59e0b" stroke="#f59e0b" stroke-width="18" stroke-linejoin="round"/>
+  <circle cx="330" cy="640" r="34" fill="#1e1b4b"/>
+</svg>

@@ -16,6 +16,13 @@ export type GuideTopic = {
 
 export const GUIDE: GuideTopic[] = [
   {
+    id: 'extension',
+    title: 'See trade offers people send you (browser extension)',
+    keywords: ['extension', 'chrome', 'offer', 'offers', 'pending', 'browser', 'plugin', 'install', 'connect'],
+    answer:
+      "Sleeper only shares trade offers once they're accepted. The FF Helper browser extension (Chrome, Edge or Brave on a computer) notices the pending offers on sleeper.com and brings them to the Trades tab, graded. Set it up from your profile icon (top right) → Browser extension: download it, add it to Chrome, then click Connect this browser.",
+  },
+  {
     id: 'add-league',
     title: 'Add your Sleeper league',
     keywords: ['league', 'add', 'id', 'sleeper', 'connect', 'link', 'switch'],
@@ -202,6 +209,12 @@ export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?
   { icon: 'sparkles', title: 'Assistant: start/sit and more', body: GUIDE.find(g => g.id === 'start-sit')!.answer },
   { icon: 'swap-horizontal', title: 'Trades', body: GUIDE.find(g => g.id === 'trades')!.answer },
   { icon: 'notifications', title: 'Notifications', body: GUIDE.find(g => g.id === 'notifications')!.answer },
+  {
+    icon: 'extension-puzzle',
+    title: 'See offers people send you',
+    body: "Sleeper only shares trade offers once they're accepted. Add the FF Helper browser extension on your computer and pending offers show up in the Trades tab, graded. Set it up now, or later from the account menu (profile icon, top right) → Browser extension.",
+    topic: 'extension',
+  },
   {
     icon: 'help-circle',
     title: "You're ready",

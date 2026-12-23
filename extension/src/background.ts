@@ -9,6 +9,7 @@ import { firebaseConfig } from '../../app/services/firebaseConfig';
 import { normalizeCode } from '../../app/services/pairingCode';
 import type { CapturedTrade } from './capture';
 import { shouldWrite } from './writeGate';
+import { isAppPage } from './messages';
 
 const VERSION = chrome.runtime.getManifest().version;
 const app = initializeApp(firebaseConfig);
@@ -64,6 +65,21 @@ async function claimCode(input: string): Promise<{ ok: true; label: string } | {
     const link: Link = { uid: p.uid, label: String(p.label ?? 'your account'), linkedAt: now };
     await chrome.storage.local.set({ link, unlinked: false });
     return { ok: true, label: link.label };
+  } catch (e) {
+    return isDenied(e) ? { error: 'expired_or_used' } : { error: 'network' };
+  }
+}
+
+/** The account name on a pairing code (for the one-click confirmation), without claiming it. */
+async function peekCode(input: string): Promise<{ label: string } | { error: 'invalid' | 'expired_or_used' | 'network' }> {
+  const code = normalizeCode(input);
+  if (!code) return { error: 'invalid' };
+  try {
+    await me();
+    const snap = await getDoc(doc(db, 'extensionPairings', code));
+    const p = snap.data() as any;
+    if (!snap.exists() || p?.claimedBy) return { error: 'expired_or_used' };
+    return { label: String(p.label ?? 'an FF Helper account').slice(0, 60) };
   } catch (e) {
     return isDenied(e) ? { error: 'expired_or_used' } : { error: 'network' };
   }
@@ -137,6 +153,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     // Offline or sign-in trouble: skip this batch; the next Sleeper response retries.
     remember(trades).then(() => saveTrades(trades)).catch(() => undefined);
     return;
+  }
+  // One-click connect from the FF Helper web app: first the account name for the confirmation
+  // (read from the pairing record), then the claim once the person has confirmed.
+  if ((msg?.type === 'peek' || msg?.type === 'claim') && sender.id === chrome.runtime.id && isAppPage(sender.url)) {
+    (msg.type === 'peek' ? peekCode(String(msg.code ?? '')) : claimCode(String(msg.code ?? ''))).then(reply);
+    return true;
   }
   // Everything else must come from one of this extension's own pages (the popup).
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(''))) return;

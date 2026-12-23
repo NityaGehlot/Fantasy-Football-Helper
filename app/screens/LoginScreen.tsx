@@ -1,4 +1,4 @@
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image } from "react-native";
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -197,13 +197,13 @@ export default function LoginScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
-        <View style={styles.logo}>
-          <Ionicons
-            name={view === "sent" ? "mail-open-outline" : view === "done" ? "checkmark-circle-outline" : view === "signin" || view === "register" ? "american-football" : "key-outline"}
-            size={26}
-            color="#93c5fd"
-          />
-        </View>
+        {view === "signin" || view === "register" ? (
+          <Image source={require("../../assets/brand/ext-128.png")} style={styles.logoImage} accessibilityLabel="FF Helper logo" />
+        ) : (
+          <View style={styles.logo}>
+            <Ionicons name={view === "sent" ? "mail-open-outline" : view === "done" ? "checkmark-circle-outline" : "key-outline"} size={26} color="#93c5fd" />
+          </View>
+        )}
         <Text style={styles.brand}>Fantasy Football Helper</Text>
         <Text style={styles.title}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
@@ -344,6 +344,7 @@ const styles = StyleSheet.create({
     borderColor: "#1e293b",
     boxShadow: "0px 20px 40px rgba(0,0,0,0.4)",
   },
+  logoImage: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, marginBottom: 10 },
   logo: {
     alignSelf: "center",
     width: 52,

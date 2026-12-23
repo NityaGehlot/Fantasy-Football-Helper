@@ -25,3 +25,29 @@ test("a trade is saved at most every 30 seconds unless its status changes", () =
   assert.equal(shouldWrite(last, t("9", "complete"), 10_000), true);
   assert.equal(shouldWrite(last, t("9"), 31_000), true);
 });
+
+import { isPairRequest, PAIR_TAG } from "../../extension/src/messages";
+import { setupSteps } from "../../app/services/extensionTrades";
+
+test("one-click connect: only a well-formed request from the app page is accepted", () => {
+  assert.equal(isPairRequest({ tag: PAIR_TAG, code: "AB3DEF7H", label: "Nitya" }), true);
+  assert.equal(isPairRequest({ tag: PAIR_TAG, code: "bad", label: "Nitya" }), false);
+  assert.equal(isPairRequest({ tag: PAIR_TAG, code: "AB3DEF7H" }), false); // must say whose account
+  assert.equal(isPairRequest({ tag: "other", code: "AB3DEF7H", label: "x" }), false);
+  assert.equal(isPairRequest({ tag: PAIR_TAG, code: "AB3DEF7H", label: "x".repeat(200) }), false);
+});
+
+test("setup checklist ticks itself off", () => {
+  assert.deepEqual(setupSteps({ installed: false, linked: false }).map(s => s.done), [false, false, false]);
+  assert.deepEqual(setupSteps({ installed: true, linked: false }).map(s => s.done), [true, true, false]);
+  assert.deepEqual(setupSteps({ installed: true, linked: true }).map(s => s.done), [true, true, true]);
+  assert.equal(setupSteps({ installed: false, linked: true })[2].done, true); // linked from another computer
+});
+
+import { pairConfirmText } from "../../extension/src/messages";
+
+test("the connect confirmation names the account from the pairing record and the asking site", () => {
+  const text = pairConfirmText("Nitya", "localhost:8081");
+  assert.match(text, /Nitya's account/);
+  assert.match(text, /localhost:8081/);
+});

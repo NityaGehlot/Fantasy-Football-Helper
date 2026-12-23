@@ -14,9 +14,10 @@
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
     { "matches": ["https://sleeper.com/*"], "js": ["content-main.js"], "run_at": "document_start", "world": "MAIN" },
-    { "matches": ["https://sleeper.com/*"], "js": ["content-relay.js"], "run_at": "document_start" }
+    { "matches": ["https://sleeper.com/*"], "js": ["content-relay.js"], "run_at": "document_start" },
+    { "matches": ["http://localhost/*", "http://127.0.0.1/*"], "js": ["app-bridge.js"], "run_at": "document_start" }
   ],
-  "action": { "default_popup": "popup.html", "default_title": "FF Helper", "default_icon": { "16": "icon.png", "48": "icon.png", "128": "icon.png" } },
-  "icons": { "16": "icon.png", "48": "icon.png", "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_title": "FF Helper", "default_icon": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" } },
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
   "minimum_chrome_version": "111"
 }
