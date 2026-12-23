@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { auth } from '../services/firebase';
@@ -45,6 +46,7 @@ export default function ExtensionScreen() {
   const [installed, setInstalled] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [openHelp, setOpenHelp] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
   // Browsers (id -> link time) when the current code was made, to notice the one that links.
   const devicesAtCode = useRef(new Map<string, number>());
 
@@ -106,6 +108,18 @@ export default function ExtensionScreen() {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [pairing?.code]);
+
+  // Copy the code (with its dash: the extension accepts either) and confirm for 2 seconds.
+  const copyCode = async () => {
+    if (!pairing) return;
+    try {
+      await Clipboard.setStringAsync(formatCode(pairing.code));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Couldn't copy. Select the code and copy it instead.");
+    }
+  };
 
   const makeCode = async () => {
     if (!user) return;
@@ -205,6 +219,10 @@ export default function ExtensionScreen() {
           <View style={styles.bar}>
             <View style={[styles.barFill, { width: `${(left / PAIRING_TTL_MS) * 100}%` }]} />
           </View>
+          <Pressable style={styles.copyBtn} onPress={copyCode} accessibilityRole="button" accessibilityLabel={copied ? 'Code copied' : 'Copy code'}>
+            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={copied ? colors.success : colors.primary} />
+            <Text style={[styles.copyText, copied && { color: colors.success }]}>{copied ? 'Copied' : 'Copy code'}</Text>
+          </Pressable>
           <Text style={styles.codeHint}>Works once, for {mmss} more</Text>
         </View>
       ) : (
@@ -282,6 +300,8 @@ const makeStyles = (c: Palette) => ({
   steps: { gap: 8 },
   step: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
   stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.primarySoft, color: c.primary, fontWeight: '800' as const, fontSize: 12, textAlign: 'center' as const, lineHeight: 22 },
+  copyBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
+  copyText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
   stepTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text, marginBottom: 2 },
   secondaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 10 },
   secondaryText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
