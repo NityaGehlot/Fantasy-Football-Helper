@@ -136,3 +136,6 @@ node_modules
 extension/dist/
 public/ffhelper-extension.zip
 *.patch
+
+# Expo web build cache
+.expo/web/cache/
