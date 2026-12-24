@@ -23,6 +23,7 @@ import {
 } from '../services/sleeperAPI';
 
 // >>> ADDED
+import { loadFantasyWeek } from '../services/fantasyWeek';
 import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type WeekStatus } from '../services/nflApi';
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
 import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
@@ -239,21 +240,14 @@ useEffect(() => {
   const load = async () => {
     setLoading(true);
     try {
-      const [
-        leagueData,
-        usersData,
-        rostersData,
-        playersData,
-        matchupsData,
-        statsThisWeek
-      ] = await Promise.all([
-        getLeague(leagueId),
-        getLeagueUsers(leagueId),
-        getRosters(leagueId),
-        getPlayers(),
-        getMatchups(leagueId, selectedWeek),
-        getPlayerStatsByWeek(selectedWeek, statsSeason)
-      ]);
+      const {
+        league: leagueData,
+        users: usersData,
+        rosters: rostersData,
+        players: playersData,
+        matchups: matchupsData,
+        stats: statsThisWeek,
+      } = await loadFantasyWeek(leagueId, selectedWeek, statsSeason);
 
       if (cancelled) return;
 

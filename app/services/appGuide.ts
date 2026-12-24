@@ -20,14 +20,14 @@ export const GUIDE: GuideTopic[] = [
     title: 'See trade offers people send you (browser extension)',
     keywords: ['extension', 'chrome', 'offer', 'offers', 'pending', 'browser', 'plugin', 'install', 'connect'],
     answer:
-      "Sleeper only shares trade offers once they're accepted. The FF Helper browser extension (Chrome, Edge or Brave on a computer) notices the pending offers on sleeper.com and brings them to the Trades tab, graded. Set it up from your profile icon (top right) → Browser extension: download it, add it to Chrome, then click Connect this browser.",
+      "Sleeper only shares trade offers once they're accepted. The FF Helper browser extension (Chrome, Edge or Brave on a computer) notices the pending offers on sleeper.com and brings them to the Trades tab, graded. Set it up from the settings gear (top right) → Browser extension: download it, add it to Chrome, then click Connect this browser.",
   },
   {
     id: 'add-league',
     title: 'Add your Sleeper league',
     keywords: ['league', 'add', 'id', 'sleeper', 'connect', 'link', 'switch'],
     answer:
-      'Tap your profile icon (top right) → Leagues, or tap the league name on the Fantasy tab. Paste your league ID or the league\'s sleeper.com link. To find it: on sleeper.com open your league; the long number after /leagues/ in the address is the ID. You can save several leagues and switch between them from the league name dropdown.',
+      'Tap the settings gear (top right) → Leagues, or tap the league name on the Fantasy tab. Paste your league ID or the league\'s sleeper.com link. To find it: on sleeper.com open your league; the long number after /leagues/ in the address is the ID. You can save several leagues and switch between them from the league name dropdown.',
     screen: 'Fantasy',
     goLabel: 'Open Fantasy',
   },
@@ -174,7 +174,7 @@ export const GUIDE: GuideTopic[] = [
     id: 'dark-mode',
     title: 'Light and dark mode',
     keywords: ['dark', 'light', 'theme', 'appearance', 'mode'],
-    answer: 'Tap your profile icon (top right) → Appearance: Light, Dark, or Match device.',
+    answer: 'Tap the settings gear (top right) → Appearance: Light, Dark, or Match device.',
   },
 ];
 
@@ -213,7 +213,7 @@ export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?
   {
     icon: 'extension-puzzle',
     title: 'See offers people send you',
-    body: "Sleeper only shares trade offers once they're accepted. Add the FF Helper browser extension on your computer and pending offers show up in the Trades tab, graded. Set it up now, or later from the account menu (profile icon, top right) → Browser extension.",
+    body: "Sleeper only shares trade offers once they're accepted. Add the FF Helper browser extension on your computer and pending offers show up in the Trades tab, graded. Set it up now, or later from the settings gear (top right) → Browser extension.",
     topic: 'extension',
   },
   {

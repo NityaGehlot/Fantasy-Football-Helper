@@ -1,12 +1,13 @@
 // AppNavigator.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer, NavigatorScreenParams, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Menu, Divider } from 'react-native-paper';
-import { Pressable, View, Text } from 'react-native';
-import { signOut } from 'firebase/auth';
+import { Image, Pressable, View, Text } from 'react-native';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { accountDisplay } from './services/accountDisplay';
 import { disableWebPush } from './services/webPush';
 
 import HomeScreen from './screens/HomeScreen';
@@ -87,9 +88,9 @@ const APPEARANCE: { mode: ThemeMode; label: string; icon: string }[] = [
 ];
 
 /**
- * Top-right account menu: leagues, appearance, log out
+ * Top-right settings menu (gear): leagues, browser extension, appearance, app tour
  */
-function AccountMenu() {
+function SettingsMenu() {
   const { colors, mode, setMode } = useTheme();
   const [visible, setVisible] = useState(false);
   const [showLeagues, setShowLeagues] = useState(false);
@@ -101,8 +102,8 @@ function AccountMenu() {
         visible={visible}
         onDismiss={closeMenu}
         anchor={
-          <Pressable onPress={() => setVisible(true)} style={{ marginRight: 12 }} accessibilityLabel="Account menu">
-            <Ionicons name="person-circle-outline" size={28} color={colors.text} />
+          <Pressable onPress={() => setVisible(true)} style={{ marginRight: 10 }} accessibilityLabel="Settings">
+            <Ionicons name="settings-outline" size={24} color={colors.text} />
           </Pressable>
         }
       >
@@ -147,15 +148,69 @@ function AccountMenu() {
           }}
           title="App tour"
         />
-        <Menu.Item leadingIcon="logout" onPress={async () => {
-          // Stop this browser's push for the account first, so the next person here doesn't get it.
-          await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
-          signOut(auth);
-        }} title="Log Out" />
       </Menu>
 
       <LeaguesModal visible={showLeagues} onClose={() => setShowLeagues(false)} />
     </>
+  );
+}
+
+/** The signed-in account, kept current (photo and email can arrive after first render). */
+function useCurrentUser() {
+  const [user, setUser] = useState(auth.currentUser);
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  return user;
+}
+
+/**
+ * Top-right profile button: your Google photo (or your initial); shows who you're signed in as
+ * and Log Out.
+ */
+function AccountMenu() {
+  const { colors } = useTheme();
+  const [visible, setVisible] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const user = useCurrentUser();
+  const { photoURL, initial, email } = accountDisplay(user);
+  const showPhoto = !!photoURL && !photoFailed;
+
+  return (
+    <Menu
+      visible={visible}
+      onDismiss={() => setVisible(false)}
+      anchor={
+        <Pressable onPress={() => setVisible(true)} style={{ marginRight: 12 }} accessibilityLabel="Account">
+          {showPhoto ? (
+            <Image
+              source={{ uri: photoURL! }}
+              onError={() => setPhotoFailed(true)}
+              // Google's photo links refuse some referrers
+              {...({ referrerPolicy: 'no-referrer' } as any)}
+              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.border }}
+              accessibilityLabel="Your profile picture"
+            />
+          ) : (
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 14 }}>{initial}</Text>
+            </View>
+          )}
+        </Pressable>
+      }
+    >
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, maxWidth: 280 }}>
+        <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.8 }}>SIGNED IN AS</Text>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 2 }} numberOfLines={1}>
+          {email || 'Unknown account'}
+        </Text>
+      </View>
+      <Divider />
+      <Menu.Item leadingIcon="logout" onPress={async () => {
+        setVisible(false);
+        // Stop this browser's push for the account first, so the next person here doesn't get it.
+        await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
+        signOut(auth);
+      }} title="Log Out" />
+    </Menu>
   );
 }
 
@@ -176,6 +231,7 @@ function TabNavigator() {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <HelpAssistant />
             <NotificationBell />
+            <SettingsMenu />
             <AccountMenu />
           </View>
         ),
