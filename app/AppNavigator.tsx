@@ -282,7 +282,7 @@ function TabNavigator() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: wide
           ? { backgroundColor: colors.surface, borderRightColor: colors.border, width: 104, paddingTop: 12 }
-          : { backgroundColor: colors.surface, borderTopColor: colors.border, height: 66, paddingTop: 6, paddingBottom: 10 },
+          : { backgroundColor: colors.surface, borderTopColor: colors.border, height: 74, paddingTop: 8, paddingBottom: 12 },
         tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 3 },
         tabBarItemStyle: wide ? { height: 68, paddingVertical: 6 } : undefined,
         tabBarActiveBackgroundColor: 'transparent',

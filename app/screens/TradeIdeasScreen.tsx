@@ -8,6 +8,8 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import PosBadge from '../components/PosBadge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import EmptyState from '../components/EmptyState';
+import { navigationRef } from '../navigationRef';
 import { Ionicons } from '../components/Icon';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -307,14 +309,12 @@ export default function TradeIdeasScreen() {
 
   if (!myTeam) {
     return (
-      <View style={styles.empty}>
-        <Ionicons name="swap-horizontal" size={42} color={colors.textMuted} />
-        <Text style={styles.emptyTitle}>Set your team to get trade ideas</Text>
-        <Text style={styles.emptyText}>
-          Go to the Fantasy tab, select your team, and tap "Set Viewed Team As My Team". The trade agent will then
-          scan your league automatically.
-        </Text>
-      </View>
+      <EmptyState
+        icon="swap-horizontal"
+        title="Set your team to get trade ideas"
+        text="Pick your team on the Fantasy tab and tap “Make … my team”. The trade agent then scans your league for deals."
+        action={{ label: 'Go to Fantasy', onPress: () => navigationRef.isReady() && navigationRef.navigate('MainTabs', { screen: 'Fantasy' } as any) }}
+      />
     );
   }
 

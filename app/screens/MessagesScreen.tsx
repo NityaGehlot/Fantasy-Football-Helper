@@ -3,6 +3,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
+import { navigationRef } from '../navigationRef';
 import { Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { useNavigation } from '@react-navigation/native';
@@ -80,10 +82,17 @@ export default function MessagesScreen() {
   };
 
   if (!activeLeagueId) {
-    return <View style={styles.center}><Text style={styles.muted}>Add a league to chat with your league-mates.</Text></View>;
+    return <EmptyState icon="chatbubbles-outline" title="No league yet" text="Add your Sleeper league to chat with your league-mates." />;
   }
   if (!myTeam) {
-    return <View style={styles.center}><Text style={styles.muted}>Pick your team on the Fantasy tab to join your league's chat.</Text></View>;
+    return (
+      <EmptyState
+        icon="chatbubbles-outline"
+        title="Join your league's chat"
+        text="Pick your team on the Fantasy tab, then chat with your league or message one manager."
+        action={{ label: 'Go to Fantasy', onPress: () => navigationRef.isReady() && navigationRef.navigate('MainTabs', { screen: 'Fantasy' } as any) }}
+      />
+    );
   }
 
   return (
