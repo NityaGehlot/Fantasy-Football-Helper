@@ -48,6 +48,25 @@ jobs:
           # Unknown paths fall back to the app instead of GitHub's 404 page
           cp dist/index.html dist/404.html
 
+      # Design preview for review: the branch below, built into /preview/ next to the live app
+      # (https://nityagehlot.github.io/Fantasy-Football-Helper/preview/). The live app above is
+      # untouched; this step is skipped when the branch doesn't exist and never fails the deploy.
+      - name: Build design preview
+        continue-on-error: true
+        env:
+          PREVIEW_BRANCH: claude/ui-refresh-preview-1798106214
+        run: |
+          if git ls-remote --exit-code --heads origin "$PREVIEW_BRANCH" > /dev/null; then
+            git fetch --depth 1 origin "$PREVIEW_BRANCH"
+            git worktree add /tmp/preview FETCH_HEAD
+            cd /tmp/preview
+            npm ci
+            node -e "const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));j.expo.experiments={...(j.expo.experiments||{}),baseUrl:'/Fantasy-Football-Helper/preview'};fs.writeFileSync(p,JSON.stringify(j,null,2))"
+            EXPO_PUBLIC_PREVIEW=1 npx expo export -p web --output-dir "$GITHUB_WORKSPACE/dist/preview"
+          else
+            echo "No preview branch; skipping"
+          fi
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
