@@ -2,7 +2,7 @@ import AppNavigator from './app/AppNavigator';
 import AuthGate from "./app/components/AuthGate";
 import { Provider as PaperProvider, MD3DarkTheme, MD3LightTheme } from 'react-native-paper';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { ThemeProvider, useTheme } from './app/context/ThemeContext';
 
 // Browser-only finishing: crisp text, a visible keyboard focus ring, the page background behind
@@ -23,6 +23,19 @@ function useWebPolish(accent: string, background: string) {
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
     `;
   }, [accent, background]);
+}
+
+// Only in the design preview build: says what this is and links back to the live app
+function PreviewBar() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.primary }}>
+      <Text style={{ color: colors.onPrimary, fontSize: 13, fontWeight: '600' }}>Previewing the new design</Text>
+      <Pressable onPress={() => Linking.openURL('/Fantasy-Football-Helper/')} accessibilityRole="link">
+        <Text style={{ color: colors.onPrimary, fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' }}>Open the current app</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 // Paper (menus, dialogs) follows the app's light/dark setting.
@@ -46,6 +59,7 @@ function ThemedApp() {
   useWebPolish(colors.primary, colors.background);
   return (
     <PaperProvider theme={paperTheme}>
+      {process.env.EXPO_PUBLIC_PREVIEW === '1' && <PreviewBar />}
       <AuthGate>
         <AppNavigator />
       </AuthGate>
