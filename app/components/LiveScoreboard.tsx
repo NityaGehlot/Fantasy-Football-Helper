@@ -1,6 +1,7 @@
 // app/components/LiveScoreboard.tsx
 // Head-to-head scoreboard card: live points, projected finals and win probability.
 
+import { withAlpha } from './SectionIcon';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from './Icon';
@@ -120,7 +121,8 @@ export default function LiveScoreboard({
 }
 
 const makeStyles = (colors: Palette) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginTop: 12, borderWidth: 1, borderColor: colors.border },
+  // The one tinted card on the Fantasy screen: the matchup is what you came for.
+  card: { backgroundColor: withAlpha(colors.primary, 0.07), borderRadius: radius.lg, padding: 16, marginTop: 12, borderWidth: 1, borderColor: withAlpha(colors.primary, 0.22) },
   center: { alignItems: 'center', justifyContent: 'center', minHeight: 70 },
   muted: { color: colors.textMuted, fontSize: 13 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },

@@ -213,9 +213,15 @@ function AccountMenu() {
   );
 }
 
-/** Keeps screens to a readable column on wide desktop windows; full width on phones. */
-function ContentColumn({ children }: { children: React.ReactNode }) {
-  return <View style={{ flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>{children}</View>;
+// How wide each screen may grow on a desktop window. Dashboards use the room; reading and chat
+// screens stay narrow enough that lines don't run on. Phones are always full width.
+const WIDE_SCREENS = new Set(['Home', 'Fantasy', 'Trades']);
+const READING_SCREENS = new Set(['ChatBot', 'Messages', 'Chat', 'Extension', 'Following']);
+
+/** Keeps screens to a sensible column on wide desktop windows; full width on phones. */
+function ContentColumn({ route, children }: { route: { name: string }; children: React.ReactNode }) {
+  const maxWidth = WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
+  return <View style={{ flex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View>;
 }
 
 /**
@@ -268,7 +274,7 @@ function TabNavigator() {
             route.name === 'ChatBot' && isChatTyping ? '...' : badgeCount > 9 ? '9+' : String(badgeCount);
 
           return (
-            <View style={[styles.tabIconWrapper, focused && !wide && styles.tabIconOn]}>
+            <View style={[styles.tabIconWrapper, wide && styles.tabIconRail, focused && styles.tabIconOn]}>
               <Ionicons name={iconName} size={21} color={color} />
               {showBadge ? (
                 <View style={styles.badge}>
@@ -368,6 +374,7 @@ export default function AppNavigator() {
 const makeStyles = (c: Palette) => ({
   tabIconWrapper: { width: 52, height: 28, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
   tabIconOn: { backgroundColor: c.primarySoft },
+  tabIconRail: { width: 56, height: 32, borderRadius: 16 },
   badge: { position: 'absolute' as const, top: -4, right: 4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' as const },
 });

@@ -10,6 +10,7 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import {
   getLeague,
@@ -94,6 +95,7 @@ const isFantasyOffseason = (seasonType?: string) => {
 export default function FantasyScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { width: windowWidth } = useWindowDimensions();
   const [league, setLeague] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [rosters, setRosters] = useState<Roster[]>([]);
@@ -1242,6 +1244,7 @@ if (!activeLeagueId) {
 
   // Live/projected scoreboard for this week (it replaces the plain score boxes)
   const showBoard = liveEligible && weekStatus !== 'completed';
+  const wide = windowWidth >= 1180;
 
   return (
     <View style={styles.container}>
@@ -1291,6 +1294,9 @@ if (!activeLeagueId) {
         <View style={styles.iconBtnSpacer} />
       </View>
 
+      {/* Wide windows: settings, score and advice on the left; the roster on the right */}
+      <View style={wide ? styles.wideRow : undefined}>
+      <View style={wide ? styles.sidePanel : undefined}>
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
         <Text style={styles.controlLabel}>Team</Text>
@@ -1547,6 +1553,8 @@ if (!activeLeagueId) {
         />
       )}
 
+      </View>
+      <View style={wide ? styles.mainPanel : undefined}>
       {/* VIEW MODE */}
       <View style={styles.segment}>
         {([['team', 'Roster'], ['both', 'Matchup']] as const).map(([mode, label]) => (
@@ -1573,6 +1581,8 @@ if (!activeLeagueId) {
       {!!selectedSeasonLeagueId && irEligible && (
         <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
       )}
+      </View>
+      </View>
     </ScrollView>
 
     {/* Refresh floats over the top-right corner so it's there wherever you scroll */}
@@ -1586,6 +1596,10 @@ if (!activeLeagueId) {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   content: { padding: 16, paddingBottom: 32 },
+  wideRow: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 24 },
+  // Stays in view while the roster scrolls (web only; ignored on phones, where there's one column).
+  sidePanel: { width: 420, flexShrink: 0, position: 'sticky' as any, top: 8 },
+  mainPanel: { flex: 1, minWidth: 0 },
   center: { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: c.background },
   loadingText: { marginTop: 10, color: c.textMuted },
 

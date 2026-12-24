@@ -97,7 +97,7 @@ export const type = {
 export const numeric = { fontVariant: ['tabular-nums' as const] };
 
 // Widest the content column grows on a desktop screen
-export const CONTENT_MAX_WIDTH = 880;
+export const CONTENT_MAX_WIDTH = 1040;
 export const shadow = shadowFor(lightColors);
 
 // Text color that stays readable on a colored badge: dark text on light colors (yellow TE,

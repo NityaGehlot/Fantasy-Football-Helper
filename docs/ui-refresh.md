@@ -9,11 +9,11 @@ A calmer, more finished look for FF Helper. It lives on its own branch and is pu
 
 **Icons.** Every icon now comes from one thin-line set (Feather) with the same 2px stroke, through `app/components/Icon.tsx`. Screens still ask for Ionicons names; `app/components/iconMap.ts` maps each to its Feather match. A test fails if a new icon has no match or a file imports Ionicons directly.
 
-**Colour.** One accent, the violet from the logo (`#5140e0` light, `#9d93ff` dark), on cool neutral greys. Green and red are kept for meaning only: win odds, good and bad news, injuries. Position badges are soft tints with text in the same hue (`PosBadge`); a test checks their contrast in both themes.
+**Colour.** Each Home section has its own small tinted icon (amber news, rose favorites, green trending, violet compare), news cards without a picture take their category's colour, and the matchup card is tinted violet. One accent, the violet from the logo (`#5140e0` light, `#9d93ff` dark), on cool neutral greys. Green and red are kept for meaning only: win odds, good and bad news, injuries. Position badges are soft tints with text in the same hue (`PosBadge`); a test checks their contrast in both themes.
 
 **Type.** Sentence case everywhere: no all-caps labels, no tracked-out letter spacing. Scores and projections use tabular numbers so columns line up, and the score is the largest text on the Fantasy screen.
 
-**Layout.** Content sits in a centred column up to 880px wide. On a wide screen the bottom tab bar becomes a side rail. Headers are left-aligned, with three round icon buttons (Help, Notifications, Settings) and the profile photo.
+**Layout.** On a wide screen the bottom tab bar becomes a side rail and the dashboards use the room: Home splits into news and favorites on the left, Compare and Trending on the right; Fantasy puts the team picker, scoreboard and advice in a left panel that stays in view, with the roster on the right. Chat and reading screens stay narrow (860px) so lines don't run on. Headers are left-aligned, with three round icon buttons (Help, Notifications, Settings) and the profile photo.
 
 **Pop-ups.** Every sheet and dialog shares one surface (`popupSurface` in `app/theme.ts`): 20px corners, a hairline border, one deep shadow, a title, and a close button in the same place. The Help pop-up lost its wall of topics; its suggested questions are quiet rows.
 

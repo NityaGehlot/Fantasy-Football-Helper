@@ -3,6 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native';
+import SectionIcon, { SECTION_HUES } from './SectionIcon';
 import { Ionicons } from './Icon';
 import { articlesForFilter, fillMissingImages, getLeagueNews, timeAgo, type LeagueNewsCategory, type LeagueNewsFeed } from '../services/leagueNews';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -63,14 +64,16 @@ export default function LeagueNewsCarousel() {
   return (
     <View style={styles.section}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>Around the League</Text>
-        <Ionicons name="flash" size={16} color={colors.warning} />
+        <SectionIcon icon="flash" hue={SECTION_HUES.news} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Around the League</Text>
+          {!!feed?.updatedAt && (
+            <Text style={styles.updated}>
+              {feed.source === 'espn' ? 'Live headlines' : 'Player news'} · updated {timeAgo(feed.updatedAt).toLowerCase()}
+            </Text>
+          )}
+        </View>
       </View>
-      {!!feed?.updatedAt && (
-        <Text style={styles.updated}>
-          {feed.source === 'espn' ? 'Live headlines' : 'Player news'} · updated {timeAgo(feed.updatedAt).toLowerCase()}
-        </Text>
-      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {FILTERS.map(f => (
@@ -106,7 +109,7 @@ export default function LeagueNewsCarousel() {
                   />
                 ) : (
                   // League-wide stories: a neutral cover with the source's name.
-                  <NewsFallbackCover fallback={{ kind: 'neutral', source: (a as any).source || (feed?.source === 'espn' ? 'ESPN' : 'News') }} height={140} video={isVideoArticle(a as any)} />
+                  <NewsFallbackCover fallback={{ kind: 'neutral', source: (a as any).source || (feed?.source === 'espn' ? 'ESPN' : 'News') }} height={140} video={isVideoArticle(a as any)} tint={cat.color} />
                 )}
                 {isVideoArticle(a as any) && (
                   <View style={styles.play} pointerEvents="none" accessibilityLabel="Video">
@@ -133,9 +136,9 @@ export default function LeagueNewsCarousel() {
 
 const makeStyles = (c: Palette) => ({
   section: { marginTop: 18 },
-  headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 16 },
+  headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16 },
   title: { fontSize: 20, fontWeight: '800' as const, color: c.text },
-  updated: { fontSize: 12, color: c.textMuted, paddingHorizontal: 16, marginTop: 2 },
+  updated: { fontSize: 12, color: c.textMuted, marginTop: 1 },
   filters: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
   filter: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
   filterOn: { backgroundColor: c.text, borderColor: c.text },

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Ionicons } from '../components/Icon';
 import { getLeagueUsers, getPlayersFromGithub, getRosters, getTrendingPlayers, TrendType } from '../services/sleeperAPI';
 import { ownershipLabel, ownershipMap, type Ownership } from '../services/leagueOwnership';
@@ -7,6 +7,7 @@ import TradeForSheet from '../components/TradeForSheet';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../AppNavigator';
+import SectionIcon, { SECTION_HUES } from '../components/SectionIcon';
 import PlayerCard from '../components/PlayerCard';
 import SearchBarAndFilter from '../components/SearchBarAndFilter';
 import LeagueNewsCarousel from '../components/LeagueNewsCarousel';
@@ -35,6 +36,7 @@ const formatCount = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n 
 export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { width } = useWindowDimensions();
   const [players, setPlayers] = useState<any>({});
   const [trendingPlayers, setTrendingPlayers] = useState<any[]>([]);
   const [loadingTrending, setLoadingTrending] = useState(true);
@@ -86,11 +88,10 @@ export default function HomeScreen() {
   const isAdd = trendType === 'add';
   const visibleTrending = showAllTrending ? trendingPlayers : trendingPlayers.slice(0, TRENDING_PREVIEW);
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-      <SearchBarAndFilter players={players} onSelect={openPlayer} />
-
-      {/* One of your players is among today's most dropped */}
+  // On a wide window the page splits in two: news and trending on the left, your own things on the right.
+  const twoColumns = width >= 1180;
+  // One of your players is among today's most dropped
+  const dropAlerts = (
       <DropAlerts
         players={players}
         onAsk={q => {
@@ -99,13 +100,8 @@ export default function HomeScreen() {
           navigation.navigate('MainTabs', { screen: 'ChatBot' });
         }}
       />
-
-      <LeagueNewsCarousel />
-
-      <FavoritesNews players={players} />
-
-      <ExtensionPromoCard />
-
+  );
+  const compareCard = (
       <TouchableOpacity style={styles.compareCard} onPress={() => navigation.navigate('ComparePlayer', {})}>
         <View style={styles.compareIcon}>
           <Ionicons name="git-compare-outline" size={20} color={colors.primary} />
@@ -116,8 +112,11 @@ export default function HomeScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
       </TouchableOpacity>
-
+  );
+  const trendingSection = (
+    <View>
       <View style={styles.sectionHeader}>
+        <SectionIcon icon="trending-up" hue={SECTION_HUES.trending} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Trending on Sleeper</Text>
           <Text style={styles.subtitle}>Most {isAdd ? 'added' : 'dropped'} players in the last 24 hours · live from Sleeper, updates every 15 min</Text>
@@ -197,6 +196,35 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
       </View>
+    </View>
+  );
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+      <SearchBarAndFilter players={players} onSelect={openPlayer} />
+      {twoColumns ? (
+        <View style={styles.columns}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {dropAlerts}
+            <LeagueNewsCarousel />
+            <FavoritesNews players={players} />
+            <ExtensionPromoCard />
+          </View>
+          <View style={styles.sideColumn}>
+            {compareCard}
+            {trendingSection}
+          </View>
+        </View>
+      ) : (
+        <>
+          {dropAlerts}
+          <LeagueNewsCarousel />
+          <FavoritesNews players={players} />
+          <ExtensionPromoCard />
+          {compareCard}
+          {trendingSection}
+        </>
+      )}
       {myTeam && activeLeagueId && (
         <TradeForSheet visible={!!tradeFor} team={myTeam} leagueId={activeLeagueId} player={tradeFor} onClose={() => setTradeFor(null)} />
       )}
@@ -206,6 +234,8 @@ export default function HomeScreen() {
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
+  columns: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 8 },
+  sideColumn: { width: 440, flexShrink: 0, paddingTop: 4 },
   compareCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginHorizontal: 16, marginTop: 14, padding: 14, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border },
   compareIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
   compareTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },

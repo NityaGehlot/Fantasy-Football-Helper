@@ -5,12 +5,14 @@
 import React from 'react';
 import { Image, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
-import { useThemedStyles } from '../context/ThemeContext';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { withAlpha } from './SectionIcon';
 import type { NewsFallback } from '../services/newsFallback';
 import type { Palette } from '../theme';
 
-export default function NewsFallbackCover({ fallback, height, video }: { fallback: NewsFallback; height: number; video?: boolean }) {
+export default function NewsFallbackCover({ fallback, height, video, tint }: { fallback: NewsFallback; height: number; video?: boolean; tint?: string }) {
   const styles = useThemedStyles(makeStyles);
+  const { isDark } = useTheme();
   if (fallback.kind === 'team') {
     return (
       <View style={[styles.box, { height, backgroundColor: fallback.color }]} accessibilityLabel={`${fallback.team} news`}>
@@ -22,9 +24,9 @@ export default function NewsFallbackCover({ fallback, height, video }: { fallbac
     );
   }
   return (
-    <View style={[styles.box, styles.neutral, { height }]} accessibilityLabel={`${fallback.source} news`}>
-      <Ionicons name={video ? 'videocam-outline' : 'newspaper-outline'} size={30} style={styles.neutralIcon} />
-      <Text style={styles.neutralSource} numberOfLines={1}>{fallback.source}</Text>
+    <View style={[styles.box, styles.neutral, { height }, tint ? { backgroundColor: withAlpha(tint, isDark ? 0.18 : 0.1) } : null]} accessibilityLabel={`${fallback.source} news`}>
+      <Ionicons name={video ? 'videocam-outline' : 'newspaper-outline'} size={30} style={[styles.neutralIcon, tint ? { color: tint } : null]} />
+      <Text style={[styles.neutralSource, tint ? { color: tint } : null]} numberOfLines={1}>{fallback.source}</Text>
     </View>
   );
 }
