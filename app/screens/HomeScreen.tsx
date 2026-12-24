@@ -199,43 +199,52 @@ export default function HomeScreen() {
     </View>
   );
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-      <SearchBarAndFilter players={players} onSelect={openPlayer} />
-      {twoColumns ? (
+  const tradeSheet = myTeam && activeLeagueId && (
+    <TradeForSheet visible={!!tradeFor} team={myTeam} leagueId={activeLeagueId} player={tradeFor} onClose={() => setTradeFor(null)} />
+  );
+
+  // Wide window: two columns that scroll on their own, so the trending list can be browsed
+  // while the news stays put.
+  if (twoColumns) {
+    return (
+      <View style={styles.container}>
+        <SearchBarAndFilter players={players} onSelect={openPlayer} />
         <View style={styles.columns}>
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <ScrollView style={styles.mainColumn} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+            {compareCard}
             {dropAlerts}
             <LeagueNewsCarousel />
             <FavoritesNews players={players} />
             <ExtensionPromoCard />
-          </View>
-          <View style={styles.sideColumn}>
-            {compareCard}
+          </ScrollView>
+          <ScrollView style={styles.sideColumn} contentContainerStyle={{ paddingBottom: 28 }}>
             {trendingSection}
-          </View>
+          </ScrollView>
         </View>
-      ) : (
-        <>
-          {dropAlerts}
-          <LeagueNewsCarousel />
-          <FavoritesNews players={players} />
-          <ExtensionPromoCard />
-          {compareCard}
-          {trendingSection}
-        </>
-      )}
-      {myTeam && activeLeagueId && (
-        <TradeForSheet visible={!!tradeFor} team={myTeam} leagueId={activeLeagueId} player={tradeFor} onClose={() => setTradeFor(null)} />
-      )}
+        {tradeSheet}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+      <SearchBarAndFilter players={players} onSelect={openPlayer} />
+      {dropAlerts}
+      <LeagueNewsCarousel />
+      <FavoritesNews players={players} />
+      <ExtensionPromoCard />
+      {compareCard}
+      {trendingSection}
+      {tradeSheet}
     </ScrollView>
   );
 }
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
-  columns: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 8 },
-  sideColumn: { width: 440, flexShrink: 0, paddingTop: 4 },
+  columns: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
+  mainColumn: { flex: 1, minWidth: 0 },
+  sideColumn: { width: 480, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.border },
   compareCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginHorizontal: 16, marginTop: 14, padding: 14, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border },
   compareIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
   compareTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },

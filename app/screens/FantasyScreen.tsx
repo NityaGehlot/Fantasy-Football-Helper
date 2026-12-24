@@ -1245,10 +1245,17 @@ if (!activeLeagueId) {
   // Live/projected scoreboard for this week (it replaces the plain score boxes)
   const showBoard = liveEligible && weekStatus !== 'completed';
   const wide = windowWidth >= 1180;
+  const Outer: any = wide ? View : ScrollView;
+  const Col: any = wide ? ScrollView : View;
+  // LEAGUE ACTIVITY: trades and roster moves by the other managers (left panel on wide windows)
+  const leagueActivity = !!selectedSeasonLeagueId && irEligible && (
+    <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
+  );
 
   return (
     <View style={styles.container}>
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <Outer style={styles.container} {...(wide ? {} : { contentContainerStyle: styles.content })}>
+      <View style={wide ? styles.wideTop : undefined}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* Tap the league name to switch leagues */}
@@ -1294,12 +1301,27 @@ if (!activeLeagueId) {
         <View style={styles.iconBtnSpacer} />
       </View>
 
-      {/* Wide windows: settings, score and advice on the left; the roster on the right */}
+      </View>
+      {/* Wide windows: settings, score and advice on the left; the roster on the right. Each scrolls by itself. */}
       <View style={wide ? styles.wideRow : undefined}>
-      <View style={wide ? styles.sidePanel : undefined}>
+      <Col style={wide ? styles.sidePanel : undefined} {...(wide ? { contentContainerStyle: styles.sideContent } : {})}>
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
         <Text style={styles.controlLabel}>Team</Text>
+        {wide ? (
+          <View style={styles.chipWrap}>
+            {users.map((item: any) => {
+              const selected = viewedTeamId === item.user_id;
+              const mine = myTeam?.ownerId === item.user_id;
+              return (
+                <TouchableOpacity key={item.user_id} style={[styles.chip, selected && styles.chipOn]} onPress={() => setViewedTeamId(item.user_id)}>
+                  {mine && <Ionicons name="star" size={12} color={selected ? colors.onPrimary : colors.warning} />}
+                  <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>{getTeamName(item)}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : (
         <FlatList
           horizontal
           data={users}
@@ -1317,6 +1339,7 @@ if (!activeLeagueId) {
             );
           }}
         />
+        )}
         {canSetMyTeam && (
           <TouchableOpacity
             style={styles.setMineRow}
@@ -1553,8 +1576,9 @@ if (!activeLeagueId) {
         />
       )}
 
-      </View>
-      <View style={wide ? styles.mainPanel : undefined}>
+      {wide && leagueActivity}
+      </Col>
+      <Col style={wide ? styles.mainPanel : undefined} {...(wide ? { contentContainerStyle: styles.mainContent } : {})}>
       {/* VIEW MODE */}
       <View style={styles.segment}>
         {([['team', 'Roster'], ['both', 'Matchup']] as const).map(([mode, label]) => (
@@ -1577,13 +1601,10 @@ if (!activeLeagueId) {
         renderSideBySide(mySide, oppSide)
       )}
 
-      {/* LEAGUE ACTIVITY: trades and roster moves by the other managers */}
-      {!!selectedSeasonLeagueId && irEligible && (
-        <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
-      )}
+      {!wide && leagueActivity}
+      </Col>
       </View>
-      </View>
-    </ScrollView>
+    </Outer>
 
     {/* Refresh floats over the top-right corner so it's there wherever you scroll */}
     <TouchableOpacity style={[styles.iconBtn, styles.refreshFloat]} onPress={handleRefresh} accessibilityLabel="Refresh league data">
@@ -1596,10 +1617,13 @@ if (!activeLeagueId) {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   content: { padding: 16, paddingBottom: 32 },
-  wideRow: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 24 },
-  // Stays in view while the roster scrolls (web only; ignored on phones, where there's one column).
-  sidePanel: { width: 420, flexShrink: 0, position: 'sticky' as any, top: 8 },
+  wideTop: { paddingHorizontal: 24, paddingTop: 16 },
+  wideRow: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
+  sidePanel: { width: 460, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.border },
+  sideContent: { paddingHorizontal: 24, paddingBottom: 32 },
   mainPanel: { flex: 1, minWidth: 0 },
+  mainContent: { paddingHorizontal: 24, paddingBottom: 32 },
+  chipWrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   center: { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: c.background },
   loadingText: { marginTop: 10, color: c.textMuted },
 

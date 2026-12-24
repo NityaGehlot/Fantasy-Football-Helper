@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native';
 import SectionIcon, { SECTION_HUES } from './SectionIcon';
+import HorizontalScroller from './HorizontalScroller';
 import { Ionicons } from './Icon';
 import { articlesForFilter, fillMissingImages, getLeagueNews, timeAgo, type LeagueNewsCategory, type LeagueNewsFeed } from '../services/leagueNews';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -90,7 +91,7 @@ export default function LeagueNewsCarousel() {
       ) : visible.length === 0 ? (
         <Text style={styles.empty}>No {filter === 'all' ? '' : 'matching '}news right now.</Text>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} decelerationRate="fast" snapToInterval={272}>
+        <HorizontalScroller contentContainerStyle={styles.cards} snapToInterval={272}>
           {visible.map(a => {
             const cat = CATEGORY_STYLE[a.category] ?? CATEGORY_STYLE.other;
             return (
@@ -128,7 +129,7 @@ export default function LeagueNewsCarousel() {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </HorizontalScroller>
       )}
     </View>
   );

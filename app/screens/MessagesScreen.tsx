@@ -2,7 +2,8 @@
 // League chat, one-to-one chats with teams on FF Helper, and invites for everyone else.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ChatPane } from './ChatScreen';
 import EmptyState from '../components/EmptyState';
 import { navigationRef } from '../navigationRef';
 import { Ionicons } from '../components/Icon';
@@ -37,6 +38,13 @@ export default function MessagesScreen() {
   const [teams, setTeams] = useState<LeagueTeam[]>([]);
   const [copied, setCopied] = useState(false);
   const leagueName = leagues.find(l => l.leagueId === activeLeagueId)?.name ?? 'your league';
+  // Laptop layout (like iMessage or Discord): the open chat on the left, every chat on the right.
+  const { width } = useWindowDimensions();
+  const split = width >= 1000;
+  const [openChatId, setOpenChatId] = useState<string | null>(null);
+  useEffect(() => setOpenChatId(null), [activeLeagueId]);
+  const shownChatId = openChatId ?? (myClaim && activeLeagueId ? leagueChatId(activeLeagueId) : null);
+  const openChat = (chatId: string) => (split ? setOpenChatId(chatId) : navigation.navigate('Chat', { chatId }));
 
   useEffect(() => {
     if (!activeLeagueId) return;
@@ -78,7 +86,7 @@ export default function MessagesScreen() {
     const them = claimedBy.get(t.ownerId);
     if (!them || !myClaim || !activeLeagueId) return;
     const chatId = await ensureDmChat(activeLeagueId, myClaim, them).catch(() => null);
-    if (chatId) navigation.navigate('Chat', { chatId });
+    if (chatId) openChat(chatId);
   };
 
   if (!activeLeagueId) {
@@ -95,8 +103,9 @@ export default function MessagesScreen() {
     );
   }
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+  const list = (
+    <ScrollView style={split ? styles.listColumn : { flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+      {split && <Text style={styles.listTitle}>Chats</Text>}
       {typeof claimStatus === 'object' && (
         <View style={[styles.banner, { borderColor: colors.warning }]}>
           <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
@@ -113,9 +122,9 @@ export default function MessagesScreen() {
       )}
 
       <Pressable
-        style={styles.row}
+        style={[styles.row, split && shownChatId === leagueChatId(activeLeagueId) && styles.rowOn]}
         disabled={!myClaim}
-        onPress={() => navigation.navigate('Chat', { chatId: leagueChatId(activeLeagueId) })}
+        onPress={() => openChat(leagueChatId(activeLeagueId))}
         accessibilityRole="button"
       >
         <View style={[styles.avatar, { backgroundColor: colors.primary }]}><Ionicons name="people" size={18} color={colors.onPrimary} /></View>
@@ -133,7 +142,7 @@ export default function MessagesScreen() {
       {onApp.map(t => {
         const c = dmFor(claimedBy.get(t.ownerId)!.uid);
         return (
-          <Pressable key={t.ownerId} style={styles.row} onPress={() => openDm(t)} disabled={!myClaim} accessibilityRole="button">
+          <Pressable key={t.ownerId} style={[styles.row, split && !!c && shownChatId === c.id && styles.rowOn]} onPress={() => openDm(t)} disabled={!myClaim} accessibilityRole="button">
             <View style={styles.avatar}><Text style={styles.initial}>{t.teamName.slice(0, 1).toUpperCase()}</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{t.teamName}</Text>
@@ -159,6 +168,20 @@ export default function MessagesScreen() {
       )}
     </ScrollView>
   );
+
+  if (!split) return list;
+  return (
+    <View style={styles.split}>
+      <View style={styles.chatColumn}>
+        {shownChatId ? (
+          <ChatPane key={shownChatId} chatId={shownChatId} embedded />
+        ) : (
+          <EmptyState icon="chatbubbles-outline" title="Pick a chat" text="Choose the league chat or a manager on the right." />
+        )}
+      </View>
+      {list}
+    </View>
+  );
 }
 
 const makeStyles = (c: Palette) => ({
@@ -166,6 +189,11 @@ const makeStyles = (c: Palette) => ({
   muted: { color: c.textMuted, textAlign: 'center' as const, fontSize: 14, lineHeight: 20 },
   banner: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-start' as const, padding: 12, borderRadius: radius.md, borderWidth: 1, backgroundColor: c.surface },
   bannerText: { fontSize: 13, color: c.text, lineHeight: 18 },
+  split: { flex: 1, flexDirection: 'row' as const, backgroundColor: c.background },
+  chatColumn: { flex: 1, minWidth: 0, borderRightWidth: 1, borderRightColor: c.border },
+  listColumn: { width: 380, flexGrow: 0, backgroundColor: c.background },
+  listTitle: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  rowOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.surfaceMuted },
   initial: { fontWeight: '800' as const, color: c.text, fontSize: 16 },

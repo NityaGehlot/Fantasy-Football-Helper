@@ -16,17 +16,25 @@ import { radius, type Palette } from '../theme';
 const clock = (ms: number | null) =>
   ms ? new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'sending…';
 
+/** The chat screen on phones: one chat, full screen, title and buttons in the top bar. */
 export default function ChatScreen() {
+  const route = useRoute<any>();
+  return <ChatPane chatId={route.params?.chatId} draftTrade={route.params?.draftTrade} />;
+}
+
+/**
+ * One chat. Full screen on its own (ChatScreen), or `embedded` beside the chat list on a wide
+ * Messages screen, where it draws its own title bar.
+ */
+export function ChatPane({ chatId, draftTrade, embedded = false }: { chatId: string; draftTrade?: TradeCard | null; embedded?: boolean }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const chatId: string = route.params?.chatId;
   const { chats, claims, myClaim, myUid, states, blocked, setActiveChatId } = useChat();
   const chat = chats.find(c => c.id === chatId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
-  const [draft, setDraft] = useState<TradeCard | null>(route.params?.draftTrade ?? null);
+  const [draft, setDraft] = useState<TradeCard | null>(draftTrade ?? null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -41,11 +49,11 @@ export default function ChatScreen() {
 
   // A different chat (or a new trade to attach): start the composer fresh.
   useEffect(() => {
-    setDraft(route.params?.draftTrade ?? null);
+    setDraft(draftTrade ?? null);
     setText('');
     setSelected(null);
     setError(null);
-  }, [chatId, route.params?.draftTrade]);
+  }, [chatId, draftTrade]);
   useEffect(() => {
     setActiveChatId(chatId);
     return () => setActiveChatId(null);
@@ -55,11 +63,9 @@ export default function ChatScreen() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 50);
   }, [messages.length]);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: isDm ? other?.teamName ?? 'Chat' : 'League chat',
-      headerRight: () =>
-        myUid ? (
+  const title = isDm ? other?.teamName ?? 'Chat' : 'League chat';
+  const headerButtons =
+myUid ? (
           <View style={{ flexDirection: 'row', gap: 14, marginRight: 12 }}>
             <Pressable onPress={() => setMuted(myUid, chatId, !muted)} accessibilityLabel={muted ? 'Unmute' : 'Mute'} hitSlop={8}>
               <Ionicons name={muted ? 'notifications-off' : 'notifications-outline'} size={20} color={colors.primary} />
@@ -74,9 +80,11 @@ export default function ChatScreen() {
               </Pressable>
             )}
           </View>
-        ) : null,
-    });
-  }, [navigation, isDm, other?.teamName, muted, isBlocked, otherUid, myUid, chatId, colors]);
+        ) : null;
+  useLayoutEffect(() => {
+    if (embedded) return;
+    navigation.setOptions({ title, headerRight: () => headerButtons });
+  }, [embedded, navigation, title, muted, isBlocked, otherUid, myUid, chatId, colors]);
 
   const shown = useMemo(() => visibleMessages(messages, blocked), [messages, blocked]);
   const canSend = !!myClaim && !isBlocked && !sending && (!!cleanText(text) || !!draft);
@@ -98,6 +106,19 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {embedded && (
+        <View style={styles.paneHeader}>
+          <View style={[styles.paneAvatar, !isDm && { backgroundColor: colors.primary }]}>
+            {isDm ? (
+              <Text style={styles.paneInitial}>{title.slice(0, 1).toUpperCase()}</Text>
+            ) : (
+              <Ionicons name="people" size={17} color={colors.onPrimary} />
+            )}
+          </View>
+          <Text style={styles.paneTitle} numberOfLines={1}>{title}</Text>
+          {headerButtons}
+        </View>
+      )}
       {!isDm && (
         <Text style={styles.who} numberOfLines={2}>
           Here: {claims.map(c => `${c.teamName}${c.displayName ? ` (${c.displayName})` : ''}`).join(', ') || 'just you so far'}
@@ -171,6 +192,10 @@ export default function ChatScreen() {
 }
 
 const makeStyles = (c: Palette) => ({
+  paneHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, height: 60, borderBottomWidth: 1, borderBottomColor: c.border, backgroundColor: c.surface },
+  paneAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.surfaceMuted },
+  paneInitial: { fontWeight: '800' as const, color: c.text, fontSize: 15 },
+  paneTitle: { flex: 1, fontSize: 17, fontWeight: '700' as const, color: c.text },
   who: { fontSize: 12, color: c.textMuted, paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border, backgroundColor: c.surface },
   empty: { textAlign: 'center' as const, color: c.textMuted, marginTop: 30 },
   system: { textAlign: 'center' as const, color: c.textSubtle, fontSize: 12, marginVertical: 4 },

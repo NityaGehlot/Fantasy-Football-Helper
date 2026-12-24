@@ -215,12 +215,14 @@ function AccountMenu() {
 
 // How wide each screen may grow on a desktop window. Dashboards use the room; reading and chat
 // screens stay narrow enough that lines don't run on. Phones are always full width.
-const WIDE_SCREENS = new Set(['Home', 'Fantasy', 'Trades']);
-const READING_SCREENS = new Set(['ChatBot', 'Messages', 'Chat', 'Extension', 'Following']);
+// Dashboards and the Messages split view fill the window (up to a very wide monitor).
+const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
+const WIDE_SCREENS = new Set(['Trades']);
+const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following']);
 
 /** Keeps screens to a sensible column on wide desktop windows; full width on phones. */
 function ContentColumn({ route, children }: { route: { name: string }; children: React.ReactNode }) {
-  const maxWidth = WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
+  const maxWidth = FULL_SCREENS.has(route.name) ? 2200 : WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
   return <View style={{ flex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View>;
 }
 
