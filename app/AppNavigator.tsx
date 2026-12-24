@@ -3,9 +3,9 @@ import React, { useEffect, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer, NavigatorScreenParams, DefaultTheme, DarkTheme } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, paperIcon } from './components/Icon';
 import { Menu, Divider } from 'react-native-paper';
-import { Image, Pressable, View, Text } from 'react-native';
+import { Image, Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { accountDisplay } from './services/accountDisplay';
 import { disableWebPush } from './services/webPush';
@@ -21,6 +21,7 @@ import ExtensionScreen from "./screens/ExtensionScreen";
 import FollowingScreen from "./screens/FollowingScreen";
 import LeaguesModal from './components/LeaguesModal';
 import BrandMark from './components/BrandMark';
+import HeaderIconButton from './components/HeaderIconButton';
 import NotificationBell from './components/NotificationBell';
 import HelpAssistant from './components/HelpAssistant';
 import Tutorial from './components/Tutorial';
@@ -35,7 +36,7 @@ import ChatScreen from './screens/ChatScreen';
 import { FantasyProvider, useFantasy } from './context/FantasyContext';
 import { useTheme, useThemedStyles, type ThemeMode } from './context/ThemeContext';
 import { auth } from './services/firebase';
-import { type Palette } from './theme';
+import { CONTENT_MAX_WIDTH, type Palette } from './theme';
 
 export type TabParamList = {
   Home: undefined;
@@ -81,10 +82,10 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const APPEARANCE: { mode: ThemeMode; label: string; icon: string }[] = [
-  { mode: 'light', label: 'Light', icon: 'white-balance-sunny' },
-  { mode: 'dark', label: 'Dark', icon: 'weather-night' },
-  { mode: 'system', label: 'Match device', icon: 'theme-light-dark' },
+const APPEARANCE: { mode: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { mode: 'light', label: 'Light', icon: 'sunny-outline' },
+  { mode: 'dark', label: 'Dark', icon: 'moon-outline' },
+  { mode: 'system', label: 'Match device', icon: 'desktop-outline' },
 ];
 
 /**
@@ -102,13 +103,11 @@ function SettingsMenu() {
         visible={visible}
         onDismiss={closeMenu}
         anchor={
-          <Pressable onPress={() => setVisible(true)} style={{ marginRight: 10 }} accessibilityLabel="Settings">
-            <Ionicons name="settings-outline" size={24} color={colors.text} />
-          </Pressable>
+          <HeaderIconButton icon="settings-outline" label="Settings" onPress={() => setVisible(true)} />
         }
       >
         <Menu.Item
-          leadingIcon="trophy-outline"
+          leadingIcon={paperIcon('trophy-outline')}
           onPress={() => {
             closeMenu();
             setShowLeagues(true);
@@ -116,7 +115,7 @@ function SettingsMenu() {
           title="Leagues"
         />
         <Menu.Item
-          leadingIcon="puzzle-outline"
+          leadingIcon={paperIcon('extension-puzzle-outline')}
           onPress={() => {
             closeMenu();
             if (navigationRef.isReady()) navigationRef.navigate('Extension');
@@ -124,14 +123,14 @@ function SettingsMenu() {
           title="Browser extension"
         />
         <Divider />
-        <Text style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2, fontSize: 11, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.8 }}>
-          APPEARANCE
+        <Text style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2, fontSize: 12, fontWeight: '600', color: colors.textMuted }}>
+          Appearance
         </Text>
         {APPEARANCE.map(a => (
           <Menu.Item
             key={a.mode}
-            leadingIcon={a.icon}
-            trailingIcon={mode === a.mode ? 'check' : undefined}
+            leadingIcon={paperIcon(a.icon)}
+            trailingIcon={mode === a.mode ? paperIcon('checkmark') : undefined}
             onPress={() => {
               setMode(a.mode);
               closeMenu();
@@ -141,7 +140,7 @@ function SettingsMenu() {
         ))}
         <Divider />
         <Menu.Item
-          leadingIcon="map-marker-path"
+          leadingIcon={paperIcon('compass')}
           onPress={() => {
             closeMenu();
             openTutorial();
@@ -179,7 +178,7 @@ function AccountMenu() {
       visible={visible}
       onDismiss={() => setVisible(false)}
       anchor={
-        <Pressable onPress={() => setVisible(true)} style={{ marginRight: 12 }} accessibilityLabel="Account">
+        <Pressable onPress={() => setVisible(true)} style={{ marginLeft: 6, marginRight: 14 }} accessibilityLabel="Account">
           {showPhoto ? (
             <Image
               source={{ uri: photoURL! }}
@@ -198,13 +197,13 @@ function AccountMenu() {
       }
     >
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, maxWidth: 280 }}>
-        <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.8 }}>SIGNED IN AS</Text>
+        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textMuted }}>Signed in as</Text>
         <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 2 }} numberOfLines={1}>
           {email || 'Unknown account'}
         </Text>
       </View>
       <Divider />
-      <Menu.Item leadingIcon="logout" onPress={async () => {
+      <Menu.Item leadingIcon={paperIcon('exit-outline')} onPress={async () => {
         setVisible(false);
         // Stop this browser's push for the account first, so the next person here doesn't get it.
         await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
@@ -212,6 +211,11 @@ function AccountMenu() {
       }} title="Log Out" />
     </Menu>
   );
+}
+
+/** Keeps screens to a readable column on wide desktop windows; full width on phones. */
+function ContentColumn({ children }: { children: React.ReactNode }) {
+  return <View style={{ flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>{children}</View>;
 }
 
 /**
@@ -222,11 +226,20 @@ function TabNavigator() {
   const { unreadCount: unreadChats } = useChat();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  // Desktop-width browsers get a side rail instead of a bottom bar
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
 
   return (
     <Tab.Navigator
+      screenLayout={ContentColumn}
       screenOptions={({ route }) => ({
         headerShown: true,
+        tabBarPosition: wide ? 'left' : 'bottom',
+        tabBarVariant: wide ? 'material' : 'uikit',
+        tabBarLabelPosition: wide ? 'below-icon' : undefined,
+        sceneStyle: { backgroundColor: colors.background },
+        headerTitleAlign: 'left',
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <HelpAssistant />
@@ -255,8 +268,8 @@ function TabNavigator() {
             route.name === 'ChatBot' && isChatTyping ? '...' : badgeCount > 9 ? '9+' : String(badgeCount);
 
           return (
-            <View style={styles.tabIconWrapper}>
-              <Ionicons name={iconName} size={size} color={color} />
+            <View style={[styles.tabIconWrapper, focused && !wide && styles.tabIconOn]}>
+              <Ionicons name={iconName} size={21} color={color} />
               {showBadge ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{badgeText}</Text>
@@ -266,11 +279,15 @@ function TabNavigator() {
           );
         },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSubtle,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontWeight: '600' },
-        headerStyle: { backgroundColor: colors.surface },
-        headerTitleStyle: { fontWeight: '800', color: colors.text },
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: wide
+          ? { backgroundColor: colors.surface, borderRightColor: colors.border, width: 104, paddingTop: 12 }
+          : { backgroundColor: colors.surface, borderTopColor: colors.border, height: 66, paddingTop: 6, paddingBottom: 10 },
+        tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 3 },
+        tabBarItemStyle: wide ? { height: 68, paddingVertical: 6 } : undefined,
+        tabBarActiveBackgroundColor: 'transparent',
+        headerStyle: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
+        headerTitleStyle: { fontWeight: '700', fontSize: 19, color: colors.text, letterSpacing: -0.2 },
         headerShadowVisible: false,
       })}
     >
@@ -316,18 +333,20 @@ export default function AppNavigator() {
         <NotificationProvider>
         <ChatProvider>
         <Stack.Navigator
+          screenLayout={ContentColumn}
           screenOptions={{
             headerStyle: { backgroundColor: colors.surface },
-            headerTitleStyle: { fontWeight: '800', color: colors.text },
-            headerTintColor: colors.primary,
+            headerTitleStyle: { fontWeight: '700', fontSize: 18, color: colors.text },
+            headerTintColor: colors.text,
+            headerTitleAlign: 'left',
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.background },
           }}
         >
-          <Stack.Screen name="MainTabs" component={TabNavigator} options={{ headerShown: false }} />
-          <Stack.Screen name="PlayerDetails" component={PlayerDetailsScreen} options={{ title: "Player Details" }} />
-          <Stack.Screen name="DefenseRoster" component={DefenseRosterScreen} options={{ title: "Defense Roster" }} />
-          <Stack.Screen name="ComparePlayer" component={ComparePlayerScreen} options={{ title: "Compare Players" }} />
+          <Stack.Screen name="MainTabs" component={TabNavigator} options={{ headerShown: false }} layout={({ children }) => children} />
+          <Stack.Screen name="PlayerDetails" component={PlayerDetailsScreen} options={{ title: "Player" }} />
+          <Stack.Screen name="DefenseRoster" component={DefenseRosterScreen} options={{ title: "Defense" }} />
+          <Stack.Screen name="ComparePlayer" component={ComparePlayerScreen} options={{ title: "Compare players" }} />
           <Stack.Screen name="Extension" component={ExtensionScreen} options={{ title: "Browser extension" }} />
           <Stack.Screen name="Following" component={FollowingScreen} options={{ title: "Following" }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={{ title: "Chat" }} getId={({ params }) => params?.chatId} />
@@ -347,7 +366,8 @@ export default function AppNavigator() {
  * =====================
  */
 const makeStyles = (c: Palette) => ({
-  tabIconWrapper: { width: 26, height: 26, alignItems: 'center' as const, justifyContent: 'center' as const },
-  badge: { position: 'absolute' as const, top: -6, right: -12, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tabIconWrapper: { width: 52, height: 28, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tabIconOn: { backgroundColor: c.primarySoft },
+  badge: { position: 'absolute' as const, top: -4, right: 4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' as const },
 });

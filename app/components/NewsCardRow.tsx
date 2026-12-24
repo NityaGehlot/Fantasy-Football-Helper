@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { isVideoArticle } from '../services/newsDiversity';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { timeAgo } from '../services/leagueNews';
 import type { NewsItem } from '../services/newsDiversity';

@@ -346,6 +346,15 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
   // =====================
   // Load leagues for user
   // =====================
+  // Local screenshot builds only: open a league without signing in
+  useEffect(() => {
+    const demo = process.env.EXPO_PUBLIC_DEMO_LEAGUE;
+    if (user || !demo) return;
+    setLeagues([{ leagueId: demo, name: 'Demo league' } as League]);
+    setActiveLeagueIdState(demo);
+    setLeaguesLoaded(true);
+  }, [user?.uid]);
+
   useEffect(() => {
     if (!user) return;
 

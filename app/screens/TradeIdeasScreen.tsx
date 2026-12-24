@@ -6,15 +6,16 @@ import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, TextInput, Linking, Platform, Share,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import PosBadge from '../components/PosBadge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import {
   buildTradeMessage, sleeperLeagueUrl, summarizeIdea, tradeSteps, TRADE_METRIC_HELP, TRADE_SCREEN_GUIDE,
   type TradeIdea, type TradeIdeaPlayer,
 } from '../services/tradeFormat';
-import { radius, shadowFor, getPositionColor, type Palette } from '../theme';
+import { radius, shadowFor, getPositionColor, type Palette, popupSurface } from '../theme';
 import TradeGrader from '../components/TradeGrader';
 import MessageTradeButton from '../components/MessageTradeButton';
 import TradeOffers from '../components/TradeOffers';
@@ -35,9 +36,7 @@ function PlayerChip({ player }: { player: TradeIdeaPlayer }) {
   const injured = player.injuryStatus && player.injuryStatus !== 'ACTIVE';
   return (
     <View style={styles.chip}>
-      <View style={[styles.posDot, { backgroundColor: getPositionColor(player.position) }]}>
-        <Text style={styles.posDotText}>{player.position}</Text>
-      </View>
+      <PosBadge position={player.position} style={styles.posDot} textStyle={styles.posDotText} />
       <View style={{ flex: 1 }}>
         <Text style={styles.chipName} numberOfLines={1}>{player.name}</Text>
         <Text style={styles.chipMeta}>
@@ -170,7 +169,7 @@ function TradeCard({ idea, leagueId, isNew }: { idea: TradeIdea; leagueId: strin
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.partnerLabel}>TRADE WITH</Text>
+          <Text style={styles.partnerLabel}>Trade with</Text>
           <Text style={styles.partner} numberOfLines={1}>{idea.partner.teamName}</Text>
         </View>
         {isNew && <Text style={styles.newBadge}>NEW</Text>}
@@ -180,12 +179,12 @@ function TradeCard({ idea, leagueId, isNew }: { idea: TradeIdea; leagueId: strin
 
       <View style={styles.sides}>
         <View style={styles.side}>
-          <Text style={[styles.sideLabel, { color: colors.danger }]}>YOU GIVE</Text>
+          <Text style={[styles.sideLabel, { color: colors.danger }]}>You give</Text>
           {idea.give.map(p => <PlayerChip key={p.id} player={p} />)}
         </View>
         <Ionicons name="swap-horizontal" size={20} color={colors.textSubtle} style={{ alignSelf: 'center' }} />
         <View style={styles.side}>
-          <Text style={[styles.sideLabel, { color: colors.success }]}>YOU GET</Text>
+          <Text style={[styles.sideLabel, { color: colors.success }]}>You get</Text>
           {idea.get.map(p => <PlayerChip key={p.id} player={p} />)}
         </View>
       </View>
@@ -437,13 +436,13 @@ const makeStyles = (c: Palette) => ({
   error: { color: c.danger, marginBottom: 12, fontSize: 13 },
   card: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: c.border, ...shadowFor(c) },
   cardHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 6 },
-  partnerLabel: { fontSize: 10, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8 },
+  partnerLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0 },
   partner: { fontSize: 16, fontWeight: '800' as const, color: c.text },
   newBadge: { backgroundColor: c.danger, color: '#fff', fontSize: 10, fontWeight: '800' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' as const },
   summary: { fontSize: 13, color: c.textMuted, lineHeight: 19, marginBottom: 12 },
   sides: { flexDirection: 'row' as const, gap: 8 },
   side: { flex: 1, gap: 6 },
-  sideLabel: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.6 },
+  sideLabel: { fontSize: 12, fontWeight: '600' as const, letterSpacing: 0 },
   chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: c.surfaceMuted, borderRadius: radius.md, padding: 8 },
   posDot: { width: 34, height: 22, borderRadius: 6, alignItems: 'center' as const, justifyContent: 'center' as const },
   posDotText: { color: '#fff', fontWeight: '800' as const, fontSize: 11 },
@@ -471,10 +470,10 @@ const makeStyles = (c: Palette) => ({
   emptyTitle: { fontSize: 18, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const },
   emptyText: { fontSize: 14, color: c.textMuted, textAlign: 'center' as const, lineHeight: 20, marginVertical: 12 },
   sheetBackdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 480, backgroundColor: c.surface, borderRadius: radius.lg, padding: 18, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 480 },
   sheetHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, marginBottom: 12 },
   sheetTitle: { fontSize: 18, fontWeight: '800' as const, color: c.text },
-  sectionLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginBottom: 6 },
+  sectionLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginBottom: 6 },
   sheetHint: { fontSize: 12, color: c.textMuted, lineHeight: 17, marginBottom: 8 },
   messageInput: { minHeight: 110, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, padding: 10, color: c.text, backgroundColor: c.surfaceMuted, fontSize: 14, lineHeight: 20, textAlignVertical: 'top' as const, marginBottom: 10 },
   stepRow: { flexDirection: 'row' as const, gap: 10, marginBottom: 10, alignItems: 'flex-start' as const },

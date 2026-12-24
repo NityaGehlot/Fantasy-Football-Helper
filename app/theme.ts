@@ -24,48 +24,50 @@ export type Palette = {
   shadowColor: string;
 };
 
+// One accent, taken from the logo's violet: buttons, active tabs, selection. Everything else is
+// neutral, so scores and real warnings (red/amber) are what stand out.
 export const lightColors: Palette = {
-  background: '#f4f6fc',
+  background: '#f4f5f7',
   surface: '#ffffff',
-  surfaceMuted: '#f3f4f8',
+  surfaceMuted: '#eff0f4',
   surfaceRaised: '#ffffff',
-  border: '#e5e7eb',
-  text: '#111827',
-  textMuted: '#6b7280',
-  textSubtle: '#9ca3af',
-  primary: '#4f46e5',
-  primarySoft: '#eef2ff',
+  border: '#e3e5eb',
+  text: '#14161c',
+  textMuted: '#5a5f6b',
+  textSubtle: '#8b909b',
+  primary: '#5140e0',
+  primarySoft: '#eeecfd',
   onPrimary: '#ffffff',
   success: '#15803d',
-  successSoft: '#dcfce7',
-  danger: '#dc2626',
-  dangerSoft: '#fee2e2',
-  warning: '#b45309',
-  warningSoft: '#fef3c7',
-  overlay: 'rgba(15, 23, 42, 0.45)',
-  shadowColor: 'rgba(17, 24, 39, 0.08)',
+  successSoft: '#dcf5e4',
+  danger: '#c62828',
+  dangerSoft: '#fde8e8',
+  warning: '#a85d06',
+  warningSoft: '#fdf1d8',
+  overlay: 'rgba(12, 14, 22, 0.42)',
+  shadowColor: 'rgba(16, 18, 28, 0.07)',
 };
 
 export const darkColors: Palette = {
-  background: '#0b1120',
-  surface: '#111827',
-  surfaceMuted: '#1f2937',
-  surfaceRaised: '#1a2332',
-  border: '#273244',
-  text: '#f3f4f6',
-  textMuted: '#9ca3af',
-  textSubtle: '#6b7280',
-  primary: '#818cf8',
-  primarySoft: '#1e1b4b',
-  onPrimary: '#0b1120',
+  background: '#0e0f13',
+  surface: '#15171c',
+  surfaceMuted: '#1c1f26',
+  surfaceRaised: '#20232b',
+  border: '#2a2d36',
+  text: '#eceef2',
+  textMuted: '#a2a7b2',
+  textSubtle: '#737885',
+  primary: '#9d93ff',
+  primarySoft: '#221d4a',
+  onPrimary: '#0e0f13',
   success: '#4ade80',
-  successSoft: '#14361f',
-  danger: '#f87171',
-  dangerSoft: '#3b1515',
-  warning: '#fbbf24',
-  warningSoft: '#3a2a0a',
+  successSoft: '#12301d',
+  danger: '#f47c7c',
+  dangerSoft: '#3a1818',
+  warning: '#f5b83d',
+  warningSoft: '#33260a',
   overlay: 'rgba(0, 0, 0, 0.6)',
-  shadowColor: 'rgba(0, 0, 0, 0.4)',
+  shadowColor: 'rgba(0, 0, 0, 0.35)',
 };
 
 // Light palette, for code that hasn't moved to useTheme() yet.
@@ -73,10 +75,29 @@ export const colors = lightColors;
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 
+// Soft, close shadow: lifts a card off the page without a heavy halo
 export const shadowFor = (c: Palette) => ({
-  boxShadow: `0px 2px 8px ${c.shadowColor}`,
-  elevation: 3,
+  boxShadow: `0px 1px 2px ${c.shadowColor}, 0px 4px 12px ${c.shadowColor}`,
+  elevation: 2,
 });
+
+// 4px grid
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+// Type scale (size / line height). Numbers use tabular figures so columns line up.
+export const type = {
+  caption: { fontSize: 12, lineHeight: 16 },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
+  body: { fontSize: 15, lineHeight: 22 },
+  title: { fontSize: 17, lineHeight: 24, fontWeight: '600' as const },
+  section: { fontSize: 20, lineHeight: 28, fontWeight: '700' as const },
+  screen: { fontSize: 26, lineHeight: 32, fontWeight: '800' as const, letterSpacing: -0.4 },
+  score: { fontSize: 32, lineHeight: 36, fontWeight: '800' as const, letterSpacing: -0.6, fontVariant: ['tabular-nums' as const] },
+};
+export const numeric = { fontVariant: ['tabular-nums' as const] };
+
+// Widest the content column grows on a desktop screen
+export const CONTENT_MAX_WIDTH = 880;
 export const shadow = shadowFor(lightColors);
 
 // Text color that stays readable on a colored badge: dark text on light colors (yellow TE,
@@ -92,13 +113,47 @@ export function readableOn(hex: string): string {
 }
 
 export const positionColors: Record<string, string> = {
-  QB: '#ff6b6b',
-  RB: '#2ec4b6',
-  WR: '#48b0f7',
-  TE: '#ffbe0b',
-  K: '#9d4edd',
-  DEF: '#777777',
+  QB: '#e5484d',
+  RB: '#12a594',
+  WR: '#3b82f6',
+  TE: '#f0a020',
+  K: '#8e4ec6',
+  DEF: '#6b7280',
   FLEX: '#8b8f99',
 };
 
 export const getPositionColor = (pos: string) => positionColors[String(pos).toUpperCase()] ?? '#aaaaaa';
+
+// Mix a hex color toward black (amount < 0) or white (amount > 0)
+function shade(hex: string, amount: number): string {
+  const m = String(hex).replace('#', '');
+  const full = m.length === 3 ? m.split('').map(c => c + c).join('') : m.slice(0, 6);
+  const target = amount < 0 ? 0 : 255;
+  const a = Math.abs(amount);
+  const out = [0, 2, 4].map(i => {
+    const v = parseInt(full.slice(i, i + 2), 16);
+    return Math.round(v + (target - v) * a).toString(16).padStart(2, '0');
+  });
+  return out.some(x => x === 'NaN') ? hex : `#${out.join('')}`;
+}
+
+/** Position badge colors: a soft tint of the position color with darker (or, in dark mode, lighter) text of the same hue. */
+export function positionChip(pos: string, isDark: boolean): { backgroundColor: string; color: string } {
+  const hue = getPositionColor(pos);
+  return isDark
+    ? { backgroundColor: `${hue}33`, color: shade(hue, 0.45) }
+    : { backgroundColor: `${hue}24`, color: shade(hue, -0.38) };
+}
+
+/** The panel every pop-up uses: rounded, a hairline edge and a deep soft shadow so it floats above the page. */
+export const popupSurface = (c: Palette) => ({
+  width: '100%' as const,
+  maxHeight: '90%' as const,
+  backgroundColor: c.surfaceRaised,
+  borderRadius: 20,
+  padding: 20,
+  borderWidth: 1,
+  borderColor: c.border,
+  boxShadow: '0px 24px 48px rgba(10, 12, 20, 0.22), 0px 2px 6px rgba(10, 12, 20, 0.08)',
+  elevation: 12,
+});

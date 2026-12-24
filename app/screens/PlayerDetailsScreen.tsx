@@ -1,6 +1,7 @@
 // screens/PlayerDetailsScreen.tsx
 
 import React, { useEffect, useMemo, useState } from "react";
+import PosBadge from '../components/PosBadge';
 import {
   View,
   Text,
@@ -33,7 +34,7 @@ import { gamesSummary } from '../services/gamesPlayed';
 import { norm as teamNewsKey, pickTeamNews, type Teammate } from '../services/teamNews';
 import { getWeekProjections, projectedPoints, projectedStatLine, scoringLabel, type ProjectionEntry } from '../services/projections';
 import { getLeague } from '../services/sleeperAPI';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { fetchWaiverAdvice, type WaiverAdvice } from '../services/waiverAdvice';
 import ExpertTakes from '../components/ExpertTakes';
 
@@ -790,16 +791,16 @@ export default function PlayerDetailsScreen({ route }: any) {
   const getPositionColor = (pos: string) => {
     const position = String(pos || '').toUpperCase().trim();
     switch (position) {
-      case "QB": return "#ff6b6b";
-      case "RB": return "#2ec4b6";
-      case "WR": return "#48b0f7";
-      case "TE": return "#ffbe0b";
-      case "K": return "#9d4edd";
-      case "DEF": return "#777";
-      case "DL": return "#777";
-      case "DE": return "#777";
-      case "DT": return "#777";
-      case "EDGE": return "#777";
+      case "QB": return "#e5484d";
+      case "RB": return "#12a594";
+      case "WR": return "#3b82f6";
+      case "TE": return "#f0a020";
+      case "K": return "#8e4ec6";
+      case "DEF": return "#6b7280";
+      case "DL": return "#6b7280";
+      case "DE": return "#6b7280";
+      case "DT": return "#6b7280";
+      case "EDGE": return "#6b7280";
       case "LB": return "#666";
       case "ILB": return "#666";
       case "OLB": return "#666";
@@ -1442,9 +1443,7 @@ export default function PlayerDetailsScreen({ route }: any) {
         {/* Position, team and this season's fantasy rank (like Sleeper) on one line */}
         <View style={styles.infoRow}>
           {!!(basePosition || player.position) && (
-            <View style={[styles.posPill, { backgroundColor: positionColors[basePosition] ?? th.primary }]}>
-              <Text style={styles.posPillText}>{basePosition || player.position}</Text>
-            </View>
+            <PosBadge position={basePosition || player.position} style={styles.posPill} textStyle={styles.posPillText} />
           )}
           <Text style={styles.playerInfo}>{displayTeam}</Text>
           {!!rank && (
@@ -1616,7 +1615,7 @@ export default function PlayerDetailsScreen({ route }: any) {
                 <View style={styles.rangeHeader}>
                   <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Weekly range</Text>
                   <View style={[styles.rangeTag, { backgroundColor: toneSoft }]}>
-                    <Text style={[styles.rangeTagText, { color: tone }]}>{range.label === 'boom/bust' ? 'BOOM / BUST' : range.label.toUpperCase()}</Text>
+                    <Text style={[styles.rangeTagText, { color: tone }]}>{range.label === 'boom/bust' ? 'Boom or bust' : range.label.charAt(0).toUpperCase() + range.label.slice(1)}</Text>
                   </View>
                 </View>
                 <Text style={styles.rangeIntro}>How many fantasy points he scores in a normal week, based on {games}.</Text>
@@ -2439,7 +2438,7 @@ const makeStyles = (th: Palette) => ({
   followTextOn: { color: th.warning },
   rangeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rangeTag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  rangeTagText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
+  rangeTagText: { fontSize: 12, fontWeight: '600', letterSpacing: 0 },
   rangeIntro: { fontSize: 13, color: th.textMuted, marginTop: 6, lineHeight: 18 },
   rangeHeadline: { fontSize: 22, fontWeight: '800', color: th.text, marginTop: 12 },
   rangeTrack: { height: 12, borderRadius: 6, backgroundColor: th.surfaceMuted, marginTop: 14, position: 'relative' },
@@ -2450,7 +2449,7 @@ const makeStyles = (th: Palette) => ({
   rangeTiles: { flexDirection: 'row', gap: 8, marginTop: 12 },
   rangeTile: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: th.border, backgroundColor: th.surfaceMuted },
   rangeValue: { fontSize: 20, fontWeight: '800', color: th.text, marginTop: 2 },
-  rangeCaption: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, color: th.textMuted },
+  rangeCaption: { fontSize: 12, fontWeight: '600', letterSpacing: 0, color: th.textMuted },
   rangeHint: { fontSize: 10, color: th.textMuted, textAlign: 'center', marginTop: 4, lineHeight: 13 },
   rangeExplain: { marginTop: 12, borderRadius: 12, padding: 12, gap: 4 },
   rangeExplainTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },

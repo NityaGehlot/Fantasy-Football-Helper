@@ -1,6 +1,6 @@
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image } from "react-native";
 import { useEffect, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from '../components/Icon';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  brand: { color: "#64748b", textAlign: "center", fontSize: 12, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase" },
+  brand: { color: "#64748b", textAlign: "center", fontSize: 12, fontWeight: "700", letterSpacing: 0 },
   title: { fontSize: 24, fontWeight: "800", color: "#e5e7eb", textAlign: "center", marginTop: 6 },
   subtitle: { color: "#9ca3af", textAlign: "center", marginTop: 6, marginBottom: 4, lineHeight: 20 },
   body: { color: "#cbd5e1", textAlign: "center", lineHeight: 21, marginTop: 8 },

@@ -5,11 +5,11 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { sleeperLeagueUrl } from '../services/externalLinks';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLineupCheck, keyReason, shownPoints, SLEEPER_SWAP_STEPS, type LineupCheck } from '../services/lineupCheck';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 export default function LineupCheckSheet({
   visible,
@@ -114,7 +114,7 @@ export default function LineupCheckSheet({
                       )}
                     </View>
                   ))}
-                  <Text style={styles.section}>HOW TO DO IT IN SLEEPER</Text>
+                  <Text style={styles.section}>How to do it in Sleeper</Text>
                   {SLEEPER_SWAP_STEPS.map((step, i) => (
                     <Text key={i} style={styles.step}>{i + 1}. {step}</Text>
                   ))}
@@ -127,7 +127,7 @@ export default function LineupCheckSheet({
 
               {(check.closeCalls ?? []).length > 0 && (
                 <>
-                  <Text style={styles.section}>CLOSE CALLS</Text>
+                  <Text style={styles.section}>Close calls</Text>
                   {check.closeCalls!.map(c => (
                     <Text key={`${c.slot}-${c.bench.id}`} style={styles.step}>
                       {c.slot}: {c.starter.name} ({shownPoints(c.starter)}) over {c.bench.name} ({shownPoints(c.bench)}), {c.diff.toFixed(2)} apart
@@ -161,7 +161,7 @@ export default function LineupCheckSheet({
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 480, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 480 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginBottom: 10 },
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
   error: { color: c.danger, padding: 12 },
@@ -172,7 +172,7 @@ const makeStyles = (c: Palette) => ({
   note: { fontSize: 12, color: c.textMuted, lineHeight: 17 },
   ok: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, backgroundColor: c.successSoft, borderRadius: radius.md, padding: 12 },
   okText: { flex: 1, color: c.text, fontWeight: '600' as const },
-  section: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 4 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginTop: 4 },
   swap: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: c.surfaceMuted, borderRadius: radius.md, padding: 10 },
   slot: { width: 46, fontWeight: '800' as const, color: c.textMuted, fontSize: 12 },
   start: { fontSize: 14, fontWeight: '700' as const, color: c.text },

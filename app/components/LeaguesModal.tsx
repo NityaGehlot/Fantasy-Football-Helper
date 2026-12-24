@@ -3,11 +3,11 @@
 
 import React, { useState } from 'react';
 import { Pressable, View, Text, TextInput, Modal, ScrollView, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { parseLeagueId } from '../services/leagueInput';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 import LeagueIdHelp from './LeagueIdHelp';
 
 /**
@@ -103,7 +103,7 @@ export default function LeaguesModal({ visible, onClose }: { visible: boolean; o
             })}
           </ScrollView>
 
-          <Text style={styles.addLabel}>ADD A LEAGUE</Text>
+          <Text style={styles.addLabel}>Add a league</Text>
           <View style={styles.addRow}>
             <TextInput
               placeholder="League ID or sleeper.com link"
@@ -132,7 +132,7 @@ export default function LeaguesModal({ visible, onClose }: { visible: boolean; o
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 440, backgroundColor: c.surface, borderRadius: radius.lg, padding: 18, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 440 },
   sheetHeader: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 12, marginBottom: 14 },
   sheetTitle: { fontSize: 20, fontWeight: '800' as const, color: c.text },
   sheetSub: { fontSize: 13, color: c.textMuted, marginTop: 2 },
@@ -146,7 +146,7 @@ const makeStyles = (c: Palette) => ({
   deleteBtn: { padding: 6, borderRadius: radius.sm },
   deleteBtnConfirm: { backgroundColor: c.dangerSoft },
   deleteConfirmText: { color: c.danger, fontWeight: '800' as const, fontSize: 12 },
-  addLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 10, marginBottom: 6 },
+  addLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginTop: 10, marginBottom: 6 },
   addRow: { flexDirection: 'row' as const, gap: 8 },
   input: { flex: 1, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceMuted, color: c.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   addBtn: { backgroundColor: c.primary, borderRadius: radius.md, paddingHorizontal: 18, justifyContent: 'center' as const, alignItems: 'center' as const, minWidth: 64 },

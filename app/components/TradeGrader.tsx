@@ -5,13 +5,14 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
+import PosBadge from './PosBadge';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLeagueTeams, gradeTradeOffer, type LeagueTeamRoster, type PendingOffer, type TradeGrade } from '../services/tradeGrader';
 import TradeGradeCard from './TradeGradeCard';
 import type { TradeIdeaPlayer } from '../services/tradeFormat';
-import { getPositionColor, radius, shadowFor, type Palette } from '../theme';
+import { getPositionColor, radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 const ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const sortPlayers = (list: TradeIdeaPlayer[]) =>
@@ -86,9 +87,7 @@ export default function TradeGrader({
   const PlayerToggle = ({ p, on, onPress }: { p: TradeIdeaPlayer; on: boolean; onPress: () => void }) => (
     <Pressable style={[styles.player, on && styles.playerOn]} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
       <Ionicons name={on ? 'checkbox' : 'square-outline'} size={18} color={on ? colors.primary : colors.textSubtle} />
-      <View style={[styles.pos, { backgroundColor: getPositionColor(p.position) }]}>
-        <Text style={styles.posText}>{p.position}</Text>
-      </View>
+      <PosBadge position={p.position} style={styles.pos} textStyle={styles.posText} />
       <Text style={styles.playerName} numberOfLines={1}>{p.name}</Text>
       <Text style={styles.playerValue}>{p.value.toFixed(2)}</Text>
     </Pressable>
@@ -125,7 +124,7 @@ export default function TradeGrader({
 
               {mode === 'receive' && offers.length > 0 && (
                 <>
-                  <Text style={styles.section}>PENDING OFFERS IN SLEEPER</Text>
+                  <Text style={styles.section}>Pending offers in Sleeper</Text>
                   {offers.map(o => (
                     <View key={o.transactionId}>
                       <Text style={styles.sub}>
@@ -156,7 +155,7 @@ export default function TradeGrader({
 
               {partner && mine && (
                 <>
-                  <Text style={styles.section}>YOU GIVE</Text>
+                  <Text style={styles.section}>You give</Text>
                   {sortPlayers(mine.players).map(p => (
                     <PlayerToggle key={p.id} p={p} on={give.includes(p.id)} onPress={() => { toggle(give, setGive, p.id); setResult(null); }} />
                   ))}
@@ -192,10 +191,10 @@ export default function TradeGrader({
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 12 },
-  sheet: { width: '100%' as const, maxWidth: 520, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 520 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 6 },
   title: { flex: 1, fontSize: 20, fontWeight: '800' as const, color: c.text },
-  section: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 6 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginTop: 6 },
   sub: { fontSize: 12, color: c.textMuted, lineHeight: 17 },
   teamChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: c.surfaceMuted, maxWidth: 200 },
   teamChipOn: { backgroundColor: c.primary },

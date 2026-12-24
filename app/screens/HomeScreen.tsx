@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { getLeagueUsers, getPlayersFromGithub, getRosters, getTrendingPlayers, TrendType } from '../services/sleeperAPI';
 import { ownershipLabel, ownershipMap, type Ownership } from '../services/leagueOwnership';
 import TradeForSheet from '../components/TradeForSheet';

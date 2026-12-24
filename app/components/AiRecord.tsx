@@ -4,11 +4,11 @@
 
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { summarizeRecord } from '../services/aiRecord';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 export default function AiRecord() {
   const { colors } = useTheme();
@@ -75,7 +75,7 @@ const makeStyles = (c: Palette) => ({
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 10 },
   pillText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 460, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, gap: 10, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 460, gap: 10 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const },
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
   sub: { fontSize: 12, color: c.textMuted, lineHeight: 17 },

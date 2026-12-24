@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { getApiBaseUrl } from '../services/apiBaseUrl';
 import { radius, type Palette } from '../theme';

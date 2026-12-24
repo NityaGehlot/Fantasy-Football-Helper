@@ -8,7 +8,7 @@ import {
   ScrollView,
   Keyboard
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from '../components/Icon';
 import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { radius, shadowFor, type Palette } from "../theme";
@@ -131,26 +131,22 @@ export default function ChatBotScreen() {
             color={myTeam ? colors.success : colors.warning}
           />
           <Text style={styles.contextText} numberOfLines={1}>
-            {myTeam ? `Advising: ${myTeam.teamName}${leagueName ? ` · ${leagueName}` : ""}` : "No team set — pick one on the Fantasy tab"}
+            {myTeam ? `Advising: ${myTeam.teamName}${leagueName ? ` · ${leagueName}` : ""}` : "Pick your team on the Fantasy tab"}
           </Text>
         </View>
 
+        <AiRecord />
         <TouchableOpacity
           style={styles.optionBtn}
           onPress={() => setChatPersistenceEnabled(!chatPersistenceEnabled)}
           accessibilityLabel={chatPersistenceEnabled ? "Turn chat history off (saves the last 100 messages per league on this device)" : "Turn chat history on"}
         >
-          <Ionicons name={chatPersistenceEnabled ? "bookmark" : "bookmark-outline"} size={14} color={colors.text} />
-          <Text style={styles.optionBtnText}>{chatPersistenceEnabled ? "Saving" : "Not saving"}</Text>
+          <Ionicons name="bookmark-outline" size={16} color={chatPersistenceEnabled ? colors.primary : colors.textMuted} />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.optionBtn} onPress={clearChatHistory} disabled={isChatTyping} accessibilityLabel="Clear chat">
-          <Ionicons name="trash-outline" size={14} color={colors.text} />
+          <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
         </TouchableOpacity>
-      </View>
-
-      <View style={{ flexDirection: "row", marginBottom: 6 }}>
-        <AiRecord />
       </View>
 
       <ScrollView
@@ -166,9 +162,8 @@ export default function ChatBotScreen() {
             </View>
             <Text style={styles.welcomeTitle}>Your fantasy assistant</Text>
             <Text style={styles.welcomeText}>
-              Ask who to start or bench, who to pick up and drop, who to trade for, or who to draft.
-              Start/sit answers weigh recent stats, the opponent's defense, weather and injuries. Each league
-              has its own chat.
+              Ask about your lineup, pickups, trades or the draft. Answers use your roster, this week's
+              matchups and the latest injuries.
             </Text>
           </View>
         )}
@@ -255,15 +250,15 @@ export default function ChatBotScreen() {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, padding: 12, backgroundColor: c.background },
   toolbar: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, marginBottom: 6 },
-  contextPill: { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, backgroundColor: c.successSoft, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 10 },
+  contextPill: { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingVertical: 7, paddingHorizontal: 12, minWidth: 0 },
   contextPillWarn: { backgroundColor: c.warningSoft },
   contextText: { flex: 1, fontSize: 12, fontWeight: "600" as const, color: c.text },
-  optionBtn: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, backgroundColor: c.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, paddingVertical: 6, paddingHorizontal: 10 },
+  optionBtn: { width: 34, height: 34, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: c.surface, borderRadius: 17, borderWidth: 1, borderColor: c.border },
   optionBtnText: { color: c.text, fontSize: 12, fontWeight: "600" as const },
   chat: { flex: 1 },
   welcome: { alignItems: "center" as const, padding: 24, gap: 8 },
   welcomeIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: c.primarySoft, alignItems: "center" as const, justifyContent: "center" as const },
-  welcomeTitle: { fontSize: 18, fontWeight: "800" as const, color: c.text },
+  welcomeTitle: { fontSize: 20, fontWeight: "700" as const, color: c.text, letterSpacing: -0.2 },
   welcomeText: { fontSize: 14, color: c.textMuted, textAlign: "center" as const, lineHeight: 20, maxWidth: 420 },
   row: { flexDirection: "row" as const, alignItems: "flex-end" as const, marginVertical: 4 },
   rowUser: { justifyContent: "flex-end" as const },
@@ -271,9 +266,10 @@ const makeStyles = (c: Palette) => ({
   avatar: { width: 26, height: 26, borderRadius: 13, backgroundColor: c.primary, alignItems: "center" as const, justifyContent: "center" as const, marginRight: 6 },
   bubble: { maxWidth: "82%" as const, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.lg },
   userBubble: { backgroundColor: c.primary, borderBottomRightRadius: 4 },
-  botBubble: { backgroundColor: c.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: c.border, ...shadowFor(c) },
+  // The assistant answers as plain text on the page, like a document; only your own messages are bubbles
+  botBubble: { backgroundColor: "transparent", paddingHorizontal: 4, maxWidth: "92%" as const },
   userText: { color: c.onPrimary, fontSize: 15, lineHeight: 21 },
-  botText: { color: c.text, fontSize: 14, lineHeight: 21 },
+  botText: { color: c.text, fontSize: 15, lineHeight: 23 },
   suggestions: { flexGrow: 0, marginBottom: 8 },
   suggestion: { flexDirection: "row" as const, alignItems: "center" as const, gap: 5, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingVertical: 7, paddingHorizontal: 12 },
   suggestionText: { color: c.primary, fontWeight: "700" as const, fontSize: 13 },

@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { oddsPercents, summarizePositions, type LiveScoreboard as Board, type LiveSide } from '../services/liveMatchup';
 import { radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
@@ -64,14 +64,14 @@ export default function LiveScoreboard({
   const toneFor = (p: number, other: number) => (p > other ? colors.success : p < other ? colors.danger : colors.textMuted);
   const myTone = toneFor(myPct, oppPct);
   const oppTone = toneFor(oppPct, myPct);
-  const label = board.isLive ? 'LIVE' : board.isFinal ? 'FINAL' : 'PROJECTED';
+  const label = board.isLive ? 'Live' : board.isFinal ? 'Final' : 'Projected';
 
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
         <View style={[styles.badge, board.isLive ? styles.badgeLive : styles.badgeIdle]}>
           {board.isLive && <View style={styles.liveDot} />}
-          <Text style={[styles.badgeText, board.isLive && { color: '#fff' }]}>{label} · WEEK {board.week}</Text>
+          <Text style={[styles.badgeText, board.isLive && { color: '#fff' }]}>{label} · Week {board.week}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity onPress={() => setShowHelp(h => !h)} accessibilityLabel="How win odds work">
@@ -96,9 +96,10 @@ export default function LiveScoreboard({
             <Text style={[styles.oddsText, { color: oppTone }]}>{oppPct}% to win</Text>
           </View>
           <View style={styles.bar}>
-            <View style={{ flex: Math.max(myPct, 0.1), backgroundColor: myTone }} />
+            {/* Your share in the accent, theirs in gray: the percentages carry the good/bad color */}
+            <View style={{ flex: Math.max(myPct, 0.1), backgroundColor: colors.primary }} />
             <View style={{ width: 2, backgroundColor: colors.surface }} />
-            <View style={{ flex: Math.max(oppPct, 0.1), backgroundColor: oppTone }} />
+            <View style={{ flex: Math.max(oppPct, 0.1), backgroundColor: colors.border }} />
           </View>
         </View>
       )}
@@ -119,25 +120,25 @@ export default function LiveScoreboard({
 }
 
 const makeStyles = (colors: Palette) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginTop: 12, borderWidth: 1, borderColor: colors.border, ...shadowFor(colors) },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginTop: 12, borderWidth: 1, borderColor: colors.border },
   center: { alignItems: 'center', justifyContent: 'center', minHeight: 70 },
   muted: { color: colors.textMuted, fontSize: 13 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   badgeLive: { backgroundColor: colors.danger },
   badgeIdle: { backgroundColor: colors.surfaceMuted },
-  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.textMuted },
+  badgeText: { fontSize: 12, fontWeight: '600', letterSpacing: 0, color: colors.textMuted },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
   sidesRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   vs: { color: colors.textMuted, fontWeight: '700', fontSize: 12 },
   teamName: { fontSize: 14, fontWeight: '700', color: colors.text, maxWidth: '100%' },
-  score: { fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 2 },
-  projected: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
+  score: { fontSize: 36, lineHeight: 42, fontWeight: '800', color: colors.text, marginTop: 2, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  projected: { fontSize: 13, color: colors.textMuted, fontWeight: '600', fontVariant: ['tabular-nums'] },
   status: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  positions: { fontSize: 11, color: colors.text, fontWeight: '700', marginTop: 1 },
+  positions: { fontSize: 12, color: colors.textMuted, fontWeight: '500', marginTop: 1 },
   oddsLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  oddsText: { fontSize: 12, fontWeight: '800' },
-  bar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
+  oddsText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  bar: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden' },
   help: { fontSize: 12, color: colors.textMuted, marginTop: 10, lineHeight: 17 },
   updated: { fontSize: 11, color: colors.textMuted, marginTop: 8, textAlign: 'right' },
 });

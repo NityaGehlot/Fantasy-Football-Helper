@@ -4,7 +4,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useChat } from '../context/ChatContext';

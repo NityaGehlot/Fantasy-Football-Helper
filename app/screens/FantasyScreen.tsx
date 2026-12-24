@@ -30,7 +30,7 @@ import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboar
 import LiveScoreboard from '../components/LiveScoreboard';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, paperIcon } from '../components/Icon';
 import { radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useFantasy, type MyFantasyTeam } from "../context/FantasyContext";
@@ -564,12 +564,12 @@ useEffect(() => {
 
   const getPositionColor = (pos: string) => {
     switch (pos) {
-      case 'QB': return '#ff6b6b';
-      case 'RB': return '#2ec4b6';
-      case 'WR': return '#48b0f7';
-      case 'TE': return '#ffbe0b';
-      case 'K': return '#9d4edd';
-      case 'DEF': return '#777';
+      case 'QB': return '#e5484d';
+      case 'RB': return '#12a594';
+      case 'WR': return '#3b82f6';
+      case 'TE': return '#f0a020';
+      case 'K': return '#8e4ec6';
+      case 'DEF': return '#6b7280';
       default: return '#aaa';
     }
   };
@@ -1118,14 +1118,15 @@ if (!activeLeagueId) {
 
   const renderRoster = (side: ReturnType<typeof buildSide>) => (
     <View>
-      {renderBanner(side)}
-      <Text style={styles.sectionLabel}>STARTERS</Text>
+      {/* The live scoreboard already shows this team's score */}
+      {!showBoard && renderBanner(side)}
+      <Text style={styles.sectionLabel}>Starters</Text>
       <View style={styles.listCard}>{side.starters.map(p => renderPlayer(side, p, true))}</View>
-      <Text style={styles.sectionLabel}>BENCH</Text>
+      <Text style={styles.sectionLabel}>Bench</Text>
       <View style={styles.listCard}>{side.bench.map(p => renderPlayer(side, p, false))}</View>
       {side.ir.length > 0 && (
         <>
-          <Text style={styles.sectionLabel}>INJURED RESERVE</Text>
+          <Text style={styles.sectionLabel}>Injured reserve</Text>
           <View style={styles.listCard}>{side.ir.map(p => renderPlayer(side, p, false))}</View>
         </>
       )}
@@ -1155,7 +1156,7 @@ if (!activeLeagueId) {
           <View style={{ flex: 1 }}>{renderBanner(right, left)}</View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[styles.sectionLabel, { flex: 1 }]}>STARTERS</Text>
+          <Text style={[styles.sectionLabel, { flex: 1 }]}>Starters</Text>
           <TouchableOpacity
             style={[styles.chip, highlightStarters && styles.chipOn, { marginTop: 10 }]}
             onPress={() => setHighlightStarters(v => !v)}
@@ -1167,11 +1168,11 @@ if (!activeLeagueId) {
           </TouchableOpacity>
         </View>
         <View style={styles.listCard}>{pairRows(left.starters, right.starters, true)}</View>
-        <Text style={styles.sectionLabel}>BENCH</Text>
+        <Text style={styles.sectionLabel}>Bench</Text>
         <View style={styles.listCard}>{pairRows(left.bench, right.bench, false)}</View>
         {(left.ir.length > 0 || right.ir.length > 0) && (
           <>
-            <Text style={styles.sectionLabel}>INJURED RESERVE</Text>
+            <Text style={styles.sectionLabel}>Injured reserve</Text>
             {/* Each team gets its own card, so one team's IR doesn't stretch across the other's side */}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
               {[left, right].map((side, i) => (
@@ -1239,12 +1240,14 @@ if (!activeLeagueId) {
   const viewingName = users.find(u => u.user_id === viewedTeamId);
   const canSetMyTeam = !!viewedTeamId && myTeam?.ownerId !== viewedTeamId;
 
+  // Live/projected scoreboard for this week (it replaces the plain score boxes)
+  const showBoard = liveEligible && weekStatus !== 'completed';
+
   return (
     <View style={styles.container}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.leagueLabel}>LEAGUE</Text>
           {/* Tap the league name to switch leagues */}
           <Menu
             visible={leagueMenuOpen}
@@ -1266,8 +1269,8 @@ if (!activeLeagueId) {
               <Menu.Item
                 key={l.leagueId}
                 title={l.name}
-                leadingIcon="trophy-outline"
-                trailingIcon={l.leagueId === activeLeagueId ? 'check' : undefined}
+                leadingIcon={paperIcon('trophy-outline')}
+                trailingIcon={l.leagueId === activeLeagueId ? paperIcon('checkmark') : undefined}
                 onPress={() => {
                   setLeagueMenuOpen(false);
                   if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
@@ -1276,7 +1279,7 @@ if (!activeLeagueId) {
             ))}
             <Menu.Item
               title="Add or manage leagues"
-              leadingIcon="plus"
+              leadingIcon={paperIcon('add')}
               onPress={() => {
                 setLeagueMenuOpen(false);
                 setShowLeaguesModal(true);
@@ -1290,7 +1293,7 @@ if (!activeLeagueId) {
 
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
-        <Text style={styles.controlLabel}>TEAM</Text>
+        <Text style={styles.controlLabel}>Team</Text>
         <FlatList
           horizontal
           data={users}
@@ -1328,7 +1331,7 @@ if (!activeLeagueId) {
 
         <View style={styles.pickerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.controlLabel}>SEASON</Text>
+            <Text style={styles.controlLabel}>Season</Text>
             {loadingSeasons ? (
               <Text style={styles.hint}>Loading…</Text>
             ) : (
@@ -1348,7 +1351,7 @@ if (!activeLeagueId) {
             )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.controlLabel}>WEEK</Text>
+            <Text style={styles.controlLabel}>Week</Text>
             <Picker
               selectedValue={selectedWeek}
               style={styles.picker}
@@ -1360,10 +1363,12 @@ if (!activeLeagueId) {
               ))}
             </Picker>
           </View>
-          <View style={styles.resultBox}>
-            <Text style={styles.resultPoints}>{(viewedRoster ? mySide.total : points).toFixed(2)}</Text>
-            <Text style={[styles.resultText, { color: resultColor }]} numberOfLines={2}>{result}</Text>
-          </View>
+          {!showBoard && (
+            <View style={styles.resultBox}>
+              <Text style={styles.resultPoints}>{(viewedRoster ? mySide.total : points).toFixed(2)}</Text>
+              <Text style={[styles.resultText, { color: resultColor }]} numberOfLines={2}>{result}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -1533,7 +1538,7 @@ if (!activeLeagueId) {
       })()}
 
       {/* LIVE SCOREBOARD + WIN ODDS */}
-      {liveEligible && weekStatus !== 'completed' && (
+      {showBoard && (
         <LiveScoreboard
           board={liveBoard}
           loading={liveLoading}
@@ -1593,8 +1598,8 @@ const makeStyles = (c: Palette) => ({
   primaryBtnText: { color: c.onPrimary, fontWeight: '800' as const, fontSize: 15 },
 
   headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 12, gap: 12 },
-  leagueLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textMuted, letterSpacing: 0.8 },
-  title: { fontSize: 24, fontWeight: '800' as const, color: c.text, flexShrink: 1 },
+  leagueLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, letterSpacing: 0 },
+  title: { fontSize: 26, fontWeight: '800' as const, color: c.text, flexShrink: 1, letterSpacing: -0.4 },
   leagueSwitch: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, alignSelf: 'flex-start' as const, maxWidth: '100%' as const },
   addError: { color: c.danger, fontSize: 12, textAlign: 'center' as const },
   iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -1602,8 +1607,8 @@ const makeStyles = (c: Palette) => ({
   // Lines up with where the button sat in the header row: content padding 16, centered on the ~46px league title
   refreshFloat: { position: 'absolute' as const, top: 16 + 4, right: 16, borderWidth: 1, borderColor: c.border, ...shadowFor(c) },
 
-  controlsCard: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: c.border, gap: 6 },
-  controlLabel: { fontSize: 10, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginBottom: 4 },
+  controlsCard: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: c.border, gap: 8 },
+  controlLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, marginBottom: 4 },
   chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, maxWidth: 220 },
   chipOn: { backgroundColor: c.primary },
   chipText: { fontSize: 13, fontWeight: '600' as const, color: c.text },
@@ -1614,7 +1619,7 @@ const makeStyles = (c: Palette) => ({
   pickerRow: { flexDirection: 'row' as const, gap: 10, marginTop: 8, alignItems: 'flex-end' as const },
   picker: { height: 40, color: c.text, backgroundColor: c.surfaceMuted, borderWidth: 0, borderRadius: radius.sm, paddingHorizontal: 6 },
   resultBox: { flex: 0.9, alignItems: 'flex-end' as const, justifyContent: 'center' as const, minHeight: 40 },
-  resultPoints: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  resultPoints: { fontSize: 24, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
   resultText: { fontSize: 12, fontWeight: '700' as const, textAlign: 'right' as const },
 
   alertBox: { backgroundColor: c.warningSoft, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4 },
@@ -1640,7 +1645,7 @@ const makeStyles = (c: Palette) => ({
   alertLine: { fontSize: 13, color: c.text },
   alertLineSevere: { color: c.danger, fontWeight: '600' as const },
 
-  segment: { flexDirection: 'row' as const, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, padding: 3, marginTop: 14, alignSelf: 'flex-start' as const },
+  segment: { flexDirection: 'row' as const, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, padding: 3, marginTop: 16, alignSelf: 'flex-start' as const },
   segmentBtn: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: radius.pill },
   segmentBtnOn: { backgroundColor: c.surface, ...shadowFor(c) },
   segmentText: { fontSize: 13, fontWeight: '700' as const, color: c.textMuted },
@@ -1648,9 +1653,9 @@ const makeStyles = (c: Palette) => ({
 
   banner: { marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   bannerName: { fontSize: 15, fontWeight: '800' as const, color: c.text },
-  bannerPoints: { fontSize: 22, fontWeight: '800' as const, color: c.text },
+  bannerPoints: { fontSize: 26, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
   bannerOutcome: { fontSize: 13, fontWeight: '800' as const, color: '#fff' },
-  sectionLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 16, marginBottom: 6 },
+  sectionLabel: { fontSize: 15, fontWeight: '700' as const, color: c.text, marginTop: 22, marginBottom: 8 },
   listCard: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },
   playerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, borderBottomWidth: 1, borderBottomColor: c.border },
 });

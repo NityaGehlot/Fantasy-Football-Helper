@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { Image, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useThemedStyles } from '../context/ThemeContext';
 import type { NewsFallback } from '../services/newsFallback';
 import type { Palette } from '../theme';

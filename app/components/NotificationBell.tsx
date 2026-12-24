@@ -5,12 +5,13 @@
 
 import React, { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
+import HeaderIconButton from './HeaderIconButton';
 import { useNotifications } from '../context/NotificationContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { timeAgo } from '../services/leagueNews';
 import { formatStamp, TONE_LABELS, type AppNotification, type NotificationKind, type NotificationTone } from '../services/notifications';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 const ICONS: Record<NotificationKind, keyof typeof Ionicons.glyphMap> = {
   lineup: 'warning',
@@ -53,14 +54,16 @@ export default function NotificationBell() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={styles.bell} accessibilityLabel={`Notifications, ${unreadCount} unread`}>
-        <Ionicons name={unreadCount > 0 ? 'notifications' : 'notifications-outline'} size={24} color={colors.text} />
-        {unreadCount > 0 && (
+      <HeaderIconButton
+        icon="notifications-outline"
+        label={`Notifications, ${unreadCount} unread`}
+        onPress={() => setOpen(true)}
+        badge={unreadCount > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
           </View>
-        )}
-      </Pressable>
+        ) : null}
+      />
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={styles.backdrop} onPress={close}>
@@ -202,10 +205,10 @@ export default function NotificationBell() {
 
 const makeStyles = (c: Palette) => ({
   bell: { marginRight: 10, padding: 2 },
-  badge: { position: 'absolute' as const, top: -3, right: -5, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3 },
+  badge: { position: 'absolute' as const, top: 3, right: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3 },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' as const },
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 480, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 480 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginBottom: 6 },
   title: { flex: 1, fontSize: 20, fontWeight: '800' as const, color: c.text },
   clear: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
@@ -214,7 +217,7 @@ const makeStyles = (c: Palette) => ({
   pushTitle: { fontSize: 14, fontWeight: '700' as const, color: c.text },
   pushSub: { fontSize: 12, color: c.textMuted, marginTop: 2, lineHeight: 16 },
   pushPrefs: { padding: 12, paddingTop: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, marginBottom: 10, gap: 10 },
-  pushPrefsTitle: { fontSize: 12, fontWeight: '800' as const, color: c.textSubtle, textTransform: 'uppercase' as const, letterSpacing: 0.5 },
+  pushPrefsTitle: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0 },
   pushPrefRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   pushPrefLabel: { fontSize: 14, fontWeight: '600' as const, color: c.text },
   pushNote: { fontSize: 12, color: c.textMuted, lineHeight: 16, marginTop: -4, marginBottom: 10, paddingHorizontal: 4 },
@@ -227,7 +230,7 @@ const makeStyles = (c: Palette) => ({
   itemUnread: { backgroundColor: c.surfaceMuted },
   icon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const },
   metaRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
-  toneLabel: { fontSize: 10, fontWeight: '900' as const, letterSpacing: 0.6 },
+  toneLabel: { fontSize: 12, fontWeight: '600' as const, letterSpacing: 0 },
   league: { fontSize: 11, color: c.textMuted, flexShrink: 1 },
   itemTitle: { fontSize: 14, fontWeight: '800' as const, color: c.text, marginTop: 1 },
   itemBody: { fontSize: 13, color: c.text, marginTop: 2, lineHeight: 18 },

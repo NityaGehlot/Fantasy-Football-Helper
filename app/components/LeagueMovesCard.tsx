@@ -4,7 +4,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
+import PosBadge from './PosBadge';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLeagueMoves, MOVE_LABELS, type LeagueMove, type MovePlayer } from '../services/leagueMoves';
 import { timeAgo } from '../services/leagueNews';
@@ -44,9 +45,7 @@ export default function LeagueMovesCard({ leagueId, rosterId }: { leagueId: stri
     <View key={`${kind}-${p.id}`} style={styles.playerLine}>
       <Ionicons name={kind === 'add' ? 'add-circle' : 'remove-circle'} size={14} color={kind === 'add' ? colors.success : colors.danger} />
       {!!p.position && (
-        <View style={[styles.pos, { backgroundColor: positionColors[p.position] ?? colors.textSubtle }]}>
-          <Text style={styles.posText}>{p.position}</Text>
-        </View>
+        <PosBadge position={p.position} style={styles.pos} textStyle={styles.posText} />
       )}
       <Text style={styles.playerName} numberOfLines={1}>
         {p.name}

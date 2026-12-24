@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -120,7 +120,7 @@ export default function MessagesScreen() {
         {leagueChat && unread(leagueChat) && <View style={styles.dot} />}
       </Pressable>
 
-      {onApp.length > 0 && <Text style={styles.section}>ON FF HELPER</Text>}
+      {onApp.length > 0 && <Text style={styles.section}>On FF Helper</Text>}
       {onApp.map(t => {
         const c = dmFor(claimedBy.get(t.ownerId)!.uid);
         return (
@@ -138,7 +138,7 @@ export default function MessagesScreen() {
 
       {notOnApp.length > 0 && (
         <>
-          <Text style={styles.section}>NOT ON FF HELPER YET</Text>
+          <Text style={styles.section}>Not on FF Helper yet</Text>
           <View style={styles.inviteCard}>
             <Text style={styles.preview}>{notOnApp.map(t => t.teamName).join(', ')}</Text>
             <Pressable style={styles.inviteBtn} onPress={invite} accessibilityRole="button">
@@ -164,7 +164,7 @@ const makeStyles = (c: Palette) => ({
   preview: { fontSize: 13, color: c.textMuted, marginTop: 2 },
   time: { fontSize: 12, color: c.textSubtle },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary },
-  section: { fontSize: 12, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.5, marginTop: 6 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginTop: 6 },
   inviteCard: { padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 8 },
   inviteBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: c.primary },
   inviteText: { fontSize: 13, fontWeight: '700' as const, color: c.primary },

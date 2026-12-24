@@ -4,12 +4,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchTradeFor } from '../services/tradeGrader';
 import { buildTradeMessage, sleeperLeagueUrl, tradeSteps, type TradeIdea } from '../services/tradeFormat';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 export default function TradeForSheet({
   visible,
@@ -101,7 +101,7 @@ export default function TradeForSheet({
               </View>
               <Text style={styles.section}>MESSAGE TO SEND (TAP AND HOLD TO COPY)</Text>
               <Text style={styles.message} selectable>{buildTradeMessage(idea)}</Text>
-              <Text style={styles.section}>HOW TO PROPOSE IT IN SLEEPER</Text>
+              <Text style={styles.section}>How to propose it in Sleeper</Text>
               {tradeSteps(idea).map((s, i) => (
                 <Text key={i} style={styles.line}>{i + 1}. {s}</Text>
               ))}
@@ -118,7 +118,7 @@ export default function TradeForSheet({
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 480, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 480 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginBottom: 10 },
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
   sub: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
@@ -129,7 +129,7 @@ const makeStyles = (c: Palette) => ({
   card: { backgroundColor: c.surfaceMuted, borderRadius: radius.md, padding: 12, gap: 4 },
   line: { fontSize: 13, color: c.text, lineHeight: 19 },
   bold: { fontWeight: '800' as const },
-  section: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0 },
   message: { fontSize: 13, color: c.text, backgroundColor: c.surfaceMuted, borderRadius: radius.sm, padding: 10, lineHeight: 19 },
   open: { backgroundColor: c.primary, borderRadius: radius.md, paddingVertical: 11, alignItems: 'center' as const, marginTop: 4 },
   openText: { color: c.onPrimary, fontWeight: '800' as const },

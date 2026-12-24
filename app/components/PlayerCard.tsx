@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Image } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import PosBadge from './PosBadge';
 import { injuryLabel, injuryShort, isOutStatus } from '../services/injuryFormat';
 import { usePlayerStatus } from '../hooks/usePlayerStatus';
 import { statusForPlayer } from '../services/playerStatus';
@@ -75,9 +76,12 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
   const teamLabel = team ?? stats?.team ?? player.team ?? '';
 
   const Badge = (
-    <View style={[compact ? styles.badgeCompact : styles.badge, { backgroundColor: badgeColor }]}>
-      <Text style={compact ? styles.badgeTextCompact : styles.badgeText}>{badgeLabel}</Text>
-    </View>
+    <PosBadge
+      position={flexLabel ? 'FLEX' : String(player.position || slot)}
+      label={badgeLabel}
+      style={compact ? styles.badgeCompact : styles.badge}
+      textStyle={compact ? styles.badgeTextCompact : styles.badgeText}
+    />
   );
 
   if (compact) {

@@ -4,13 +4,14 @@
 
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
+import HeaderIconButton from './HeaderIconButton';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { askAppHelp } from '../services/appHelp';
 import { GUIDE, type GuideTopic } from '../services/appGuide';
 import { openTutorial } from '../services/onboarding';
 import { openTab } from '../navigationRef';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 type Msg = { role: 'user' | 'help'; text: string; topics?: GuideTopic[] };
 
@@ -38,9 +39,7 @@ export default function HelpAssistant() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={{ marginRight: 8, padding: 2 }} accessibilityLabel="Help: how to use the app">
-        <Ionicons name="help-circle-outline" size={25} color={colors.text} />
-      </Pressable>
+      <HeaderIconButton icon="help-circle-outline" label="Help: how to use the app" onPress={() => setOpen(true)} />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
@@ -117,7 +116,7 @@ export default function HelpAssistant() {
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 460, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 460 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginBottom: 10 },
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
   tour: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },

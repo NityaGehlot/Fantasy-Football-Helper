@@ -5,11 +5,12 @@
 
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
+import PosBadge from './PosBadge';
 import type { FantasyTeamPlayer, MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { describeSlots, startSitQuestion, swapOptions } from '../services/startSit';
-import { getPositionColor, radius, shadowFor, type Palette } from '../theme';
+import { getPositionColor, radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 const ORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -53,9 +54,7 @@ export default function StartSitPicker({
 
   const Row = ({ p, onPress, disabled, note }: { p: FantasyTeamPlayer; onPress?: () => void; disabled?: boolean; note?: string }) => (
     <Pressable style={[styles.row, disabled && { opacity: 0.55 }]} onPress={onPress} disabled={disabled}>
-      <View style={[styles.pos, { backgroundColor: getPositionColor(p.position) }]}>
-        <Text style={styles.posText}>{p.position}</Text>
-      </View>
+      <PosBadge position={p.position} style={styles.pos} textStyle={styles.posText} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.name} numberOfLines={1}>{p.fullName}</Text>
         <Text style={styles.sub} numberOfLines={2}>{note ?? `${p.team || 'FA'}${p.isStarter ? ' · starting' : onIr.has(p.playerId) ? ' · IR' : ' · bench'}`}</Text>
@@ -131,7 +130,7 @@ export default function StartSitPicker({
 
                   {options.ir.length > 0 && (
                     <>
-                      <Text style={styles.section}>IN AN IR SPOT</Text>
+                      <Text style={styles.section}>In an IR spot</Text>
                       {options.ir.map(p => (
                         <Row key={p.playerId} p={p} disabled note="In your IR spot, so he can't be started until you move him back" />
                       ))}
@@ -140,7 +139,7 @@ export default function StartSitPicker({
 
                   {options.ineligible.length > 0 && (
                     <>
-                      <Text style={styles.section}>CAN'T TAKE HIS SPOT</Text>
+                      <Text style={styles.section}>Can't take his spot</Text>
                       {options.ineligible.map(p => (
                         <Row
                           key={p.playerId}
@@ -163,7 +162,7 @@ export default function StartSitPicker({
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 460, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 460 },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 10, marginBottom: 10 },
   title: { fontSize: 18, fontWeight: '800' as const, color: c.text },
   subtitle: { fontSize: 12, color: c.textMuted, marginTop: 2, lineHeight: 17 },
@@ -173,7 +172,7 @@ const makeStyles = (c: Palette) => ({
   posText: { color: '#fff', fontWeight: '800' as const, fontSize: 11 },
   name: { fontSize: 15, fontWeight: '700' as const, color: c.text },
   sub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
-  section: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 14, marginBottom: 2 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0, marginTop: 14, marginBottom: 2 },
   notice: { flexDirection: 'row' as const, gap: 8, backgroundColor: c.warningSoft, borderRadius: radius.md, padding: 10, marginBottom: 6 },
   noticeText: { flex: 1, fontSize: 13, color: c.text, lineHeight: 18 },
   typeOwn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingVertical: 12, paddingHorizontal: 6 },
