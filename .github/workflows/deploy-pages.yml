@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+# Builds the web app (Expo) and publishes it at
+# https://nityagehlot.github.io/Fantasy-Football-Helper/ on every push to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # The extension download the app offers (public/ffhelper-extension.zip)
+      - name: Build browser extension
+        run: npm run build:extension
+
+      # GitHub Pages serves the site under /Fantasy-Football-Helper/
+      - name: Build web app
+        run: |
+          node -e "const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));j.expo.experiments={...(j.expo.experiments||{}),baseUrl:'/Fantasy-Football-Helper'};fs.writeFileSync(p,JSON.stringify(j,null,2))"
+          npx expo export -p web --output-dir dist
+          # Unknown paths fall back to the app instead of GitHub's 404 page
+          cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -30,14 +30,17 @@ export function isPairRequest(data: unknown): data is PairRequest {
   );
 }
 
-// Pages the one-click connect works from: the FF Helper web app. Add the app's own web address
-// here (and to manifest.json's app-bridge matches) once it's hosted online.
-export const APP_HOSTS = ['localhost', '127.0.0.1'];
+// Pages the one-click connect works from: the FF Helper web app, locally and on GitHub Pages
+// (keep in step with manifest.json's app-bridge matches).
+export const APP_HOSTS = ['localhost', '127.0.0.1', 'nityagehlot.github.io'];
 
 export function isAppPage(url: string | undefined): boolean {
   try {
     const u = new URL(String(url));
-    return (u.protocol === 'http:' || u.protocol === 'https:') && APP_HOSTS.includes(u.hostname);
+    if (!APP_HOSTS.includes(u.hostname)) return false;
+    // The hosted app is https, under its own path; local copies are plain http.
+    if (u.hostname === 'nityagehlot.github.io') return u.protocol === 'https:' && u.pathname.startsWith('/Fantasy-Football-Helper');
+    return u.protocol === 'http:' || u.protocol === 'https:';
   } catch {
     return false;
   }

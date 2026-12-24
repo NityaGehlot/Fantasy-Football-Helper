@@ -51,3 +51,13 @@ test("the connect confirmation names the account from the pairing record and the
   assert.match(text, /Nitya's account/);
   assert.match(text, /localhost:8081/);
 });
+
+import { isAppPage } from "../../extension/src/messages";
+
+test("one-click connect works from the local app and the GitHub Pages app only", () => {
+  assert.equal(isAppPage("http://localhost:8081/"), true);
+  assert.equal(isAppPage("https://nityagehlot.github.io/Fantasy-Football-Helper/"), true);
+  assert.equal(isAppPage("https://nityagehlot.github.io/some-other-project/"), false);
+  assert.equal(isAppPage("http://nityagehlot.github.io/Fantasy-Football-Helper/"), false);
+  assert.equal(isAppPage("https://evil.example.com/"), false);
+});

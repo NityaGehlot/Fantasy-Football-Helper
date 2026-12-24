@@ -14,7 +14,8 @@ import { formatCode, PAIRING_TTL_MS } from '../services/pairingCode';
 import { newlyLinked, seenAgo, setupSteps } from '../services/extensionTrades';
 import { radius, type Palette } from '../theme';
 
-const ZIP_PATH = '/ffhelper-extension.zip';
+// Under the site's base path (GitHub Pages serves the app at /Fantasy-Football-Helper/).
+const ZIP_PATH = `${process.env.EXPO_BASE_URL ?? ''}/ffhelper-extension.zip`;
 // What to do for each setup step (setupSteps says which are done).
 const STEP_DETAILS = [
   'Click Download below. Your browser saves ffhelper-extension.zip; double-click it to unzip it into a folder.',
