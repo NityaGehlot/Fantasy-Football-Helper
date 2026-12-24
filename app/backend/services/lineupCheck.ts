@@ -43,6 +43,7 @@ export type LineupSwap = {
 
 export type LineupCheck = {
   week: number;
+  degraded?: boolean;
   // Kickoff times (ISO) of games your players are in that haven't started yet, earliest first
   kickoffs: string[];
   currentPoints: number;
@@ -303,6 +304,8 @@ export async function getLineupCheck(leagueId: string, rosterId?: number, ownerI
   const closeCalls = findCloseCalls(lineup, bench);
   return {
     week,
+    // Sleeper's projections or the game times couldn't be read (everyone would look "out")
+    degraded: games === null || Object.keys(projections ?? {}).length === 0,
     kickoffs: [...kickoffs].sort(),
     currentPoints,
     bestPoints,

@@ -139,3 +139,12 @@ export function countUnseen(ideas: TradeIdea[], seenIds: string[]): number {
   const seen = new Set(seenIds);
   return ideas.filter(i => !seen.has(i.id)).length;
 }
+
+/**
+ * Untouchable players: the copy saved in your account wins (the push sender reads it);
+ * a list saved only on this device before is copied up once.
+ */
+export function pickUntouchables(remote: string[] | null, local: string[]): { ids: string[]; upload: boolean } {
+  if (remote) return { ids: remote, upload: false };
+  return { ids: local, upload: local.length > 0 };
+}

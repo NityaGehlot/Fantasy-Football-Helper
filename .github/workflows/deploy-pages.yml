@@ -39,6 +39,9 @@ jobs:
 
       # GitHub Pages serves the site under /Fantasy-Football-Helper/
       - name: Build web app
+        env:
+          # Lets the app sign browsers up for push notifications (docs/push-setup.md)
+          EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
         run: |
           node -e "const fs=require('fs');const p='app.json';const j=JSON.parse(fs.readFileSync(p));j.expo.experiments={...(j.expo.experiments||{}),baseUrl:'/Fantasy-Football-Helper'};fs.writeFileSync(p,JSON.stringify(j,null,2))"
           npx expo export -p web --output-dir dist

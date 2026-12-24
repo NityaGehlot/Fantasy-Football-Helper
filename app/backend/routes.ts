@@ -57,6 +57,7 @@ import { buildWaiverAdvice } from "./services/waiverAdvice";
 import { normalizePlayerName } from "./utils/names";
 import { incompatibleStartSitReply } from "./utils/slotCompat";
 import { generateTradeIdeas } from "./services/tradeEngine";
+import { tradeIdeasFor, TeamNotFoundError } from "./services/tradeIdeasFor";
 import { getLiveScoreboard } from "./services/liveScoreboard";
 import { ensureInjuriesLoaded } from "./services/injuryStore";
 import { getLeagueNews } from "./services/leagueNews";
@@ -869,33 +870,14 @@ ANSWER:`;
     }
 
     try {
-      const ctx = await getLeagueContext(String(leagueId), rosterId, ownerId);
-      if (!ctx.me) {
-        return res.status(404).json({ error: "Your team was not found in this league." });
-      }
-      // Past your league's trade deadline: no ideas (they couldn't be made anyway).
-      const deadline = tradeDeadline(ctx.league, await getNflState().catch(() => null));
-      if (!deadline.open) {
-        return res.json({ generatedAt: new Date().toISOString(), season: ctx.values.season, leagueId: String(leagueId), ideas: [], deadline });
-      }
-      await addPlayoffSchedules(ctx);
-      const others = ctx.teams.filter(t => t.rosterId !== ctx.me!.rosterId);
-      const ideas = generateTradeIdeas(ctx.me, others, ctx.slots, {
-        maxIdeas: 6,
-        perPartner: 2,
+      const r = await tradeIdeasFor(String(leagueId), {
+        rosterId,
+        ownerId,
         untouchable: Array.isArray(untouchable) ? untouchable.map(String) : [],
-      }).map(idea => {
-        const note = playoffTradeNote(idea.give, idea.get);
-        return note ? { ...idea, reasons: [...idea.reasons, note] } : idea;
       });
-      res.json({
-        generatedAt: new Date().toISOString(),
-        season: ctx.values.season,
-        leagueId: String(leagueId),
-        ideas,
-        deadline,
-      });
+      res.json({ generatedAt: new Date().toISOString(), season: r.season, leagueId: String(leagueId), ideas: r.ideas, deadline: r.deadline });
     } catch (err) {
+      if (err instanceof TeamNotFoundError) return res.status(404).json({ error: err.message });
       console.error("❌ Trade ideas failed:", err);
       res.status(500).json({ error: "Failed to generate trade ideas" });
     }

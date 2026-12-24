@@ -515,7 +515,7 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
       const [saved, seen, locked] = await Promise.all([
         loadSavedScan(tradeLeagueId, tradeRosterId),
         loadSeenIdeaIds(tradeLeagueId, tradeRosterId),
-        loadUntouchables(tradeLeagueId, tradeRosterId),
+        loadUntouchables(tradeLeagueId, tradeRosterId, user?.uid),
       ]);
       if (cancelled) return;
       setSeenTradeIdeaIds(seen);
@@ -544,7 +544,7 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
       ? untouchablePlayerIds.filter(p => p !== id)
       : [...untouchablePlayerIds, id];
     setUntouchablePlayerIds(next);
-    saveUntouchables(tradeLeagueId, tradeRosterId, next);
+    saveUntouchables(tradeLeagueId, tradeRosterId, next, user?.uid);
     if (untouchableTimerRef.current) clearTimeout(untouchableTimerRef.current);
     untouchableTimerRef.current = setTimeout(() => refreshTradeIdeas(true, next), 1200);
   };

@@ -4,7 +4,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApiBaseUrl } from './apiBaseUrl';
-import { untouchableKey, type TradeScan } from './tradeFormat';
+import { pickUntouchables, untouchableKey, type TradeScan } from './tradeFormat';
+import { loadLeagueUntouchables, saveLeagueUntouchables } from './userService';
 
 export { countUnseen, isScanStale, TRADE_SCAN_INTERVAL_MS } from './tradeFormat';
 export type { TradeIdea, TradeIdeaPlayer, TradeScan } from './tradeFormat';
@@ -13,7 +14,7 @@ const scanKey = (leagueId: string, rosterId: number) => `ffh_trade_scan_v1:${lea
 const seenKey = (leagueId: string, rosterId: number) => `ffh_trade_seen_v1:${leagueId}:${rosterId}`;
 const untouchableStorageKey = (leagueId: string, rosterId: number) => `ffh_trade_untouchable_v1:${leagueId}:${rosterId}`;
 
-export async function loadUntouchables(leagueId: string, rosterId: number): Promise<string[]> {
+async function loadLocalUntouchables(leagueId: string, rosterId: number): Promise<string[]> {
   try {
     const raw = await AsyncStorage.getItem(untouchableStorageKey(leagueId, rosterId));
     const parsed = raw ? JSON.parse(raw) : [];
@@ -23,8 +24,20 @@ export async function loadUntouchables(leagueId: string, rosterId: number): Prom
   }
 }
 
-export async function saveUntouchables(leagueId: string, rosterId: number, ids: string[]): Promise<void> {
+// Signed in: the list lives on your league in your account too, so push notifications
+// (sent from GitHub, not this device) never suggest trading a player you locked.
+export async function loadUntouchables(leagueId: string, rosterId: number, uid?: string | null): Promise<string[]> {
+  const local = await loadLocalUntouchables(leagueId, rosterId);
+  if (!uid) return local;
+  const remote = await loadLeagueUntouchables(uid, leagueId).catch(() => local);
+  const { ids, upload } = pickUntouchables(remote, local);
+  if (upload) await saveLeagueUntouchables(uid, leagueId, ids).catch(() => undefined);
+  return ids;
+}
+
+export async function saveUntouchables(leagueId: string, rosterId: number, ids: string[], uid?: string | null): Promise<void> {
   await AsyncStorage.setItem(untouchableStorageKey(leagueId, rosterId), JSON.stringify(ids)).catch(() => undefined);
+  if (uid) await saveLeagueUntouchables(uid, leagueId, ids).catch(() => undefined);
 }
 
 export async function loadSavedScan(leagueId: string, rosterId: number): Promise<TradeScan | null> {

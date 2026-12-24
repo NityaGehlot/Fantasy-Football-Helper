@@ -10,6 +10,7 @@
 
 import React, { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { useFantasy } from './FantasyContext';
 import { auth } from '../services/firebase';
 import { getLeague, getNFLState, getRosters } from '../services/sleeperAPI';
@@ -44,7 +45,20 @@ import {
   showNow,
   type PushPermission,
 } from '../services/pushNotifications';
-import { openTab } from '../navigationRef';
+import { navigationRef, openTab } from '../navigationRef';
+import {
+  disableWebPush,
+  enableWebPush,
+  loadPushPrefs,
+  needsHomeScreen,
+  onServiceWorkerOpen,
+  savePushPrefs,
+  webPushOn,
+  webPushSupported,
+  DEFAULT_PUSH_PREFS,
+  type PushPrefs,
+} from '../services/webPush';
+import { openTarget, skipLocalPopup, type OpenTarget } from '../services/webPushCore';
 
 const QUIET_CHECK_MS = 10 * 60 * 1000;
 const LIVE_CHECK_MS = 2 * 60 * 1000;
@@ -53,6 +67,13 @@ const readKey = (uid: string) => `ffh_notifications_read_v1:${uid}`;
 // Ids of notifications you cleared, so the same alert doesn't come back on the next check.
 const dismissedKey = (uid: string) => `ffh_notifications_dismissed_v1:${uid}`;
 const PUSH_FLAG_KEY = 'ffh_browser_notifications_v1';
+
+// on: signed up · off: not signed up · home-screen: iPhone/iPad, add to home screen first ·
+// unsupported: this browser can't · not-set-up: the site has no push key yet
+export type WebPushStatus = 'on' | 'off' | 'home-screen' | 'unsupported' | 'not-set-up';
+
+const webPushStatusFor = (uid: string | null | undefined): WebPushStatus =>
+  !webPushSupported() ? (needsHomeScreen() ? 'home-screen' : 'unsupported') : needsHomeScreen() ? 'home-screen' : webPushOn(uid) ? 'on' : 'off';
 
 export type WatchedTeam = { leagueId: string; leagueName: string; rosterId: number; ownerId: string };
 
@@ -66,6 +87,10 @@ type NotificationContextType = {
   pushEnabled: boolean;
   pushPermission: PushPermission;
   setPushEnabled: (enabled: boolean) => Promise<void>;
+  // Browser push (web): alerts that arrive with the tab closed
+  webPush: WebPushStatus;
+  pushPrefs: PushPrefs;
+  setPushPref: (key: keyof PushPrefs, value: boolean) => Promise<void>;
   // Leagues being watched, for the league filter in the list
   watched: WatchedTeam[];
   // Open what a notification points to (switching league first when needed)
@@ -88,6 +113,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const readRef = useRef<string[]>([]);
   const dismissedRef = useRef<string[]>([]);
   const pushRef = useRef(false);
+  const [webPush, setWebPush] = useState<WebPushStatus>(() => webPushStatusFor(auth.currentUser?.uid));
+  const [pushPrefs, setPushPrefs] = useState<PushPrefs>(DEFAULT_PUSH_PREFS);
+  useEffect(() => {
+    const u = auth.currentUser?.uid;
+    setWebPush(webPushStatusFor(u));
+    setPushPrefs(DEFAULT_PUSH_PREFS);
+    if (u && webPushSupported()) loadPushPrefs(u).then(setPushPrefs).catch(() => undefined);
+  }, [uid]);
   // Last live snapshot and win odds per league (for big plays and odds swings)
   const snapshots = useRef<Record<string, { mine: LiveSnapshot; theirs: LiveSnapshot; odds: number }>>({});
 
@@ -115,6 +148,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         setPushPermission(permission);
         pushRef.current = flag === '1' && permission === 'granted';
         setPushEnabledState(pushRef.current);
+        // Browsers can change their push address; re-save it quietly on each visit.
+        const u = auth.currentUser?.uid;
+        if (pushRef.current && webPushOn(auth.currentUser?.uid) && u) {
+          enableWebPush(u)
+            .then(r => { if (!cancelled && r !== 'subscribed') setWebPush(r === 'no-key' ? 'not-set-up' : 'off'); })
+            .catch(() => undefined);
+        }
       } catch {
         // start empty
       } finally {
@@ -149,7 +189,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setNotifications(list);
     save();
     if (pushRef.current) {
-      added.slice(0, 3).forEach(n => showNow(n.leagueName ? `${n.title} · ${n.leagueName}` : n.title, n.body, { id: n.id }));
+      const webOn = webPushOn(auth.currentUser?.uid);
+      added.filter(n => !skipLocalPopup(n, webOn)).slice(0, 3).forEach(n => showNow(n.leagueName ? `${n.title} · ${n.leagueName}` : n.title, n.body, { id: n.id }));
     }
   };
 
@@ -276,7 +317,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const times = lineupCheckTimes(check.kickoffs);
       const ids = times.map(x => `ffhcheck:${t.leagueId}:${x.kickoff}`);
       await cancelScheduled(`ffhcheck:${t.leagueId}:`, ids).catch(() => undefined);
-      if (pushRef.current) {
+      // Browser push on: the push job sends this reminder, even with the tab closed.
+      if (pushRef.current && !webPushOn(auth.currentUser?.uid)) {
         for (const [i, x] of times.entries()) {
           await scheduleAt(
             ids[i],
@@ -384,6 +426,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setPushEnabledState(false);
       await AsyncStorage.setItem(PUSH_FLAG_KEY, '0').catch(() => undefined);
       await cancelScheduled('ffhcheck:').catch(() => undefined);
+      if (webPushSupported()) {
+        await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
+        setWebPush(w => (w === 'on' ? 'off' : w));
+      }
       return;
     }
     const permission = await requestPushPermission();
@@ -391,7 +437,65 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     pushRef.current = permission === 'granted';
     setPushEnabledState(pushRef.current);
     await AsyncStorage.setItem(PUSH_FLAG_KEY, pushRef.current ? '1' : '0').catch(() => undefined);
+    const u = auth.currentUser?.uid;
+    if (pushRef.current && u && webPushSupported() && !needsHomeScreen()) {
+      const r = await enableWebPush(u).catch(() => 'unsupported' as const);
+      setWebPush(r === 'subscribed' ? 'on' : r === 'no-key' ? 'not-set-up' : r === 'denied' ? 'off' : 'unsupported');
+      if (r === 'subscribed') await cancelScheduled('ffhcheck:').catch(() => undefined);
+    }
   };
+
+  const setPushPref = async (key: keyof PushPrefs, value: boolean) => {
+    const next = { ...pushPrefs, [key]: value };
+    setPushPrefs(next);
+    const u = auth.currentUser?.uid;
+    if (u) await savePushPrefs(u, next).catch(() => undefined);
+  };
+
+  // ---------- Opening the screen a tapped browser push points to ----------
+  const openFromPush = (t: OpenTarget) => {
+    if (t.leagueId && leagues.some(l => l.leagueId === t.leagueId) && t.leagueId !== activeLeagueId) {
+      setActiveLeagueId(t.leagueId);
+    }
+    if (t.screen === 'trades') openTab('Trades');
+    else openTab('Fantasy', { lineupCheck: Date.now() });
+  };
+  // A push tapped with the tab closed opens the app at "?open=…". Read it once, then wait until
+  // you're signed in, your leagues are loaded and the tabs exist before opening it.
+  const pendingPushOpen = useRef<OpenTarget | null | undefined>(undefined);
+  if (pendingPushOpen.current === undefined) {
+    pendingPushOpen.current = null;
+    if (Platform.OS === 'web') {
+      const loc = (globalThis as any).location;
+      pendingPushOpen.current = openTarget(String(loc?.search ?? ''));
+      if (pendingPushOpen.current) {
+        try {
+          (globalThis as any).history?.replaceState(null, '', String(loc.pathname) + String(loc.hash ?? ''));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+  useEffect(() => {
+    const t = pendingPushOpen.current;
+    if (!t || !loaded || !auth.currentUser) return;
+    if (t.leagueId && leagues.length === 0) return; // leagues still loading
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      if (!navigationRef.isReady() && tries < 20) return;
+      clearInterval(timer);
+      if (pendingPushOpen.current !== t) return;
+      pendingPushOpen.current = null;
+      openFromPush(t);
+    }, 150);
+    return () => clearInterval(timer);
+  }, [loaded, leagues.length, uid]);
+  useEffect(() => onServiceWorkerOpen(search => {
+    const t = openTarget(search);
+    if (t) openFromPush(t);
+  }), [leagues.length, activeLeagueId]);
 
   return (
     <NotificationContext.Provider
@@ -405,6 +509,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         pushEnabled,
         pushPermission,
         setPushEnabled,
+        webPush,
+        pushPrefs,
+        setPushPref,
         watched,
         openNotification,
       }}

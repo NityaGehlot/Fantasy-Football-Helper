@@ -35,6 +35,23 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSyncAt', 'version', 'browser']);
       }
 
+      // Browsers signed up for FF Helper's push notifications (written by the app, read by the sender).
+      match /pushSubscriptions/{subId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['endpoint', 'keys', 'createdAt', 'userAgent'])
+          && request.resource.data.endpoint is string
+          // Only real browser push services (keep in step with allowedPushEndpoint in app/backend/push/decide.ts)
+          && request.resource.data.endpoint.matches('https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|[a-z0-9-]+[.]notify[.]windows[.]com|web[.]push[.]apple[.]com)/.*')
+          && request.resource.data.endpoint.size() < 1000
+          && request.resource.data.keys.keys().hasOnly(['p256dh', 'auth']);
+      }
+
+      // What the push sender already sent you (so nothing repeats). Only the sender writes it.
+      match /pushState/{key} {
+        allow read: if isOwner(uid);
+      }
+
       // Pending Sleeper trades saved by your linked extension. Only you can read them.
       match /pendingTrades/{tid} {
         allow read, delete: if isOwner(uid);

@@ -1,0 +1,61 @@
+name: Push notifications
+
+# Sends FF Helper's browser notifications. cron-job.org starts this on time
+# (see docs/push-setup.md); the schedule below is only a slow backup for trade ideas.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "lineup = lineup check before kickoff, trades = new trade ideas"
+        type: choice
+        options: [lineup, trades]
+        default: trades
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-${{ github.event.inputs.mode || 'trades' }}
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HAS_SECRETS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      # Before setup (docs/push-setup.md) the backup schedule just stops here instead of failing.
+      - name: Check setup
+        if: env.HAS_SECRETS != 'true' && github.event_name == 'schedule'
+        run: echo "Push notifications aren't set up yet (see docs/push-setup.md); nothing to send."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true' || github.event_name != 'schedule'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_SECRETS == 'true' || github.event_name != 'schedule'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/backend/package-lock.json
+
+      - name: Install
+        if: env.HAS_SECRETS == 'true' || github.event_name != 'schedule'
+        run: |
+          npm ci
+          npm ci --prefix app/backend
+
+      - name: Send notifications
+        if: env.HAS_SECRETS == 'true' || github.event_name != 'schedule'
+        run: npm run push:send
+        env:
+          MODE: ${{ github.event.inputs.mode || 'trades' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}

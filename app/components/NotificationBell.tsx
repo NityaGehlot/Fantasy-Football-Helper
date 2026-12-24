@@ -29,7 +29,7 @@ const ICONS: Record<NotificationKind, keyof typeof Ionicons.glyphMap> = {
 export default function NotificationBell() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { notifications, unreadCount, isRead, markAllRead, clearAll, pushEnabled, pushPermission, setPushEnabled, watched, openNotification } =
+  const { notifications, unreadCount, isRead, markAllRead, clearAll, pushEnabled, pushPermission, setPushEnabled, webPush, pushPrefs, setPushPref, watched, openNotification } =
     useNotifications();
   const [open, setOpen] = useState(false);
   const [leagueFilter, setLeagueFilter] = useState<string | null>(null);
@@ -91,7 +91,9 @@ export default function NotificationBell() {
                     {pushPermission === 'denied'
                       ? 'Blocked in your settings. Allow notifications for this app to turn them on.'
                       : Platform.OS === 'web'
-                        ? 'Pop-up alerts while the app is open in a tab, plus a lineup check 90 minutes before kickoff.'
+                        ? webPush === 'on'
+                          ? 'On, even when FF Helper is closed (as long as your browser is running).'
+                          : 'Pop-up alerts while the app is open in a tab, plus a lineup check 90 minutes before kickoff.'
                         : 'Pop-up alerts, plus a lineup check 90 minutes before each kickoff (even when the app is closed).'}
                   </Text>
                 </View>
@@ -102,6 +104,36 @@ export default function NotificationBell() {
                   trackColor={{ true: colors.primary, false: colors.border }}
                 />
               </View>
+            )}
+
+            {Platform.OS === 'web' && pushEnabled && webPush === 'on' && (
+              <View style={styles.pushPrefs}>
+                <Text style={styles.pushPrefsTitle}>Alerts when FF Helper is closed</Text>
+                {([
+                  ['lineupCheck', 'Lineup check before kickoff', 'About 90 minutes before games, when a swap would help or a starter can\'t play.'],
+                  ['tradeIdeas', 'New trade ideas', 'When the trade agent finds a trade it hasn\'t shown you. Never overnight.'],
+                ] as const).map(([key, title, sub]) => (
+                  <View key={key} style={styles.pushPrefRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.pushPrefLabel}>{title}</Text>
+                      <Text style={styles.pushSub}>{sub}</Text>
+                    </View>
+                    <Switch value={pushPrefs[key]} onValueChange={v => setPushPref(key, v)} trackColor={{ true: colors.primary, false: colors.border }} />
+                  </View>
+                ))}
+              </View>
+            )}
+            {Platform.OS === 'web' && webPush === 'home-screen' && (
+              <Text style={styles.pushNote}>
+                On iPhone or iPad, alerts that arrive when FF Helper is closed need it on your home screen: tap Share, then
+                Add to Home Screen, and open FF Helper from there.
+              </Text>
+            )}
+            {Platform.OS === 'web' && pushEnabled && webPush === 'unsupported' && (
+              <Text style={styles.pushNote}>This browser can only show alerts while FF Helper is open.</Text>
+            )}
+            {Platform.OS === 'web' && pushEnabled && webPush === 'not-set-up' && (
+              <Text style={styles.pushNote}>Alerts while FF Helper is closed aren't set up on this site yet.</Text>
             )}
 
             {leaguesInList.length > 1 && (
@@ -180,6 +212,11 @@ const makeStyles = (c: Palette) => ({
   pushRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: c.surfaceMuted, marginBottom: 10 },
   pushTitle: { fontSize: 14, fontWeight: '700' as const, color: c.text },
   pushSub: { fontSize: 12, color: c.textMuted, marginTop: 2, lineHeight: 16 },
+  pushPrefs: { padding: 12, paddingTop: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, marginBottom: 10, gap: 10 },
+  pushPrefsTitle: { fontSize: 12, fontWeight: '800' as const, color: c.textSubtle, textTransform: 'uppercase' as const, letterSpacing: 0.5 },
+  pushPrefRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  pushPrefLabel: { fontSize: 14, fontWeight: '600' as const, color: c.text },
+  pushNote: { fontSize: 12, color: c.textMuted, lineHeight: 16, marginTop: -4, marginBottom: 10, paddingHorizontal: 4 },
   filter: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: c.surfaceMuted, maxWidth: 180 },
   filterOn: { backgroundColor: c.primary },
   filterText: { fontSize: 12, fontWeight: '700' as const, color: c.text },

@@ -9,6 +9,7 @@ import {
   getDocs,
   deleteDoc,
   deleteField,
+  updateDoc,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import type { MyTeam, LeagueDoc, UserProfile } from "../types/user";
@@ -143,4 +144,16 @@ export async function getFavoritesForUser(uid: string): Promise<Favorites | null
 export async function setFavoritesForUser(uid: string, favorites: Favorites) {
   if (!uid) return;
   await setDoc(doc(db, "users", uid), { favorites }, { merge: true });
+}
+
+/** Untouchable players for a league, saved in your account (null = never saved there). */
+export async function loadLeagueUntouchables(uid: string, leagueId: string): Promise<string[] | null> {
+  const snap = await getDoc(doc(db, "users", uid, "leagues", leagueId));
+  const v = snap.data()?.untouchable;
+  return Array.isArray(v) ? v.map(String) : null;
+}
+
+/** Saves untouchables on the league document (only if you've saved that league). */
+export async function saveLeagueUntouchables(uid: string, leagueId: string, ids: string[]): Promise<void> {
+  await updateDoc(doc(db, "users", uid, "leagues", leagueId), { untouchable: ids });
 }

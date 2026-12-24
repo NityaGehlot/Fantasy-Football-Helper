@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "test": "node --require ts-node/register --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.app.json && tsc --noEmit -p app/backend/tsconfig.server.json && tsc -p extension/tsconfig.json",
-    "build:extension": "node scripts/build-extension.mjs"
+    "build:extension": "node scripts/build-extension.mjs",
+    "push:send": "ts-node --transpile-only scripts/push/send.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -29,6 +30,7 @@
     "expo-status-bar": "~3.0.9",
     "express": "^5.2.1",
     "firebase": "^12.8.0",
+    "firebase-admin": "^14.7.0",
     "node-fetch": "^3.3.2",
     "openai": "^6.10.0",
     "react": "19.1.0",
@@ -41,7 +43,8 @@
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
     "react-native-vector-icons": "^10.3.0",
-    "react-native-web": "^0.21.0"
+    "react-native-web": "^0.21.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.7",
@@ -50,6 +53,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^24.10.13",
     "@types/react": "~19.1.0",
+    "@types/web-push": "^3.6.4",
     "baseline-browser-mapping": "^2.9.19",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.3",

@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Menu, Divider } from 'react-native-paper';
 import { Pressable, View, Text } from 'react-native';
 import { signOut } from 'firebase/auth';
+import { disableWebPush } from './services/webPush';
 
 import HomeScreen from './screens/HomeScreen';
 import FantasyScreen from './screens/FantasyScreen';
@@ -139,7 +140,11 @@ function AccountMenu() {
           }}
           title="App tour"
         />
-        <Menu.Item leadingIcon="logout" onPress={() => signOut(auth)} title="Log Out" />
+        <Menu.Item leadingIcon="logout" onPress={async () => {
+          // Stop this browser's push for the account first, so the next person here doesn't get it.
+          await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
+          signOut(auth);
+        }} title="Log Out" />
       </Menu>
 
       <LeaguesModal visible={showLeagues} onClose={() => setShowLeagues(false)} />

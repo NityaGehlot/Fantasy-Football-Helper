@@ -94,3 +94,31 @@ test("a browser whose device record still exists can re-link with a new code (re
   await assertSucceeds(deleteDoc(doc(ext, "users/alice/linkedDevices/ext1")));
   await assertSucceeds(setDoc(doc(ext, "users/alice/linkedDevices/ext1"), { code: "NEWCODE2", browser: "y", linkedAt: 2, lastSyncAt: null, version: "1" }));
 });
+
+const pushSub = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "p", auth: "a" }, createdAt: 1, userAgent: "Chrome" };
+
+test("push subscriptions: only you can add, see or remove yours", async () => {
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s1"), pushSub));
+  await assertSucceeds(getDoc(doc(as("alice"), "users/alice/pushSubscriptions/s1")));
+  await assertFails(getDoc(doc(as("bob"), "users/alice/pushSubscriptions/s1")));
+  await assertFails(setDoc(doc(as("bob"), "users/alice/pushSubscriptions/s2"), pushSub));
+  await assertFails(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s3"), { ...pushSub, extra: 1 }));
+  await assertSucceeds(deleteDoc(doc(as("alice"), "users/alice/pushSubscriptions/s1")));
+});
+
+test("push state is written only by the sender; you can read yours", async () => {
+  await seed("users/alice/pushState/trades-1", { values: ["a>b"] });
+  await assertSucceeds(getDoc(doc(as("alice"), "users/alice/pushState/trades-1")));
+  await assertFails(getDoc(doc(as("bob"), "users/alice/pushState/trades-1")));
+  await assertFails(setDoc(doc(as("alice"), "users/alice/pushState/trades-1"), { values: [] }));
+});
+
+test("you can save untouchable players and alert choices", async () => {
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice/leagues/1"), { untouchable: ["4046"] }, { merge: true }));
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice"), { pushPrefs: { lineupCheck: true, tradeIdeas: false } }, { merge: true }));
+});
+
+test("review fix: push endpoints must be a real browser push service", async () => {
+  await assertFails(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s9"), { ...pushSub, endpoint: "https://evil.example.com/hang" }));
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s9"), { ...pushSub, endpoint: "https://fcm.googleapis.com/fcm/send/abc" }));
+});
