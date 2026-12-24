@@ -8,15 +8,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { askAboutOffer, counterMessage, GRADE_COLORS, type TradeGrade, askAboutProposal, proposalMessage } from '../services/tradeGrader';
 import { radius, type Palette } from '../theme';
+import MessageTradeButton from './MessageTradeButton';
 
 export default function TradeGradeCard({
   r,
   partnerName,
   onAskAI,
+  onOpenedChat,
 }: {
   r: TradeGrade;
   partnerName: string;
   onAskAI: (question: string) => void;
+  // Called when "Message about this trade" opens the chat (so a popup around this card can close)
+  onOpenedChat?: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -115,6 +119,7 @@ export default function TradeGradeCard({
         <Ionicons name="sparkles" size={14} color={colors.primary} />
         <Text style={styles.askText}>{r.mode === 'send' ? 'Ask the AI: send it or change it?' : 'Ask the AI to explain this trade'}</Text>
       </Pressable>
+      <MessageTradeButton idea={r.idea} onOpened={onOpenedChat} />
     </View>
   );
 }

@@ -20,12 +20,16 @@ export function webPushFlagKey(uid: string): string {
   return `ffh_webpush_v2:${uid}`;
 }
 
-export type OpenTarget = { screen: 'lineup-check' | 'trades'; leagueId?: string };
+export type OpenTarget = { screen: 'lineup-check' | 'trades'; leagueId?: string } | { screen: 'chat'; chatId: string };
 
 /** What a tapped push asks to open (`?open=trades&league=123`). */
 export function openTarget(search: string): OpenTarget | null {
   const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const screen = q.get('open');
+  if (screen === 'chat') {
+    const chatId = q.get('chat') ?? '';
+    return /^(league_\d{1,30}|dm_\d{1,30}_[A-Za-z0-9]{1,128}_[A-Za-z0-9]{1,128})$/.test(chatId) ? { screen, chatId } : null;
+  }
   if (screen !== 'lineup-check' && screen !== 'trades') return null;
   const leagueId = q.get('league');
   return leagueId ? { screen, leagueId } : { screen };

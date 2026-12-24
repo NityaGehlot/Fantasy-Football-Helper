@@ -122,3 +122,138 @@ test("review fix: push endpoints must be a real browser push service", async () 
   await assertFails(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s9"), { ...pushSub, endpoint: "https://evil.example.com/hang" }));
   await assertSucceeds(setDoc(doc(as("alice"), "users/alice/pushSubscriptions/s9"), { ...pushSub, endpoint: "https://fcm.googleapis.com/fcm/send/abc" }));
 });
+
+// ---------- League chat ----------
+const { writeBatch } = require(fsPath);
+const claimBatch = (uid, lid, ownerId, over = {}) => {
+  const db = as(uid);
+  const b = writeBatch(db);
+  b.set(doc(db, `leagueMembers/${lid}/claims/${ownerId}`), { uid, teamName: `Team ${ownerId}`, displayName: uid, claimedAt: serverTimestamp(), ...over });
+  b.set(doc(db, `leagueMembers/${lid}/uids/${uid}`), { ownerId, claimedAt: serverTimestamp() });
+  return b.commit();
+};
+const msg = (from, text = "hi") => ({ from, text, createdAt: serverTimestamp() });
+const seedMember = async (uid, lid, ownerId) => {
+  await seed(`leagueMembers/${lid}/claims/${ownerId}`, { uid, teamName: `Team ${ownerId}`, displayName: uid, claimedAt: 1 });
+  await seed(`leagueMembers/${lid}/uids/${uid}`, { ownerId, claimedAt: 1 });
+};
+const leagueChat = { leagueId: "1", kind: "league", members: [], ownerIds: {}, lastMessageAt: null, lastMessageFrom: null, lastMessagePreview: "" };
+const dm = { leagueId: "1", kind: "dm", members: ["alice", "bob"], ownerIds: { alice: "oa", bob: "ob" }, lastMessageAt: null, lastMessageFrom: null, lastMessagePreview: "" };
+
+test("claims: one account per team, one team per account per league", async () => {
+  await assertSucceeds(claimBatch("alice", "1", "oa"));
+  await assertFails(claimBatch("bob", "1", "oa"));
+  await assertFails(claimBatch("alice", "1", "oc"));
+  await assertSucceeds(claimBatch("bob", "1", "ob"));
+});
+
+test("claims: both docs together, and only for yourself", async () => {
+  await assertFails(setDoc(doc(as("alice"), "leagueMembers/1/uids/alice"), { ownerId: "oa", claimedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(as("alice"), "leagueMembers/1/claims/oa"), { uid: "alice", teamName: "T", displayName: "a", claimedAt: serverTimestamp() }));
+  const db = as("alice"); const b = writeBatch(db);
+  b.set(doc(db, "leagueMembers/1/claims/oa"), { uid: "bob", teamName: "T", displayName: "b", claimedAt: serverTimestamp() });
+  b.set(doc(db, "leagueMembers/1/uids/bob"), { ownerId: "oa", claimedAt: serverTimestamp() });
+  await assertFails(b.commit());
+});
+
+test("claims: only the claimer can release", async () => {
+  await seedMember("alice", "1", "oa");
+  const release = uid => { const db = as(uid); const b = writeBatch(db); b.delete(doc(db, "leagueMembers/1/claims/oa")); b.delete(doc(db, "leagueMembers/1/uids/alice")); return b.commit(); };
+  await assertFails(release("bob"));
+  await assertSucceeds(release("alice"));
+});
+
+test("league chat: members only", async () => {
+  await seedMember("alice", "1", "oa");
+  await assertSucceeds(setDoc(doc(as("alice"), "chats/league_1"), leagueChat));
+  await assertSucceeds(setDoc(doc(as("alice"), "chats/league_1/messages/m1"), msg("alice")));
+  await assertFails(getDoc(doc(as("carol"), "chats/league_1/messages/m1")));
+  await assertFails(setDoc(doc(as("carol"), "chats/league_1/messages/m2"), msg("carol")));
+  await assertSucceeds(getDoc(doc(as("alice"), "chats/league_1/messages/m1")));
+});
+
+test("league chat: can't post as someone else, empty or too long", async () => {
+  await seedMember("alice", "1", "oa"); await seed("chats/league_1", leagueChat);
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m1"), msg("bob")));
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m2"), msg("alice", "")));
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m3"), msg("alice", "x".repeat(1001))));
+});
+
+test("messages: only the author can delete, and can't rewrite", async () => {
+  await seedMember("alice", "1", "oa"); await seedMember("bob", "1", "ob"); await seed("chats/league_1", leagueChat);
+  await seed("chats/league_1/messages/m1", { from: "alice", text: "hi", createdAt: 1 });
+  await assertFails(updateDoc(doc(as("bob"), "chats/league_1/messages/m1"), { deleted: true, text: "" }));
+  await assertFails(updateDoc(doc(as("alice"), "chats/league_1/messages/m1"), { text: "edited" }));
+  await assertSucceeds(updateDoc(doc(as("alice"), "chats/league_1/messages/m1"), { deleted: true, text: "" }));
+});
+
+test("one-to-one chat: only the two people; blocked people can't message", async () => {
+  await seedMember("alice", "1", "oa"); await seedMember("bob", "1", "ob"); await seedMember("carol", "1", "oc");
+  await assertSucceeds(setDoc(doc(as("alice"), "chats/dm_1_alice_bob"), dm));
+  await assertSucceeds(setDoc(doc(as("bob"), "chats/dm_1_alice_bob/messages/m1"), msg("bob")));
+  await assertFails(getDoc(doc(as("carol"), "chats/dm_1_alice_bob")));
+  await assertFails(getDoc(doc(as("carol"), "chats/dm_1_alice_bob/messages/m1")));
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_dave"), { ...dm, members: ["alice", "dave"] }));
+  await seed("users/bob/blocked/alice", { at: 1 });
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_bob/messages/m2"), msg("alice")));
+});
+
+test("one-to-one chat: someone who blocked you can't be messaged in a new chat either", async () => {
+  await seedMember("alice", "1", "oa"); await seedMember("bob", "1", "ob");
+  await seed("users/bob/blocked/alice", { at: 1 });
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_bob"), dm));
+});
+
+test("chat summary: members may only update the last-message fields", async () => {
+  await seedMember("alice", "1", "oa"); await seed("chats/league_1", leagueChat);
+  await assertSucceeds(updateDoc(doc(as("alice"), "chats/league_1"), { lastMessageAt: serverTimestamp(), lastMessageFrom: "alice", lastMessagePreview: "hi" }));
+  await assertFails(updateDoc(doc(as("alice"), "chats/league_1"), { kind: "dm" }));
+  await assertFails(updateDoc(doc(as("carol"), "chats/league_1"), { lastMessageAt: serverTimestamp(), lastMessageFrom: "carol", lastMessagePreview: "x" }));
+});
+
+test("chat state and blocks are private", async () => {
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice/chatState/league_1"), { lastReadAt: 1, muted: false }));
+  await assertFails(getDoc(doc(as("bob"), "users/alice/chatState/league_1")));
+  await assertSucceeds(setDoc(doc(as("alice"), "users/alice/blocked/bob"), { at: 1 }));
+  await assertFails(getDoc(doc(as("bob"), "users/alice/blocked/bob")));
+});
+
+// ---------- League chat: final review fixes ----------
+const goodCard = { fromOwnerId: "oa", toOwnerId: "ob", fromRosterId: 1, toRosterId: 2, fromGives: [{ id: "1", name: "A", position: "RB" }], toGives: [] };
+
+test("trade cards must have the right shape (C1)", async () => {
+  await seedMember("alice", "1", "oa"); await seed("chats/league_1", leagueChat);
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m1"), { ...msg("alice"), trade: {} }));
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m2"), { ...msg("alice"), trade: { ...goodCard, fromGives: "x" } }));
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m3"), { ...msg("alice"), trade: { ...goodCard, evil: 1 } }));
+  await assertSucceeds(setDoc(doc(as("alice"), "chats/league_1/messages/m4"), { ...msg("alice"), trade: goodCard }));
+});
+
+test("people no longer in the league can't post in their old one-to-one chats (I1)", async () => {
+  await seedMember("bob", "1", "ob");
+  await seed("chats/dm_1_alice_bob", dm); // alice's claim was removed
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_bob/messages/m1"), msg("alice")));
+  await assertFails(updateDoc(doc(as("alice"), "chats/dm_1_alice_bob"), { lastMessageAt: serverTimestamp(), lastMessageFrom: "alice", lastMessagePreview: "x" }));
+});
+
+test("chat summaries can't be forged (I4)", async () => {
+  await seedMember("alice", "1", "oa"); await seedMember("bob", "1", "ob"); await seed("chats/league_1", leagueChat);
+  await assertFails(updateDoc(doc(as("alice"), "chats/league_1"), { lastMessageAt: Timestamp.fromMillis(32503680000000), lastMessageFrom: "alice", lastMessagePreview: "x" }));
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_bob"), { ...dm, lastMessageFrom: "bob", lastMessagePreview: "fake" }));
+  await assertFails(setDoc(doc(as("alice"), "chats/dm_1_alice_bob"), { ...dm, ownerIds: { a: "1", b: "2", c: "3" } }));
+  await assertFails(setDoc(doc(as("alice"), "chats/league_2"), { ...leagueChat, leagueId: "2" }));
+});
+
+test("join notices come only from the server, and can't be deleted (I8)", async () => {
+  await seedMember("alice", "1", "oa"); await seed("chats/league_1", leagueChat);
+  await assertFails(setDoc(doc(as("alice"), "chats/league_1/messages/m1"), { ...msg("alice"), system: "join" }));
+  await seed("chats/league_1/messages/j1", { from: "alice", text: "alice joined", system: "join", createdAt: 1 });
+  await assertFails(updateDoc(doc(as("alice"), "chats/league_1/messages/j1"), { deleted: true, text: "" }));
+});
+
+test("deleting your last message can blank the preview without making the chat unread (I3)", async () => {
+  await seedMember("alice", "1", "oa");
+  await seed("chats/league_1", { ...leagueChat, lastMessageAt: Timestamp.fromMillis(1000), lastMessageFrom: "alice", lastMessagePreview: "oops" });
+  await assertSucceeds(updateDoc(doc(as("alice"), "chats/league_1"), { lastMessagePreview: "Message deleted" }));
+  await assertFails(updateDoc(doc(as("alice"), "chats/league_1"), { lastMessagePreview: "something else" }));
+});

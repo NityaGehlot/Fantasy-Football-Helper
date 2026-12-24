@@ -57,11 +57,11 @@ The web app needs the public key too. On GitHub: **Actions** → **Deploy to Git
 
 This token can only start and read this repository's workflows.
 
-## 6. Create the two cron-job.org jobs
+## 6. Create the three cron-job.org jobs
 
-Sign up at [cron-job.org](https://cron-job.org) (free), then **Create cronjob** twice.
+Sign up at [cron-job.org](https://cron-job.org) (free), then **Create cronjob** three times.
 
-Both jobs use:
+All three jobs use:
 
 - **URL**: `https://api.github.com/repos/NityaGehlot/Fantasy-Football-Helper/actions/workflows/push-notifications.yml/dispatches`
 - **Advanced** → **Request method**: `POST`
@@ -75,9 +75,14 @@ Both jobs use:
 |---|---|---|
 | **FF Helper lineup check** | Every 15 minutes, every day, hours 7-22 | `{"ref":"main","inputs":{"mode":"lineup"}}` |
 | **FF Helper trade ideas** | Every 6 hours | `{"ref":"main","inputs":{"mode":"trades"}}` |
+| **FF Helper messages** | Every 5 minutes | `{"ref":"main","inputs":{"mode":"messages"}}` |
 
 The lineup job runs often, but each run only sends a notification when a kickoff is 45-100
 minutes away and your lineup needs something, and never twice for the same kickoff.
+The messages job sends one notification per chat for messages you haven't read after
+2 minutes (never for muted chats or blocked people), and removes team claims made by
+people who aren't in that Sleeper league. Each run uses about a minute of GitHub Actions
+time; public repositories get unlimited minutes.
 
 Use **Test run** on each job: cron-job.org should show response **204**. On GitHub, **Actions** →
 **Push notifications** shows the run; its last line looks like

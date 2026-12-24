@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "lineup = lineup check before kickoff, trades = new trade ideas"
+        description: "lineup = lineup check before kickoff, trades = new trade ideas, messages = unread chat messages"
         type: choice
-        options: [lineup, trades]
+        options: [lineup, trades, messages]
         default: trades
   schedule:
     - cron: "17 */6 * * *"

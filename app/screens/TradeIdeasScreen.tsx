@@ -16,6 +16,7 @@ import {
 } from '../services/tradeFormat';
 import { radius, shadowFor, getPositionColor, type Palette } from '../theme';
 import TradeGrader from '../components/TradeGrader';
+import MessageTradeButton from '../components/MessageTradeButton';
 import TradeOffers from '../components/TradeOffers';
 import TradeDeadlineBanner from '../components/TradeDeadlineBanner';
 
@@ -140,6 +141,7 @@ function ProposeSheet({ idea, leagueId, onClose }: { idea: TradeIdea; leagueId: 
             <Ionicons name="open-outline" size={16} color={colors.onPrimary} />
             <Text style={styles.actionPrimaryText}>Open league in Sleeper</Text>
           </TouchableOpacity>
+          <MessageTradeButton idea={idea} onOpened={onClose} />
         </View>
       </View>
     </Modal>

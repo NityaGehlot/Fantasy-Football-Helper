@@ -7,8 +7,8 @@ import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { subscriptionId, vapidKeyBytes, webPushFlagKey } from './webPushCore';
 
-export type PushPrefs = { lineupCheck: boolean; tradeIdeas: boolean };
-export const DEFAULT_PUSH_PREFS: PushPrefs = { lineupCheck: true, tradeIdeas: true };
+export type PushPrefs = { lineupCheck: boolean; tradeIdeas: boolean; messages: boolean };
+export const DEFAULT_PUSH_PREFS: PushPrefs = { lineupCheck: true, tradeIdeas: true, messages: true };
 
 const BASE = process.env.EXPO_BASE_URL ?? '';
 const VAPID_PUBLIC_KEY = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '';
@@ -87,7 +87,7 @@ export async function disableWebPush(uid: string | null): Promise<void> {
 export async function loadPushPrefs(uid: string): Promise<PushPrefs> {
   const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
   const p = snap?.data()?.pushPrefs ?? {};
-  return { lineupCheck: p.lineupCheck !== false, tradeIdeas: p.tradeIdeas !== false };
+  return { lineupCheck: p.lineupCheck !== false, tradeIdeas: p.tradeIdeas !== false, messages: p.messages !== false };
 }
 
 export async function savePushPrefs(uid: string, prefs: PushPrefs): Promise<void> {

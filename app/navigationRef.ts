@@ -5,6 +5,6 @@ import { createNavigationContainerRef } from '@react-navigation/native';
 
 export const navigationRef = createNavigationContainerRef<any>();
 
-export function openTab(screen: 'Home' | 'Fantasy' | 'Trades' | 'ChatBot', params?: Record<string, unknown>) {
+export function openTab(screen: 'Home' | 'Fantasy' | 'Trades' | 'Messages' | 'ChatBot', params?: Record<string, unknown>) {
   if (navigationRef.isReady()) navigationRef.navigate('MainTabs', { screen, params });
 }

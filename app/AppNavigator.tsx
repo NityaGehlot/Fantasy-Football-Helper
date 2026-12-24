@@ -26,6 +26,10 @@ import Tutorial from './components/Tutorial';
 import { openTutorial } from './services/onboarding';
 import { navigationRef } from './navigationRef';
 import { NotificationProvider } from './context/NotificationContext';
+import { ChatProvider, useChat } from './context/ChatContext';
+import MessagesScreen from './screens/MessagesScreen';
+import JoinLinkHandler from './components/JoinLinkHandler';
+import ChatScreen from './screens/ChatScreen';
 
 import { FantasyProvider, useFantasy } from './context/FantasyContext';
 import { useTheme, useThemedStyles, type ThemeMode } from './context/ThemeContext';
@@ -37,6 +41,7 @@ export type TabParamList = {
   // lineupCheck: open the lineup check sheet (any changing value)
   Fantasy: { lineupCheck?: number } | undefined;
   Trades: undefined;
+  Messages: undefined;
   // ask: question to send to the AI once the league in leagueId is open
   ChatBot: { ask?: string; leagueId?: string; nonce?: number } | undefined;
   Madden: undefined; // tab currently disabled below
@@ -69,6 +74,8 @@ export type RootStackParamList = {
   Extension: undefined;
   // Players and teams you follow, organized by your team / free agents / other teams
   Following: undefined;
+  // One league or one-to-one chat; draftTrade attaches a trade to the next message
+  Chat: { chatId: string; draftTrade?: import('./services/leagueChatCore').TradeCard };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -157,6 +164,7 @@ function AccountMenu() {
  */
 function TabNavigator() {
   const { unreadBotMessages, isChatTyping, unreadTradeIdeas } = useFantasy();
+  const { unreadCount: unreadChats } = useChat();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
 
@@ -177,14 +185,16 @@ function TabNavigator() {
             Fantasy: ['american-football', 'american-football-outline'],
             Trades: ['swap-horizontal', 'swap-horizontal-outline'],
             ChatBot: ['chatbubble-ellipses', 'chatbubble-ellipses-outline'],
+            Messages: ['chatbubbles', 'chatbubbles-outline'],
             Madden: ['game-controller', 'game-controller-outline'],
           };
           const iconName = (icons[route.name] ?? icons.Home)[focused ? 0 : 1];
 
           const showBadge =
             (route.name === 'ChatBot' && !focused && (isChatTyping || unreadBotMessages > 0)) ||
-            (route.name === 'Trades' && !focused && unreadTradeIdeas > 0);
-          const badgeCount = route.name === 'Trades' ? unreadTradeIdeas : unreadBotMessages;
+            (route.name === 'Trades' && !focused && unreadTradeIdeas > 0) ||
+            (route.name === 'Messages' && unreadChats > 0);
+          const badgeCount = route.name === 'Trades' ? unreadTradeIdeas : route.name === 'Messages' ? unreadChats : unreadBotMessages;
           const badgeText =
             route.name === 'ChatBot' && isChatTyping ? '...' : badgeCount > 9 ? '9+' : String(badgeCount);
 
@@ -216,6 +226,7 @@ function TabNavigator() {
       />
       <Tab.Screen name="Fantasy" component={FantasyScreen} />
       <Tab.Screen name="Trades" component={TradeIdeasScreen} options={{ title: 'Trade Agent', tabBarLabel: 'Trades' }} />
+      <Tab.Screen name="Messages" component={MessagesScreen} />
       <Tab.Screen name="ChatBot" component={ChatBotScreen} options={{ title: 'AI Assistant', tabBarLabel: 'Assistant' }} />
       {/* <Tab.Screen name="Madden" component={MaddenScreen} /> */}
     </Tab.Navigator>
@@ -247,6 +258,7 @@ export default function AppNavigator() {
     <NavigationContainer theme={navTheme} ref={navigationRef}>
       <FantasyProvider>
         <NotificationProvider>
+        <ChatProvider>
         <Stack.Navigator
           screenOptions={{
             headerStyle: { backgroundColor: colors.surface },
@@ -262,8 +274,11 @@ export default function AppNavigator() {
           <Stack.Screen name="ComparePlayer" component={ComparePlayerScreen} options={{ title: "Compare Players" }} />
           <Stack.Screen name="Extension" component={ExtensionScreen} options={{ title: "Browser extension" }} />
           <Stack.Screen name="Following" component={FollowingScreen} options={{ title: "Following" }} />
+          <Stack.Screen name="Chat" component={ChatScreen} options={{ title: "Chat" }} getId={({ params }) => params?.chatId} />
         </Stack.Navigator>
         <Tutorial />
+        <JoinLinkHandler />
+        </ChatProvider>
         </NotificationProvider>
       </FantasyProvider>
     </NavigationContainer>

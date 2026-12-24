@@ -131,7 +131,7 @@ export default function TradeGrader({
                       <Text style={styles.sub}>
                         {o.direction === 'received' ? `From ${o.partnerName}` : `You sent to ${o.partnerName}`}
                       </Text>
-                      <TradeGradeCard r={o.result} partnerName={o.partnerName} onAskAI={q => { onAskAI(q); close(); }} />
+                      <TradeGradeCard r={o.result} partnerName={o.partnerName} onAskAI={q => { onAskAI(q); close(); }} onOpenedChat={close} />
                     </View>
                   ))}
                 </>
@@ -167,7 +167,7 @@ export default function TradeGrader({
                 </>
               )}
               {!!error && <Text style={styles.error}>{error}</Text>}
-              {result && partner && <TradeGradeCard r={result} partnerName={partner.teamName} onAskAI={q => { onAskAI(q); close(); }} />}
+              {result && partner && <TradeGradeCard r={result} partnerName={partner.teamName} onAskAI={q => { onAskAI(q); close(); }} onOpenedChat={close} />}
             </ScrollView>
           )}
 

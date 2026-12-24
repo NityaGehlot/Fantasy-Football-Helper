@@ -52,6 +52,16 @@ service cloud.firestore {
         allow read: if isOwner(uid);
       }
 
+      // League chat: when you last read each chat, and whether it's muted. Only you.
+      match /chatState/{chatId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // People you blocked (they can't message you one-to-one). Only you; the rules read it too.
+      match /blocked/{otherUid} {
+        allow read, write: if isOwner(uid);
+      }
+
       // Pending Sleeper trades saved by your linked extension. Only you can read them.
       match /pendingTrades/{tid} {
         allow read, delete: if isOwner(uid);
@@ -61,6 +71,116 @@ service cloud.firestore {
           && request.resource.data.transactionId == tid
           && request.resource.data.type == 'trade'
           && request.resource.data.rosterIds is list && request.resource.data.rosterIds.size() <= 12;
+      }
+    }
+
+    // ---------- League chat ----------
+    function inLeague(lid) { return signedIn() && exists(/databases/$(database)/documents/leagueMembers/$(lid)/uids/$(request.auth.uid)); }
+    function isMemberUid(lid, u) { return exists(/databases/$(database)/documents/leagueMembers/$(lid)/uids/$(u)); }
+    function hasBlocked(u, other) { return exists(/databases/$(database)/documents/users/$(u)/blocked/$(other)); }
+    function canReadChat(c) {
+      return signedIn() && ((c.kind == 'league' && inLeague(c.leagueId)) || (c.kind == 'dm' && request.auth.uid in c.members));
+    }
+    // Posting needs a current claim in the league (someone removed or fake keeps read-only history).
+    function canPost(c) { return canReadChat(c) && inLeague(c.leagueId); }
+    function isPlayers(l) { return l is list && l.size() <= 10; }
+    function validTrade(t) {
+      return t is map
+        && t.keys().hasOnly(['fromOwnerId', 'toOwnerId', 'fromRosterId', 'toRosterId', 'fromGives', 'toGives'])
+        && t.keys().hasAll(['fromOwnerId', 'toOwnerId', 'fromRosterId', 'toRosterId', 'fromGives', 'toGives'])
+        && t.fromOwnerId is string && t.toOwnerId is string
+        && t.fromRosterId is int && t.toRosterId is int
+        && isPlayers(t.fromGives) && isPlayers(t.toGives);
+    }
+    // Neither person in a one-to-one chat has blocked the other.
+    function dmOpen(c) {
+      return c.kind != 'dm' || (!hasBlocked(c.members[0], request.auth.uid) && !hasBlocked(c.members[1], request.auth.uid));
+    }
+
+    // Who has claimed which Sleeper team (one account per team, one team per account per league).
+    // A claim and its uids doc are written and deleted together in one batch.
+    match /leagueMembers/{lid} {
+      match /claims/{ownerId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'teamName', 'displayName', 'claimedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.teamName is string && request.resource.data.teamName.size() <= 80
+          && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80
+          && request.resource.data.claimedAt == request.time
+          && getAfter(/databases/$(database)/documents/leagueMembers/$(lid)/uids/$(request.auth.uid)).data.ownerId == ownerId;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/leagueMembers/$(lid)/uids/$(request.auth.uid));
+      }
+      match /uids/{memberUid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && memberUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['ownerId', 'claimedAt'])
+          && request.resource.data.ownerId is string
+          && request.resource.data.claimedAt == request.time
+          && getAfter(/databases/$(database)/documents/leagueMembers/$(lid)/claims/$(request.resource.data.ownerId)).data.uid == request.auth.uid;
+        allow delete: if signedIn() && memberUid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/leagueMembers/$(lid)/claims/$(resource.data.ownerId));
+      }
+    }
+
+    match /chats/{chatId} {
+      allow get: if resource == null ? signedIn() : canReadChat(resource.data);
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['leagueId', 'kind', 'members', 'ownerIds', 'lastMessageAt', 'lastMessageFrom', 'lastMessagePreview'])
+        && request.resource.data.leagueId is string
+        && request.resource.data.lastMessageAt == null
+        && request.resource.data.lastMessageFrom == null
+        && request.resource.data.lastMessagePreview == ''
+        && request.resource.data.ownerIds is map
+        && (
+          (request.resource.data.kind == 'league'
+            && chatId == 'league_' + request.resource.data.leagueId
+            && request.resource.data.members.size() == 0
+            && request.resource.data.ownerIds.size() == 0
+            && inLeague(request.resource.data.leagueId))
+          ||
+          (request.resource.data.kind == 'dm'
+            && request.resource.data.members.size() == 2
+            && request.resource.data.ownerIds.size() <= 2
+            && request.auth.uid in request.resource.data.members
+            && request.resource.data.members[0] < request.resource.data.members[1]
+            && chatId == 'dm_' + request.resource.data.leagueId + '_' + request.resource.data.members[0] + '_' + request.resource.data.members[1]
+            && isMemberUid(request.resource.data.leagueId, request.resource.data.members[0])
+            && isMemberUid(request.resource.data.leagueId, request.resource.data.members[1])
+            && dmOpen(request.resource.data))
+        );
+      // A new message (time = now), or the author of the last message blanking its preview after deleting it.
+      allow update: if canPost(resource.data) && dmOpen(resource.data)
+        && request.resource.data.lastMessageFrom == request.auth.uid
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt', 'lastMessageFrom', 'lastMessagePreview'])
+            && request.resource.data.lastMessageAt == request.time
+            && request.resource.data.lastMessagePreview is string && request.resource.data.lastMessagePreview.size() <= 120)
+          ||
+          (resource.data.lastMessageFrom == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessagePreview'])
+            && request.resource.data.lastMessagePreview == 'Message deleted')
+        );
+
+      match /messages/{messageId} {
+        function chat() { return get(/databases/$(database)/documents/chats/$(chatId)).data; }
+        allow read: if canReadChat(chat());
+        allow create: if canPost(chat()) && dmOpen(chat())
+          && request.resource.data.keys().hasOnly(['from', 'text', 'trade', 'createdAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+          && (!('trade' in request.resource.data) || validTrade(request.resource.data.trade));
+        // Join notices ("Alex joined as Mike's Team") are posted by the server job only.
+        // Deleting your own message: it stays as "Message deleted".
+        allow update: if signedIn() && resource.data.from == request.auth.uid && !('system' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'text', 'trade'])
+          && request.resource.data.deleted == true
+          && request.resource.data.text == ''
+          && !('trade' in request.resource.data);
       }
     }
 

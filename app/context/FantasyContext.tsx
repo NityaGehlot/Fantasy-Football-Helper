@@ -23,6 +23,7 @@ import {
   saveUntouchables,
   type TradeIdea,
 } from "../services/tradeAgent";
+import { releaseMyClaim } from '../services/leagueChat';
 import {
   addLeagueForUser,
   removeLeagueForUser,
@@ -604,6 +605,8 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     try {
       await removeLeagueForUser(user.uid, leagueId);
+      // Leave that league's chat too (no more pushes, no longer listed as a member).
+      await releaseMyClaim(user.uid, leagueId).catch(() => undefined);
       setLeagues(prev => prev.filter(l => l.leagueId !== leagueId));
 
       if (activeLeagueId === leagueId) {

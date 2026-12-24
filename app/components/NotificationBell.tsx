@@ -112,6 +112,7 @@ export default function NotificationBell() {
                 {([
                   ['lineupCheck', 'Lineup check before kickoff', 'About 90 minutes before games, when a swap would help or a starter can\'t play.'],
                   ['tradeIdeas', 'New trade ideas', 'When the trade agent finds a trade it hasn\'t shown you. Never overnight.'],
+                  ['messages', 'New messages', 'League chat and one-to-one messages you haven\'t read. Muted chats stay quiet.'],
                 ] as const).map(([key, title, sub]) => (
                   <View key={key} style={styles.pushPrefRow}>
                     <View style={{ flex: 1 }}>

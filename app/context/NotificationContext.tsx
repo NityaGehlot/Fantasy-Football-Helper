@@ -454,6 +454,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   // ---------- Opening the screen a tapped browser push points to ----------
   const openFromPush = (t: OpenTarget) => {
+    if (t.screen === 'chat') {
+      const lid = t.chatId.split('_')[1];
+      if (!leagues.some(l => l.leagueId === lid)) return; // a league you've since removed
+      if (lid !== activeLeagueId) setActiveLeagueId(lid);
+      if (navigationRef.isReady()) navigationRef.navigate('Chat', { chatId: t.chatId });
+      return;
+    }
     if (t.leagueId && leagues.some(l => l.leagueId === t.leagueId) && t.leagueId !== activeLeagueId) {
       setActiveLeagueId(t.leagueId);
     }
@@ -480,7 +487,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const t = pendingPushOpen.current;
     if (!t || !loaded || !auth.currentUser) return;
-    if (t.leagueId && leagues.length === 0) return; // leagues still loading
+    if ((t.screen === 'chat' || t.leagueId) && leagues.length === 0) return; // leagues still loading
     let tries = 0;
     const timer = setInterval(() => {
       tries++;
