@@ -173,7 +173,7 @@ export default function NotificationBell() {
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={styles.metaRow}>
-                          <Text style={[styles.toneLabel, { color: tone }]}>{TONE_LABELS[n.tone ?? 'info'].toUpperCase()}</Text>
+                          <Text style={[styles.toneLabel, { color: tone }]}>{TONE_LABELS[n.tone ?? 'info']}</Text>
                           {!!n.leagueName && <Text style={styles.league} numberOfLines={1}>· {n.leagueName}</Text>}
                         </View>
                         <Text style={styles.itemTitle}>{n.title}</Text>

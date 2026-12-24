@@ -68,7 +68,6 @@ export default function HelpAssistant() {
                       <Text style={styles.starterText}>{s}</Text>
                     </Pressable>
                   ))}
-                  <Text style={[styles.intro, { marginTop: 8 }]}>Topics: {GUIDE.map(g => g.title).join(' · ')}</Text>
                 </View>
               )}
               {msgs.map((m, i) => (
@@ -121,8 +120,8 @@ const makeStyles = (c: Palette) => ({
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
   tour: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
   intro: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
-  starter: { backgroundColor: c.primarySoft, borderRadius: radius.md, paddingVertical: 9, paddingHorizontal: 12 },
-  starterText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  starter: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12 },
+  starterText: { color: c.text, fontWeight: '500' as const, fontSize: 14 },
   bubble: { borderRadius: radius.md, padding: 10, marginVertical: 4, maxWidth: '92%' as const },
   userBubble: { alignSelf: 'flex-end' as const, backgroundColor: c.primary },
   helpBubble: { alignSelf: 'flex-start' as const, backgroundColor: c.surfaceMuted },

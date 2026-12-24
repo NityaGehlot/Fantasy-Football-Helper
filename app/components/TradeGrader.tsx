@@ -159,7 +159,7 @@ export default function TradeGrader({
                   {sortPlayers(mine.players).map(p => (
                     <PlayerToggle key={p.id} p={p} on={give.includes(p.id)} onPress={() => { toggle(give, setGive, p.id); setResult(null); }} />
                   ))}
-                  <Text style={styles.section}>YOU GET FROM {partner.teamName.toUpperCase()}</Text>
+                  <Text style={styles.section}>You get from {partner.teamName}</Text>
                   {sortPlayers(partner.players).map(p => (
                     <PlayerToggle key={p.id} p={p} on={get.includes(p.id)} onPress={() => { toggle(get, setGet, p.id); setResult(null); }} />
                   ))}

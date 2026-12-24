@@ -1645,7 +1645,7 @@ export default function PlayerDetailsScreen({ route }: any) {
                     const typical = label === 'Typical';
                     return (
                       <View key={label} style={[styles.rangeTile, typical && { backgroundColor: toneSoft, borderColor: tone }]}>
-                        <Text style={[styles.rangeCaption, typical && { color: tone }]}>{label.toUpperCase()}</Text>
+                        <Text style={[styles.rangeCaption, typical && { color: tone }]}>{label}</Text>
                         <Text style={[styles.rangeValue, typical && { color: tone }]}>{Number(value).toFixed(1)}</Text>
                         <Text style={styles.rangeHint}>{hint}</Text>
                       </View>
@@ -1797,7 +1797,7 @@ export default function PlayerDetailsScreen({ route }: any) {
           }
         >
           <Text style={styles.compareButtonText}>
-            Compare Player
+            Compare with another player
           </Text>
         </TouchableOpacity>
       </View>
@@ -2521,8 +2521,8 @@ const makeStyles = (th: Palette) => ({
     marginBottom: 6,
   },
   compareButton: {
-    backgroundColor: th.primary,
-    paddingVertical: 14,
+    backgroundColor: th.primarySoft,
+    paddingVertical: 13,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -2530,8 +2530,8 @@ const makeStyles = (th: Palette) => ({
   },
 
   compareButtonText: {
-    color: "#fff",
-    fontSize: 17,
+    color: th.primary,
+    fontSize: 15,
     fontWeight: "700",
   },
 
