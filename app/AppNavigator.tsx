@@ -1,10 +1,11 @@
 // AppNavigator.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer, NavigatorScreenParams, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { Ionicons, paperIcon } from './components/Icon';
+import AppIcon, { type AppIconName } from './components/AppIcons';
 import { Menu, Divider } from 'react-native-paper';
 import { Image, Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
@@ -223,13 +224,70 @@ const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following']);
 
 type RailMode = 'full' | 'slim' | 'hidden';
 const RAIL_KEY = 'ffh_rail_v1';
-const readRail = (): RailMode => {
+const RAIL_LAST_KEY = 'ffh_rail_last_v1';
+// With no saved choice, mid-size windows start with the slim icon strip, big ones with names.
+const readRail = (width: number): RailMode => {
   try {
     const v = globalThis.localStorage?.getItem(RAIL_KEY);
-    return v === 'slim' || v === 'hidden' ? v : 'full';
+    if (v === 'full' || v === 'slim' || v === 'hidden') return v;
+  } catch {}
+  return width < 1200 ? 'slim' : 'full';
+};
+const readLastShown = (rail: RailMode): 'full' | 'slim' => {
+  if (rail !== 'hidden') return rail;
+  try {
+    return globalThis.localStorage?.getItem(RAIL_LAST_KEY) === 'slim' ? 'slim' : 'full';
   } catch {
     return 'full';
   }
+};
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+const SIDEBAR_SHORTCUT = IS_MAC ? '⌘ \\' : 'Ctrl \\';
+
+/** The show/hide sidebar button: always in the same top-left spot, with a hint and the shortcut. */
+function SidebarToggle({ shown, onPress }: { shown: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const [hover, setHover] = useState(false);
+  return (
+    <View>
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => setHover(true)}
+        onHoverOut={() => setHover(false)}
+        accessibilityRole="button"
+        accessibilityLabel={shown ? 'Hide the sidebar' : 'Show the sidebar'}
+        aria-expanded={shown}
+        aria-keyshortcuts={IS_MAC ? 'Meta+Backslash' : 'Control+Backslash'}
+        style={({ pressed }) => ({
+          width: 40,
+          height: 40,
+          borderRadius: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: 1,
+          borderColor: hover || !shown ? colors.primary : colors.border,
+          backgroundColor: pressed ? colors.primarySoft : hover ? colors.primarySoft : colors.surfaceMuted,
+        })}
+      >
+        <AppIcon name={shown ? 'sidebar-close' : 'sidebar-open'} size={22} color={hover || !shown ? colors.primary : colors.text} active={!shown} />
+      </Pressable>
+      {hover && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 46, left: 0, zIndex: 50, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.text, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 }}>
+          <Text style={{ color: colors.background, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{shown ? 'Hide sidebar' : 'Show sidebar'}</Text>
+          <Text style={{ color: colors.background, opacity: 0.7, fontSize: 12 }} numberOfLines={1}>{SIDEBAR_SHORTCUT}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const TAB_NAMES: Record<string, string> = { Home: 'Home', Fantasy: 'Fantasy', Trades: 'Trades', ChatBot: 'Assistant', Messages: 'Messages' };
+const TAB_GLYPHS: Record<string, AppIconName> = {
+  Home: 'home',
+  Fantasy: 'football',
+  Trades: 'trades',
+  ChatBot: 'assistant',
+  Messages: 'messages',
 };
 
 /** Keeps screens to a sensible column on wide desktop windows; full width on phones. */
@@ -250,32 +308,56 @@ function TabNavigator() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   // The side rail on wide windows can be slimmed to icons or put away, like a laptop app's sidebar.
-  const [rail, setRail] = useState<RailMode>(readRail);
-  const [lastShown, setLastShown] = useState<'full' | 'slim'>(rail === 'hidden' ? 'full' : rail);
+  const [rail, setRail] = useState<RailMode>(() => readRail(width));
+  const [lastShown, setLastShown] = useState<'full' | 'slim'>(() => readLastShown(rail));
   const changeRail = (mode: RailMode) => {
     setRail(mode);
     if (mode !== 'hidden') setLastShown(mode);
-    try { globalThis.localStorage?.setItem(RAIL_KEY, mode); } catch {}
+    try {
+      globalThis.localStorage?.setItem(RAIL_KEY, mode);
+      if (mode !== 'hidden') globalThis.localStorage?.setItem(RAIL_LAST_KEY, mode);
+    } catch {}
   };
   const railShown = wide && rail !== 'hidden';
   const slim = wide && rail === 'slim';
+  const toggleSidebar = () => changeRail(rail === 'hidden' ? lastShown : 'hidden');
+  const toggleRef = useRef(toggleSidebar);
+  toggleRef.current = toggleSidebar;
+
+  // Ctrl+\ (⌘+\ on a Mac) hides or shows the sidebar, like Notion. Not Ctrl+B: that's bold in text boxes.
+  useEffect(() => {
+    if (!wide || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === '\\' && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        e.preventDefault();
+        toggleRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [wide]);
+  const railWidth = slim ? 72 : 104;
 
   return (
     <Tab.Navigator
       screenLayout={ContentColumn}
       tabBar={props => {
         if (!wide) return <BottomTabBar {...props} />;
-        if (!railShown) return null;
+        // Slides open and shut (width animates on the web); put away it takes no room at all.
         return (
-          <View style={[styles.rail, { width: (slim ? 68 : 104) + 1 }]}>
-            <View style={{ flex: 1 }}><BottomTabBar {...props} /></View>
+          <View
+            aria-hidden={!railShown}
+            style={[styles.rail, { width: railShown ? railWidth + 1 : 0, borderRightWidth: railShown ? 1 : 0 }, ({ transitionProperty: 'width', transitionDuration: '200ms', transitionTimingFunction: 'ease-out' } as any)]}
+          >
+            <View style={{ flex: 1, width: railWidth }}><BottomTabBar {...props} /></View>
             <Pressable
               onPress={() => changeRail(slim ? 'full' : 'slim')}
               accessibilityRole="button"
               accessibilityLabel={slim ? 'Show tab names' : 'Shrink the sidebar to icons'}
-              style={({ hovered }: any) => [styles.railToggle, hovered && { backgroundColor: colors.surfaceMuted }]}
+              style={({ hovered }: any) => [styles.railToggle, { width: railWidth - 20 }, hovered && { backgroundColor: colors.surfaceMuted }]}
             >
               <Feather name={slim ? 'chevrons-right' : 'chevrons-left'} size={18} color={colors.textMuted} />
+              {!slim && <Text style={styles.railToggleText}>Shrink</Text>}
             </Pressable>
           </View>
         );
@@ -285,18 +367,13 @@ function TabNavigator() {
         tabBarPosition: wide ? 'left' : 'bottom',
         tabBarVariant: wide ? 'material' : 'uikit',
         tabBarLabelPosition: wide ? 'below-icon' : undefined,
+        // The slim icon strip has no visible names, so each tab still says what it is
+        tabBarAccessibilityLabel: TAB_NAMES[route.name] ?? route.name,
         sceneStyle: { backgroundColor: colors.background },
         headerTitleAlign: 'left',
         headerLeft: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: wide ? 8 : 16, gap: 6 }}>
-            {wide && (
-              <HeaderIconButton
-                label={railShown ? 'Hide the sidebar' : 'Show the sidebar'}
-                onPress={() => changeRail(railShown ? 'hidden' : lastShown)}
-              >
-                <Feather name="sidebar" size={19} color={colors.text} />
-              </HeaderIconButton>
-            )}
+            {wide && <SidebarToggle shown={railShown} onPress={toggleSidebar} />}
             {route.name === 'Home' && <BrandMark size={28} />}
           </View>
         ),
@@ -309,15 +386,7 @@ function TabNavigator() {
           </View>
         ),
         tabBarIcon: ({ color, size, focused }) => {
-          const icons: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
-            Home: ['home', 'home-outline'],
-            Fantasy: ['american-football', 'american-football-outline'],
-            Trades: ['swap-horizontal', 'swap-horizontal-outline'],
-            ChatBot: ['chatbubble-ellipses', 'chatbubble-ellipses-outline'],
-            Messages: ['chatbubbles', 'chatbubbles-outline'],
-            Madden: ['game-controller', 'game-controller-outline'],
-          };
-          const iconName = (icons[route.name] ?? icons.Home)[focused ? 0 : 1];
+          const glyph = TAB_GLYPHS[route.name];
 
           const showBadge =
             (route.name === 'ChatBot' && !focused && (isChatTyping || unreadBotMessages > 0)) ||
@@ -329,7 +398,11 @@ function TabNavigator() {
 
           return (
             <View style={[styles.tabIconWrapper, wide && styles.tabIconRail, focused && styles.tabIconOn]}>
-              <Ionicons name={iconName} size={21} color={color} />
+              {glyph ? (
+                <AppIcon name={glyph} size={22} color={color} active={focused} />
+              ) : (
+                <Ionicons name={focused ? 'game-controller' : 'game-controller-outline'} size={21} color={color} />
+              )}
               {showBadge ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{badgeText}</Text>
@@ -342,7 +415,7 @@ function TabNavigator() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarShowLabel: !slim,
         tabBarStyle: wide
-          ? { backgroundColor: colors.surface, borderRightWidth: 0, width: slim ? 68 : 104, paddingTop: 12, flex: 1 }
+          ? { backgroundColor: colors.surface, borderRightWidth: 0, width: railWidth, paddingTop: 12, flex: 1 }
           : { backgroundColor: colors.surface, borderTopColor: colors.border, height: 74, paddingTop: 8, paddingBottom: 12 },
         tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 3 },
         tabBarItemStyle: wide ? { height: 68, paddingVertical: 6 } : undefined,
@@ -429,8 +502,9 @@ export default function AppNavigator() {
 const makeStyles = (c: Palette) => ({
   tabIconWrapper: { width: 52, height: 28, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
   tabIconOn: { backgroundColor: c.primarySoft },
-  rail: { backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.border },
-  railToggle: { height: 40, marginHorizontal: 10, marginBottom: 14, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
+  rail: { backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.border, overflow: 'hidden' as const },
+  railToggle: { height: 36, marginHorizontal: 10, marginBottom: 14, borderRadius: 10, flexDirection: 'row' as const, gap: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
+  railToggleText: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted },
   tabIconRail: { width: 56, height: 32, borderRadius: 16 },
   badge: { position: 'absolute' as const, top: -4, right: 4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' as const },

@@ -51,3 +51,12 @@ A calmer, more finished look for FF Helper. It lives on its own branch and is pu
 
 - **Adopt:** merge `claude/ui-refresh-preview-1798106214` into main, then delete the "Build design preview" step from the workflow.
 - **Drop:** delete the "Build design preview" step. The next deploy removes `/preview/`.
+
+## Sidebar and icons (round 4)
+
+Follows the recipe in the research report "Collapsible sidebar and icon design":
+- One sidebar toggle, always in the same top-left spot (like Gmail, Notion and Linear). It's a 40px rounded square with a border, and it turns the accent color when the sidebar is hidden, so the way back is never lost. Hovering shows "Hide sidebar / Show sidebar" with the shortcut.
+- Ctrl+\ (⌘+\ on a Mac) hides and shows it. Ctrl+B was avoided because it means bold in text boxes.
+- "Shrink" at the bottom of the sidebar turns it into a 72px icon strip; » brings the names back. Windows under 1200px start slim.
+- The sidebar slides (200ms width change). Hidden, slim and full are all remembered, including which one to come back to.
+- Tab icons are drawn for the app (football, trades, messages, assistant, home) on the same 24px grid with a 2px stroke as the rest of the icons. The selected tab gets a soft tinted fill plus the accent pill. The same drawings replace the weakest stand-ins elsewhere (football, first aid, sparkle, trophy, newspaper).
