@@ -8,3 +8,15 @@
 
 /** Your league in Sleeper (opens the Sleeper app on a phone where it's installed). */
 export const sleeperLeagueUrl = (leagueId: string) => `https://sleeper.com/leagues/${encodeURIComponent(leagueId)}`;
+
+/** Your own team page in that league in Sleeper, where you set your lineup (signed in to Sleeper). */
+export const sleeperTeamUrl = (leagueId: string) => `${sleeperLeagueUrl(leagueId)}/team`;
+
+/** Injury designations that mean a starter may not play, so the lineup is worth changing. */
+const SWAP_STATUSES = new Set(['out', 'doubtful', 'questionable', 'ir', 'pup', 'sus', 'suspended', 'na']);
+
+/** Should an injured starter get a "Change in Sleeper" button? Only before their game starts. */
+export function shouldOfferSleeperSwap(injuryStatus: string | null | undefined, gameState?: string | null): boolean {
+  if (!injuryStatus || !SWAP_STATUSES.has(String(injuryStatus).toLowerCase())) return false;
+  return !gameState || gameState === 'pre';
+}
