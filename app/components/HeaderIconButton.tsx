@@ -7,7 +7,7 @@ import { Ionicons } from './Icon';
 import { useTheme } from '../context/ThemeContext';
 
 type Props = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap; // leave out when passing children
   label: string;
   onPress: () => void;
   badge?: React.ReactNode;
@@ -35,7 +35,7 @@ const HeaderIconButton = forwardRef<View, Props>(function HeaderIconButton({ ico
         backgroundColor: pressed || hover ? colors.surfaceMuted : 'transparent',
       })}
     >
-      {children ?? <Ionicons name={icon} size={21} color={colors.text} />}
+      {children ?? (icon ? <Ionicons name={icon} size={21} color={colors.text} /> : null)}
       {badge}
     </Pressable>
   );

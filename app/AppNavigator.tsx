@@ -1,6 +1,7 @@
 // AppNavigator.tsx
 import React, { useEffect, useState } from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Feather } from '@expo/vector-icons';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer, NavigatorScreenParams, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { Ionicons, paperIcon } from './components/Icon';
@@ -220,6 +221,17 @@ const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
 const WIDE_SCREENS = new Set(['Trades']);
 const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following']);
 
+type RailMode = 'full' | 'slim' | 'hidden';
+const RAIL_KEY = 'ffh_rail_v1';
+const readRail = (): RailMode => {
+  try {
+    const v = globalThis.localStorage?.getItem(RAIL_KEY);
+    return v === 'slim' || v === 'hidden' ? v : 'full';
+  } catch {
+    return 'full';
+  }
+};
+
 /** Keeps screens to a sensible column on wide desktop windows; full width on phones. */
 function ContentColumn({ route, children }: { route: { name: string }; children: React.ReactNode }) {
   const maxWidth = FULL_SCREENS.has(route.name) ? 2200 : WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
@@ -237,10 +249,37 @@ function TabNavigator() {
   // Desktop-width browsers get a side rail instead of a bottom bar
   const { width } = useWindowDimensions();
   const wide = width >= 900;
+  // The side rail on wide windows can be slimmed to icons or put away, like a laptop app's sidebar.
+  const [rail, setRail] = useState<RailMode>(readRail);
+  const [lastShown, setLastShown] = useState<'full' | 'slim'>(rail === 'hidden' ? 'full' : rail);
+  const changeRail = (mode: RailMode) => {
+    setRail(mode);
+    if (mode !== 'hidden') setLastShown(mode);
+    try { globalThis.localStorage?.setItem(RAIL_KEY, mode); } catch {}
+  };
+  const railShown = wide && rail !== 'hidden';
+  const slim = wide && rail === 'slim';
 
   return (
     <Tab.Navigator
       screenLayout={ContentColumn}
+      tabBar={props => {
+        if (!wide) return <BottomTabBar {...props} />;
+        if (!railShown) return null;
+        return (
+          <View style={[styles.rail, { width: (slim ? 68 : 104) + 1 }]}>
+            <View style={{ flex: 1 }}><BottomTabBar {...props} /></View>
+            <Pressable
+              onPress={() => changeRail(slim ? 'full' : 'slim')}
+              accessibilityRole="button"
+              accessibilityLabel={slim ? 'Show tab names' : 'Shrink the sidebar to icons'}
+              style={({ hovered }: any) => [styles.railToggle, hovered && { backgroundColor: colors.surfaceMuted }]}
+            >
+              <Feather name={slim ? 'chevrons-right' : 'chevrons-left'} size={18} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        );
+      }}
       screenOptions={({ route }) => ({
         headerShown: true,
         tabBarPosition: wide ? 'left' : 'bottom',
@@ -248,6 +287,19 @@ function TabNavigator() {
         tabBarLabelPosition: wide ? 'below-icon' : undefined,
         sceneStyle: { backgroundColor: colors.background },
         headerTitleAlign: 'left',
+        headerLeft: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: wide ? 8 : 16, gap: 6 }}>
+            {wide && (
+              <HeaderIconButton
+                label={railShown ? 'Hide the sidebar' : 'Show the sidebar'}
+                onPress={() => changeRail(railShown ? 'hidden' : lastShown)}
+              >
+                <Feather name="sidebar" size={19} color={colors.text} />
+              </HeaderIconButton>
+            )}
+            {route.name === 'Home' && <BrandMark size={28} />}
+          </View>
+        ),
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <HelpAssistant />
@@ -288,8 +340,9 @@ function TabNavigator() {
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarShowLabel: !slim,
         tabBarStyle: wide
-          ? { backgroundColor: colors.surface, borderRightColor: colors.border, width: 104, paddingTop: 12 }
+          ? { backgroundColor: colors.surface, borderRightWidth: 0, width: slim ? 68 : 104, paddingTop: 12, flex: 1 }
           : { backgroundColor: colors.surface, borderTopColor: colors.border, height: 74, paddingTop: 8, paddingBottom: 12 },
         tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 3 },
         tabBarItemStyle: wide ? { height: 68, paddingVertical: 6 } : undefined,
@@ -303,7 +356,7 @@ function TabNavigator() {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ headerLeft: () => <View style={{ marginLeft: 16 }}><BrandMark size={28} /></View> }}
+        options={{}}
       />
       <Tab.Screen name="Fantasy" component={FantasyScreen} />
       <Tab.Screen name="Trades" component={TradeIdeasScreen} options={{ title: 'Trade Agent', tabBarLabel: 'Trades' }} />
@@ -376,6 +429,8 @@ export default function AppNavigator() {
 const makeStyles = (c: Palette) => ({
   tabIconWrapper: { width: 52, height: 28, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
   tabIconOn: { backgroundColor: c.primarySoft },
+  rail: { backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.border },
+  railToggle: { height: 40, marginHorizontal: 10, marginBottom: 14, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
   tabIconRail: { width: 56, height: 32, borderRadius: 16 },
   badge: { position: 'absolute' as const, top: -4, right: 4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: c.danger, alignItems: 'center' as const, justifyContent: 'center' as const },
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' as const },

@@ -115,11 +115,11 @@ export default function HomeScreen() {
   );
   const trendingSection = (
     <View>
-      <View style={styles.sectionHeader}>
+      <View style={[styles.sectionHeader, twoColumns && { marginTop: 14 }]}>
         <SectionIcon icon="trending-up" hue={SECTION_HUES.trending} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Trending on Sleeper</Text>
-          <Text style={styles.subtitle}>Most {isAdd ? 'added' : 'dropped'} players in the last 24 hours · live from Sleeper, updates every 15 min</Text>
+          <Text style={styles.subtitle}>Most {isAdd ? 'added' : 'dropped'} in the last 24 hours</Text>
         </View>
         <View style={styles.segment}>
           {(['add', 'drop'] as TrendType[]).map(t => (
@@ -152,15 +152,8 @@ export default function HomeScreen() {
                     position={pos}
                     positionColor={getPositionColor(pos)}
                     imageUri={pos === 'DEF' ? getTeamLogo(player.team) : getHeadshotUrl(player)}
+                    note={owners ? { text: ownershipLabel(owner, true), color: owner?.mine ? colors.primary : !owner ? colors.success : colors.textMuted } : null}
                   />
-                  {!!owners && (
-                    <Text
-                      style={[styles.owner, owner?.mine ? { color: colors.primary } : !owner ? { color: colors.success } : null]}
-                      numberOfLines={1}
-                    >
-                      {ownershipLabel(owner, true)}
-                    </Text>
-                  )}
                 </View>
                 <View style={styles.trendInfo}>
                   <View style={styles.trendCountRow}>
@@ -208,16 +201,16 @@ export default function HomeScreen() {
   if (twoColumns) {
     return (
       <View style={styles.container}>
-        <SearchBarAndFilter players={players} onSelect={openPlayer} />
         <View style={styles.columns}>
-          <ScrollView style={styles.mainColumn} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
+            <SearchBarAndFilter players={players} onSelect={openPlayer} />
             {compareCard}
             {dropAlerts}
             <LeagueNewsCarousel />
             <FavoritesNews players={players} />
             <ExtensionPromoCard />
           </ScrollView>
-          <ScrollView style={styles.sideColumn} contentContainerStyle={{ paddingBottom: 28 }}>
+          <ScrollView style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
             {trendingSection}
           </ScrollView>
         </View>
@@ -244,6 +237,8 @@ const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   columns: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
   mainColumn: { flex: 1, minWidth: 0 },
+  // Same top and side spacing in both columns, so their first lines sit level.
+  columnContent: { paddingTop: 8, paddingBottom: 32, paddingHorizontal: 8 },
   sideColumn: { width: 480, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.border },
   compareCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginHorizontal: 16, marginTop: 14, padding: 14, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border },
   compareIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -259,10 +254,10 @@ const makeStyles = (c: Palette) => ({
   segmentTextOn: { color: c.text },
   trendingCard: { marginHorizontal: 16, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },
   empty: { color: c.textMuted, padding: 20, textAlign: 'center' as const },
-  trendRow: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: c.border, gap: 8 },
+  trendRow: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: c.border, gap: 10 },
   rank: { width: 20, textAlign: 'center' as const, fontSize: 13, fontWeight: '800' as const, color: c.textSubtle },
   // Fixed-width column, left-aligned, so the adds count and the "Who to drop?" button line up.
-  trendInfo: { width: 96, alignItems: 'flex-start' as const, gap: 6, flexShrink: 0 },
+  trendInfo: { width: 104, alignItems: 'flex-end' as const, gap: 6, flexShrink: 0 },
   trendCountRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   trendCount: { fontSize: 15, fontWeight: '800' as const },
   owner: { fontSize: 11, fontWeight: '700' as const, color: c.textMuted, marginTop: 3, marginLeft: 58 },
