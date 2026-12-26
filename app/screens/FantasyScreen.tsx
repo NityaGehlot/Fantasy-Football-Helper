@@ -10,6 +10,7 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  Modal,
   useWindowDimensions,
 } from 'react-native';
 import {
@@ -29,6 +30,7 @@ import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type Wee
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
 import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
 import LiveScoreboard from '../components/LiveScoreboard';
+import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
 import { Ionicons, paperIcon } from '../components/Icon';
@@ -103,6 +105,7 @@ export default function FantasyScreen() {
   const [matchups, setMatchups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewedTeamId, setViewedTeamId] = useState<string | null>(null);
+  const [teamPickerOpen, setTeamPickerOpen] = useState(false);
   const [highlightStarters, setHighlightStarters] = useState(false);
   const [viewMode, setViewMode] = useState<'team' | 'both'>('team');
   const [weekMatchups, setWeekMatchups] = useState<any[]>([]);
@@ -361,6 +364,11 @@ useEffect(() => {
 
     return selectedTeam;
   };
+
+  // The screen shows your own team; follow it when it is set or changed.
+  useEffect(() => {
+    if (myTeam?.ownerId && users.some(u => u.user_id === myTeam.ownerId)) setViewedTeamId(myTeam.ownerId);
+  }, [myTeam?.ownerId, users]);
 
   // Restore the saved favorite team: select it and rebuild its roster for this season.
   // Match on Sleeper owner ID first (survives renames), then fall back to team name.
@@ -1307,56 +1315,88 @@ if (!activeLeagueId) {
       <Col style={wide ? styles.sidePanel : undefined} {...(wide ? { contentContainerStyle: styles.sideContent } : {})}>
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
-        <Text style={styles.controlLabel}>Team</Text>
-        {wide ? (
-          <View style={styles.chipWrap}>
-            {users.map((item: any) => {
-              const selected = viewedTeamId === item.user_id;
-              const mine = myTeam?.ownerId === item.user_id;
-              return (
-                <TouchableOpacity key={item.user_id} style={[styles.chip, selected && styles.chipOn]} onPress={() => setViewedTeamId(item.user_id)}>
-                  {mine && <Ionicons name="star" size={12} color={selected ? colors.onPrimary : colors.warning} />}
-                  <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>{getTeamName(item)}</Text>
-                </TouchableOpacity>
-              );
-            })}
+        <Text style={styles.controlLabel}>Your team</Text>
+        {myTeam && viewingName ? (
+          <View style={styles.myTeamRow}>
+            <View style={styles.myTeamBadge}>
+              <Text style={styles.myTeamInitial}>{getTeamName(viewingName).slice(0, 1).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.myTeamName} numberOfLines={1}>{getTeamName(viewingName)}</Text>
+              {getTeamName(viewingName) !== viewingName.display_name && (
+                <Text style={styles.hint} numberOfLines={1}>{viewingName.display_name}</Text>
+              )}
+            </View>
+            <Pressable
+              onPress={() => setTeamPickerOpen(true)}
+              accessibilityRole="button"
+              style={({ pressed, hovered }: any) => [styles.changeTeamBtn, (pressed || hovered) && { backgroundColor: colors.primarySoft }]}
+            >
+              <Ionicons name="swap-horizontal" size={15} color={colors.primary} />
+              <Text style={styles.changeTeamText}>Change team</Text>
+            </Pressable>
           </View>
         ) : (
-        <FlatList
-          horizontal
-          data={users}
-          keyExtractor={(u) => u.user_id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
-          renderItem={({ item }) => {
-            const selected = viewedTeamId === item.user_id;
-            const mine = myTeam?.ownerId === item.user_id;
-            return (
-              <TouchableOpacity style={[styles.chip, selected && styles.chipOn]} onPress={() => setViewedTeamId(item.user_id)}>
-                {mine && <Ionicons name="star" size={12} color={selected ? colors.onPrimary : colors.warning} />}
-                <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>{getTeamName(item)}</Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
+          <View style={{ gap: 8 }}>
+            <Pressable
+              onPress={() => setTeamPickerOpen(true)}
+              accessibilityRole="button"
+              disabled={users.length === 0}
+              style={({ pressed }) => [styles.chooseTeamBtn, { opacity: users.length === 0 ? 0.5 : pressed ? 0.85 : 1 }]}
+            >
+              <Ionicons name="people-outline" size={17} color={colors.onPrimary} />
+              <Text style={styles.chooseTeamText}>Choose your team</Text>
+            </Pressable>
+            <Text style={styles.hint}>Pick the team you manage in this league to see your roster, lineup alerts, trade ideas and AI advice.</Text>
+          </View>
         )}
-        {canSetMyTeam && (
-          <TouchableOpacity
-            style={styles.setMineRow}
-            onPress={async () => {
-              const selectedTeam = buildMyTeam(viewedTeamId!);
-              if (selectedTeam) await setMyTeam(selectedTeam);
-            }}
-          >
-            <Ionicons name="star-outline" size={14} color={colors.primary} />
-            <Text style={styles.setMineText}>
-              Make {viewingName ? getTeamName(viewingName) : 'this team'} my team
-            </Text>
-          </TouchableOpacity>
-        )}
-        {!myTeam && !canSetMyTeam && (
-          <Text style={styles.hint}>Pick your team above and tap "Make … my team" to unlock alerts, trade ideas and AI advice.</Text>
-        )}
+
+        {/* The list of every team in the league: pick yours */}
+        <Modal visible={teamPickerOpen} transparent animationType="fade" onRequestClose={() => setTeamPickerOpen(false)}>
+          <Pressable style={styles.pickerOverlay} onPress={() => setTeamPickerOpen(false)} accessibilityLabel="Close">
+            <Pressable style={styles.pickerSheet} onPress={() => {}}>
+              <View style={styles.pickerHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pickerTitle}>Choose your team</Text>
+                  <Text style={styles.hint}>{league?.name ?? 'This league'} · {users.length} teams</Text>
+                </View>
+                <Pressable onPress={() => setTeamPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close" style={({ hovered }: any) => [styles.pickerClose, hovered && { backgroundColor: colors.surfaceMuted }]}>
+                  <Ionicons name="close" size={20} color={colors.textMuted} />
+                </Pressable>
+              </View>
+              <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ paddingBottom: 6 }}>
+                {users.map((u: any) => {
+                  const mine = myTeam?.ownerId === u.user_id;
+                  const name = getTeamName(u);
+                  return (
+                    <Pressable
+                      key={u.user_id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Choose ${name}`}
+                      onPress={async () => {
+                        setTeamPickerOpen(false);
+                        if (mine) return;
+                        const team = buildMyTeam(u.user_id);
+                        setViewedTeamId(u.user_id);
+                        if (team) await setMyTeam(team);
+                      }}
+                      style={({ hovered, pressed }: any) => [styles.pickerRowItem, mine && { backgroundColor: colors.primarySoft }, !mine && (hovered || pressed) && { backgroundColor: colors.surfaceMuted }]}
+                    >
+                      <View style={[styles.myTeamBadge, styles.pickerBadge]}>
+                        <Text style={styles.myTeamInitial}>{name.slice(0, 1).toUpperCase()}</Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.pickerName} numberOfLines={1}>{name}</Text>
+                        {name !== u.display_name && <Text style={styles.hint} numberOfLines={1}>{u.display_name}</Text>}
+                      </View>
+                      {mine && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <View style={styles.pickerRow}>
           <View style={{ flex: 1 }}>
@@ -1594,8 +1634,18 @@ if (!activeLeagueId) {
 
       <LeaguesModal visible={showLeaguesModal} onClose={() => setShowLeaguesModal(false)} />
 
-      {/* PLAYER LIST */}
-      {viewedRoster && (
+      {/* PLAYER LIST: only once you've picked your team */}
+      {!myTeam && users.length > 0 && (
+        <View style={styles.noTeamCard}>
+          <EmptyState
+            icon="people-outline"
+            title="Which team is yours?"
+            text="Choose your team to see its roster and this week's matchup."
+            action={{ label: 'Choose your team', onPress: () => setTeamPickerOpen(true) }}
+          />
+        </View>
+      )}
+      {myTeam && viewedRoster && (
         viewMode === 'team' ? renderRoster(mySide) :
         !oppSide ? <Text style={styles.hint}>No opponent found for this week.</Text> :
         renderSideBySide(mySide, oppSide)
@@ -1651,6 +1701,23 @@ const makeStyles = (c: Palette) => ({
   chipOn: { backgroundColor: c.primary },
   chipText: { fontSize: 13, fontWeight: '600' as const, color: c.text },
   chipTextOn: { color: c.onPrimary, fontWeight: '800' as const },
+  myTeamRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 4 },
+  myTeamBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
+  myTeamInitial: { fontSize: 16, fontWeight: '800' as const, color: c.primary },
+  myTeamName: { fontSize: 17, fontWeight: '700' as const, color: c.text, letterSpacing: -0.2 },
+  changeTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  changeTeamText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  chooseTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: c.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  chooseTeamText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 15 },
+  pickerOverlay: { flex: 1, backgroundColor: c.overlay, alignItems: 'center' as const, justifyContent: 'center' as const, padding: 20 },
+  pickerSheet: { width: '100%' as const, maxWidth: 440, backgroundColor: c.surface, borderRadius: 18, paddingVertical: 8, ...shadowFor(c) },
+  pickerHead: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border, marginBottom: 6 },
+  pickerTitle: { fontSize: 18, fontWeight: '700' as const, color: c.text, letterSpacing: -0.2 },
+  pickerClose: { width: 34, height: 34, borderRadius: 17, alignItems: 'center' as const, justifyContent: 'center' as const },
+  pickerRowItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 20, paddingVertical: 10, marginHorizontal: 8, borderRadius: 12 },
+  pickerBadge: { width: 36, height: 36, borderRadius: 18 },
+  pickerName: { fontSize: 15, fontWeight: '600' as const, color: c.text },
+  noTeamCard: { marginTop: 16, minHeight: 320, borderRadius: 16, overflow: 'hidden' as const, borderWidth: 1, borderColor: c.border },
   setMineRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, marginTop: 4, alignSelf: 'flex-start' as const },
   setMineText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
   hint: { fontSize: 12, color: c.textMuted, lineHeight: 17 },

@@ -60,3 +60,10 @@ Follows the recipe in the research report "Collapsible sidebar and icon design":
 - "Shrink" at the bottom of the sidebar turns it into a 72px icon strip; » brings the names back. Windows under 1200px start slim.
 - The sidebar slides (200ms width change). Hidden, slim and full are all remembered, including which one to come back to.
 - Tab icons are drawn for the app (football, trades, messages, assistant, home) on the same 24px grid with a 2px stroke as the rest of the icons. The selected tab gets a soft tinted fill plus the accent pill. The same drawings replace the weakest stand-ins elsewhere (football, first aid, sparkle, trophy, newspaper).
+
+## Round 5: hover-peek sidebar, tinted rail, team picker
+
+- While the sidebar is hidden, pointing at its button slides it out over the page (with a shadow). It stays while the pointer is on the button or the sidebar and slides away about 0.2s after leaving both. Clicking the button pins it open; clicking again puts it away.
+- No more Shrink button: the sidebar is open or hidden.
+- The sidebar has a soft violet tint (light `#ebe9f8`, dark `#191830`) so it stands apart from the page; the selected tab sits on a white (dark: deeper violet) pill.
+- Fantasy: the row of team chips is gone. With no team yet there's a "Choose your team" button (and a prompt where the roster goes); it opens a pop-up listing every team in the league. Once chosen, the card shows your team with a "Change team" button that opens the same pop-up.

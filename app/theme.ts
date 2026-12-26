@@ -6,6 +6,8 @@ export type Palette = {
   background: string;
   surface: string;
   surfaceMuted: string;
+  sidebar: string; // the left tab rail on wide windows: a soft tint so it stands apart from the page
+  sidebarActive: string; // the selected tab's pill on that rail
   surfaceRaised: string;
   border: string;
   text: string;
@@ -30,6 +32,8 @@ export const lightColors: Palette = {
   background: '#f4f5f7',
   surface: '#ffffff',
   surfaceMuted: '#eff0f4',
+  sidebar: '#ebe9f8',
+  sidebarActive: '#ffffff',
   surfaceRaised: '#ffffff',
   border: '#e3e5eb',
   text: '#14161c',
@@ -52,6 +56,8 @@ export const darkColors: Palette = {
   background: '#0e0f13',
   surface: '#15171c',
   surfaceMuted: '#1c1f26',
+  sidebar: '#191830',
+  sidebarActive: '#2c2660',
   surfaceRaised: '#20232b',
   border: '#2a2d36',
   text: '#eceef2',
