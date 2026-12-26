@@ -12,6 +12,7 @@ import {
   Pressable,
   Modal,
   useWindowDimensions,
+  Linking,
 } from 'react-native';
 import {
   getLeague,
@@ -28,6 +29,7 @@ import {
 import { loadFantasyWeek } from '../services/fantasyWeek';
 import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type WeekStatus } from '../services/nflApi';
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
+import { sleeperTeamUrl, shouldOfferSleeperSwap } from '../services/externalLinks';
 import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
 import LiveScoreboard from '../components/LiveScoreboard';
 import EmptyState from '../components/EmptyState';
@@ -1012,6 +1014,10 @@ if (!activeLeagueId) {
     const imageUri = player.position === 'DEF' ? getTeamLogo(stats?.team || player.team) : getHeadshotUrl(player);
     const pts = live?.points ?? side.matchup?.players_points?.[player.player_id] ?? 0;
     const positionToShow = isStarter ? (player.assignedSlot || player.position) : player.position;
+    // Your own injured starter, before kickoff: a button to go change the lineup in Sleeper.
+    const offerSwap =
+      isStarter && isViewingMyTeam && side === mySide && isCurrentSeason && weekStatus !== 'completed' &&
+      !!selectedSeasonLeagueId && shouldOfferSleeperSwap(stats?.injury_status, live?.game.state);
     return (
       <TouchableOpacity
         key={player.player_id}
@@ -1033,6 +1039,18 @@ if (!activeLeagueId) {
           onBye={byeForSelectedWeek(player)}
           projected={live && live.game.state !== 'post' && live.game.state !== 'bye' && live.id !== '0' ? live.projectedFinal : undefined}
         />
+        {offerSwap && (
+          <TouchableOpacity
+            style={[styles.openAsk, styles.swapBtn]}
+            onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId!)).catch(() => undefined)}
+            accessibilityRole="link"
+            accessibilityLabel={`Change ${player.full_name ?? 'this player'} in your Sleeper lineup`}
+          >
+            <Ionicons name="swap-horizontal" size={12} color={colors.primary} />
+            <Text style={styles.openAskText}>Change in Sleeper</Text>
+            <Ionicons name="open-outline" size={11} color={colors.primary} />
+          </TouchableOpacity>
+        )}
       </TouchableOpacity>
     );
   };
@@ -1463,6 +1481,17 @@ if (!activeLeagueId) {
               • {alert.message}
             </Text>
           ))}
+          {actionableAlerts.length > 0 && isCurrentSeason && !!selectedSeasonLeagueId && (
+            <TouchableOpacity
+              style={styles.alertSleeperBtn}
+              onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId)).catch(() => undefined)}
+              accessibilityRole="link"
+            >
+              <Ionicons name="swap-horizontal" size={14} color={colors.onPrimary} />
+              <Text style={styles.alertSleeperText}>Fix my lineup in Sleeper</Text>
+              <Ionicons name="open-outline" size={13} color={colors.onPrimary} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -1735,6 +1764,9 @@ const makeStyles = (c: Palette) => ({
   emptyBenchRow: { backgroundColor: c.primarySoft },
   openCard: { backgroundColor: c.surface, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4, borderWidth: 1, borderColor: c.border, borderLeftWidth: 4, borderLeftColor: c.primary },
   openAsk: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, alignSelf: 'flex-start' as const, marginTop: 8, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  swapBtn: { marginTop: 0, marginLeft: 12, marginBottom: 10 },
+  alertSleeperBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, marginTop: 10, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  alertSleeperText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 13 },
   openAskText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },
   emptyRow: { paddingVertical: 12, paddingHorizontal: 16, gap: 10, backgroundColor: c.dangerSoft },
   emptyBadge: { minWidth: 52, height: 26, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed' as const, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
