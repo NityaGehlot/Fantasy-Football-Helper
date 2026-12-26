@@ -220,6 +220,8 @@ function AccountMenu() {
 const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
 const WIDE_SCREENS = new Set(['Trades']);
 const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following']);
+// The player page uses two columns on laptops, so it gets more room than a plain screen.
+const PROFILE_SCREENS = new Set(['PlayerDetails']);
 
 type RailMode = 'full' | 'hidden';
 const RAIL_KEY = 'ffh_rail_v1';
@@ -282,7 +284,7 @@ const TAB_GLYPHS: Record<string, AppIconName> = {
 
 /** Keeps screens to a sensible column on wide desktop windows; full width on phones. */
 function ContentColumn({ route, children }: { route: { name: string }; children: React.ReactNode }) {
-  const maxWidth = FULL_SCREENS.has(route.name) ? 2200 : WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
+  const maxWidth = FULL_SCREENS.has(route.name) ? 2200 : PROFILE_SCREENS.has(route.name) ? 1600 : WIDE_SCREENS.has(route.name) ? 1280 : READING_SCREENS.has(route.name) ? 860 : CONTENT_MAX_WIDTH;
   return <View style={{ flex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View>;
 }
 

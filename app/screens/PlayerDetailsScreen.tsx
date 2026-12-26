@@ -10,6 +10,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
+  useWindowDimensions,
 } from "react-native";
 import { getPlayerStatsByWeek, getSeasonWeekStatuses, type WeekStatus } from '../services/nflApi';
 import { getLeagueUsers, getPlayersFromGithub, getRosters } from '../services/sleeperAPI';
@@ -72,6 +73,9 @@ const getRookieSeason = (player: any, stats?: any): number | null => {
 export default function PlayerDetailsScreen({ route }: any) {
   const { colors: th } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
+  // Laptop windows: the player on the left, everything about his season on the right
+  const { width: windowWidth } = useWindowDimensions();
+  const wide = windowWidth >= 1100;
   type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'MainTabs'>;
   const navigation = useNavigation<NavigationProp>();
   const { player, stats, week, fantasyPoints } = route.params;
@@ -1418,15 +1422,16 @@ export default function PlayerDetailsScreen({ route }: any) {
     };
   }, [player?.player_id, activeLeagueId, selectedSeason]);
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
-
+  // Each part of the page, laid out below for phones (one column) or laptops (two columns)
+  const part_header = (
+    <>
       {/* ========================= */}
       {/* PLAYER HEADER */}
       {/* ========================= */}
 
-      <View style={styles.header}>
-        <View style={styles.headshotWrap}>
+      <View style={[styles.header, wide && styles.headerWide]}>
+        <View style={wide ? styles.identityRow : { alignItems: 'center' }}>
+        <View style={[styles.headshotWrap, wide && { marginBottom: 0 }]}>
           <Image
             source={{
               uri:
@@ -1434,14 +1439,15 @@ export default function PlayerDetailsScreen({ route }: any) {
                       ? getTeamLogo(displayTeam)
                       : stats?.headshot_url || getHeadshotUrl(player)
             }}
-            style={styles.headshot}
+            style={[styles.headshot, wide && styles.headshotWide]}
           />
         </View>
+        <View style={wide ? { flex: 1, minWidth: 0 } : { alignItems: 'center' }}>
 
-        <Text style={styles.playerName}>{playerName}</Text>
+        <Text style={[styles.playerName, wide && styles.playerNameWide]}>{playerName}</Text>
 
         {/* Position, team and this season's fantasy rank (like Sleeper) on one line */}
-        <View style={styles.infoRow}>
+        <View style={[styles.infoRow, wide && { justifyContent: 'flex-start' }]}>
           {!!(basePosition || player.position) && (
             <PosBadge position={basePosition || player.position} style={styles.posPill} textStyle={styles.posPillText} />
           )}
@@ -1459,8 +1465,11 @@ export default function PlayerDetailsScreen({ route }: any) {
           )}
         </View>
 
+        </View>
+        </View>
+
         {/* Follow the player (news on Home) and his team */}
-        <View style={styles.followRow}>
+        <View style={[styles.followRow, wide && { justifyContent: 'flex-start' }]}>
           {!!player?.player_id && (
             <TouchableOpacity
               style={[styles.followBtn, favorites.players.includes(String(player.player_id)) && styles.followBtnOn]}
@@ -1488,9 +1497,9 @@ export default function PlayerDetailsScreen({ route }: any) {
             on another team → what to trade for him. */}
         {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].includes(basePosition) && !owner?.mine && (
           owner ? (
-            <View style={{ alignItems: 'center', gap: 6 }}>
+            <View style={{ alignItems: wide ? 'flex-start' : 'center', gap: 6 }}>
               <Text style={styles.ownerText}>On {owner.teamName} in your league</Text>
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: wide ? 'flex-start' : 'center' }}>
                 <TouchableOpacity
                   style={styles.dropAskBtn}
                   disabled={isChatTyping}
@@ -1509,7 +1518,7 @@ export default function PlayerDetailsScreen({ route }: any) {
               </View>
             </View>
           ) : (
-            <View style={{ alignItems: 'center', gap: 8, alignSelf: 'stretch' }}>
+            <View style={{ alignItems: wide ? 'flex-start' : 'center', gap: 8, alignSelf: 'stretch' }}>
               <TouchableOpacity
                 style={styles.dropAskBtn}
                 disabled={isChatTyping}
@@ -1554,7 +1563,7 @@ export default function PlayerDetailsScreen({ route }: any) {
           />
         )}
 
-        <View style={styles.seasonPickerRow}>
+        <View style={[styles.seasonPickerRow, wide && styles.seasonPickerRowWide]}>
           <Text style={styles.experience}>
             {(() => {
             const rookieSeason = getRookieSeason(player, stats);
@@ -1593,7 +1602,10 @@ export default function PlayerDetailsScreen({ route }: any) {
         )}
 
       </View>
-
+    </>
+  );
+  const part_range = (
+    <>
       {/* WEEKLY RANGE: floor / typical / ceiling */}
       {['QB', 'RB', 'WR', 'TE', 'K'].includes(basePosition) && range.games >= 3 && statsSeason === selectedSeason && !loadingPlayerStats && (
         <View style={styles.section}>
@@ -1662,7 +1674,10 @@ export default function PlayerDetailsScreen({ route }: any) {
           })()}
         </View>
       )}
-
+    </>
+  );
+  const part_injury = (
+    <>
       {/* INJURY REPORT for the week you're looking at (live this week, saved report for past weeks) */}
       {['QB', 'RB', 'WR', 'TE', 'K'].includes(basePosition) && (
         <InjuryReportCard
@@ -1672,7 +1687,10 @@ export default function PlayerDetailsScreen({ route }: any) {
           weekStats={statsSeason === selectedSeason && week !== undefined ? allWeeksStats[week] : undefined}
         />
       )}
-
+    </>
+  );
+  const part_week = (
+    <>
       {/* ========================= */}
       {/* CURRENT WEEK STATS */}
       {/* ========================= */}
@@ -1779,13 +1797,19 @@ export default function PlayerDetailsScreen({ route }: any) {
         )}
         </View>
       )}
-
+    </>
+  );
+  const part_season = (
+    <>
       {/* ========================= */}
       {/* SEASON STATS */}
       {/* ========================= */}
 
       {renderSeasonStats()}
-
+    </>
+  );
+  const part_compare = (
+    <>
       <View style={styles.section}>
         <TouchableOpacity
           style={styles.compareButton}
@@ -1801,7 +1825,10 @@ export default function PlayerDetailsScreen({ route }: any) {
           </Text>
         </TouchableOpacity>
       </View>
-
+    </>
+  );
+  const part_def = (
+    <>
       {String(player.position || '').toUpperCase().trim() === 'DEF' && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Defense Roster</Text>
@@ -1818,7 +1845,10 @@ export default function PlayerDetailsScreen({ route }: any) {
           </TouchableOpacity>
         </View>
       )}
-
+    </>
+  );
+  const part_news = (
+    <>
       <View style={styles.section}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={styles.sectionTitle}>News</Text>
@@ -1857,7 +1887,10 @@ export default function PlayerDetailsScreen({ route }: any) {
           renderNewsCards(playerNews)
         )}
       </View>
-
+    </>
+  );
+  const part_log = (
+    <>
       {/* ========================= */}
       {/* WEEK STATS LOG */}
       {/* ========================= */}
@@ -2068,7 +2101,42 @@ export default function PlayerDetailsScreen({ route }: any) {
           </ScrollView>
         </View>
       )}
+    </>
+  );
 
+  if (wide) {
+    return (
+      <View style={[styles.container, styles.wideRow]}>
+        <ScrollView style={[styles.sideCol, { width: windowWidth < 1300 ? 340 : 400 }]} contentContainerStyle={styles.sideContent}>
+          {part_header}
+          {part_week}
+          {part_season}
+          {part_compare}
+          {part_def}
+        </ScrollView>
+        <ScrollView style={styles.mainCol} contentContainerStyle={styles.mainContent}>
+          <View style={styles.pairRow}>
+            <View style={styles.pairCol}>{part_range}</View>
+            <View style={styles.pairCol}>{part_injury}</View>
+          </View>
+          {part_news}
+          {part_log}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+      {part_header}
+      {part_range}
+      {part_injury}
+      {part_week}
+      {part_season}
+      {part_compare}
+      {part_def}
+      {part_news}
+      {part_log}
     </ScrollView>
   );
 }
@@ -2093,6 +2161,18 @@ const makeStyles = (th: Palette) => ({
     backgroundColor: th.surface,
   },
 
+  headerWide: { alignItems: 'stretch', paddingTop: 18, gap: 4 },
+  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 6 },
+  headshotWide: { width: 88, height: 88, borderRadius: 44 },
+  playerNameWide: { textAlign: 'left', fontSize: 26, letterSpacing: -0.4 },
+  seasonPickerRowWide: { justifyContent: 'flex-start' },
+  wideRow: { flexDirection: 'row' },
+  sideCol: { width: 400, flexGrow: 0, borderRightWidth: 1, borderRightColor: th.border },
+  sideContent: { paddingBottom: 32, paddingTop: 4 },
+  mainCol: { flex: 1 },
+  mainContent: { paddingBottom: 32, paddingTop: 4, paddingHorizontal: 4 },
+  pairRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  pairCol: { flex: 1, minWidth: 0 },
   headshotWrap: {
     marginBottom: 10,
   },

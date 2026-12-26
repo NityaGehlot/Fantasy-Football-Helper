@@ -10,6 +10,7 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  Platform,
   Modal,
   useWindowDimensions,
   Linking,
@@ -100,6 +101,9 @@ export default function FantasyScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { width: windowWidth } = useWindowDimensions();
+  // Which roster row the mouse is over (laptops): injured starters show a "Change in Sleeper" button there
+  const [hoverRow, setHoverRow] = useState<string | null>(null);
+  const canHover = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover)').matches;
   const [league, setLeague] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [rosters, setRosters] = useState<Roster[]>([]);
@@ -1019,11 +1023,12 @@ if (!activeLeagueId) {
       isStarter && isViewingMyTeam && side === mySide && isCurrentSeason && weekStatus !== 'completed' &&
       !!selectedSeasonLeagueId && shouldOfferSleeperSwap(stats?.injury_status, live?.game.state);
     return (
-      <TouchableOpacity
+      <Pressable
         key={player.player_id}
-        style={[styles.playerRow, { flex: 1 }]}
-        activeOpacity={0.7}
+        style={({ pressed }) => [styles.playerRow, { flex: 1, opacity: pressed ? 0.7 : 1 }]}
         onPress={() => navigation.navigate('PlayerDetails', { player, stats, week: selectedWeek, fantasyPoints: pts })}
+        onHoverIn={offerSwap ? () => setHoverRow(String(player.player_id)) : undefined}
+        onHoverOut={offerSwap ? () => setHoverRow(h => (h === String(player.player_id) ? null : h)) : undefined}
       >
         <PlayerCard
           player={player}
@@ -1039,9 +1044,11 @@ if (!activeLeagueId) {
           onBye={byeForSelectedWeek(player)}
           projected={live && live.game.state !== 'post' && live.game.state !== 'bye' && live.id !== '0' ? live.projectedFinal : undefined}
         />
-        {offerSwap && (
+        {/* Laptops: the button appears on the card while the mouse is over it. Phones and tablets
+            (no hover): it stays under the card. */}
+        {offerSwap && (!canHover || hoverRow === String(player.player_id)) && (
           <TouchableOpacity
-            style={[styles.openAsk, styles.swapBtn]}
+            style={[styles.openAsk, canHover ? styles.swapBtnHover : styles.swapBtn]}
             onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId!)).catch(() => undefined)}
             accessibilityRole="link"
             accessibilityLabel={`Change ${player.full_name ?? 'this player'} in your Sleeper lineup`}
@@ -1051,7 +1058,7 @@ if (!activeLeagueId) {
             <Ionicons name="open-outline" size={11} color={colors.primary} />
           </TouchableOpacity>
         )}
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -1765,6 +1772,8 @@ const makeStyles = (c: Palette) => ({
   openCard: { backgroundColor: c.surface, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4, borderWidth: 1, borderColor: c.border, borderLeftWidth: 4, borderLeftColor: c.primary },
   openAsk: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, alignSelf: 'flex-start' as const, marginTop: 8, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   swapBtn: { marginTop: 0, marginLeft: 12, marginBottom: 10 },
+  // Floats on the card itself, left of the points, so the row doesn't change height
+  swapBtnHover: { position: 'absolute' as const, right: 96, top: '50%' as any, marginTop: -15, zIndex: 2, backgroundColor: c.surface, ...shadowFor(c) },
   alertSleeperBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, marginTop: 10, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   alertSleeperText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 13 },
   openAskText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },
