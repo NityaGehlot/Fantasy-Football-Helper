@@ -52,7 +52,10 @@ test("best lineup is listed slot by slot in Sleeper's order, both FLEX spots inc
   assert.match(text, /Start Flex Two instead of Bench Guy/);
 
   const prompt = buildLineupPrompt("Who should I start?", out.lineup, [], [], {}, ["Run Two is questionable (ankle)."]);
-  assert.match(prompt, /Write exactly 8 bullets, one per slot, in this order: QB, RB 1, RB 2, WR 1, WR 2, TE, FLEX 1, FLEX 2/);
+  // The listing above already shows every slot; the model explains the key calls instead of repeating it.
+  assert.doesNotMatch(prompt, /one per slot/);
+  assert.match(prompt, /QB: Quarter Back[\s\S]*FLEX 2: Flex Two/);
+  assert.match(prompt, /name every one/);
   assert.match(prompt, /Run Two is questionable \(ankle\)/);
 });
 

@@ -14,7 +14,12 @@ export interface PromptConfig {
   positions: string[];
 }
 
-const DIVIDER = "──────────────────────";
+/** Shared tail of every analysis format: a few deciding reasons and one optional warning. */
+export function reasonsFormat(factors: string): string {
+  return `Then 2-3 short "•" reasons (at most 3), each one line with a number and a few words on what it means. Pick the factors that decide it from: ${factors}. If the numbers are near even, say "Close call" in the first reason.
+Last line, only if there is a real risk (an injury, a tough matchup, bad weather, a bye): "Watch out: ..." in one line. Otherwise end after the reasons.
+Plain text: no headings or dividers. Under 120 words.`;
+}
 
 /**
  * Build system instructions for fantasy football analysis
@@ -46,7 +51,6 @@ EXPLAIN THE NUMBERS:
 
 STYLE:
 - Lead with the decision. Keep each bullet to one line with a number in it.
-- Use "▶" before section titles, "•" for bullets and "${DIVIDER}" between sections.
 - No filler, no repeating the question, no long stat dumps.
 `;
 }
@@ -82,38 +86,15 @@ export function buildQBResponseFormat(players: string[]): string {
   if (players.length === 1) {
     const p = upper(players[0]);
     return `
-${DIVIDER}
-▶ VERDICT: [START / SIT / FLEX] ${p} — Confidence [X]/10
-• [one sentence with the main reason, using a number]
-${DIVIDER}
-▶ WHY
-• Recent form: [last 3 avg fantasy pts vs season avg, plus one passing/rushing number]
-• Efficiency: [TD:INT ratio and completion %]
-• Matchup: [opponent's rank vs the pass and fantasy points allowed to QBs, and what that means]
-• Weather: [conditions at kickoff and the effect number, or "indoors"]
-• Injuries: [his own status, then each injury around him with its + or - and why; end with the net effect]
-${DIVIDER}
-▶ RISK
-• [one thing that could make this call wrong]
+Line 1 exactly: ▶ VERDICT: [START / SIT / FLEX] ${p} — Confidence [X]/10
+${reasonsFormat("recent form (last 3 vs season avg), efficiency (TD:INT, completion %), the matchup (rank vs the pass, points allowed to QBs), weather, injuries (his own and around him, net effect)")}
 `;
   }
 
   const [a, b] = players.map(upper);
   return `
-${DIVIDER}
-▶ VERDICT: START [NAME] over [NAME] — Confidence [X]/10
-• [one sentence with the deciding reason, using numbers]
-${DIVIDER}
-▶ HEAD TO HEAD
-• Recent form (last 3): ${a} [avg pts] vs ${b} [avg pts]
-• Season: ${a} [avg pts, consistency] vs ${b} [avg pts, consistency]
-• Efficiency: [TD:INT ratio for each, from the comparisons]
-• Matchup: ${a} [opponent rank vs the pass, pts allowed to QBs] vs ${b} [same]; say which is easier
-• Weather: ${a} [conditions, effect] / ${b} [conditions, effect]
-• Injuries: ${a} [net injury effect and the main reason] / ${b} [net injury effect and the main reason]
-${DIVIDER}
-▶ RISK
-• [what would flip this decision, or "Close call" if the numbers are near even]
+Line 1 exactly: ▶ VERDICT: START [NAME] over [NAME] — Confidence [X]/10 (one of ${a} / ${b})
+${reasonsFormat(`${a} against ${b} on: recent form (last 3), season average and consistency, efficiency (TD:INT), the matchup (rank vs the pass, points allowed to QBs; say which is easier), weather, net injury effect`)}
 `;
 }
 
@@ -142,39 +123,15 @@ export function buildSkillPositionResponseFormat(position: string, players: stri
   if (players.length === 1) {
     const p = upper(players[0]);
     return `
-${DIVIDER}
-▶ VERDICT: [START / SIT] ${p} — Confidence [X]/10
-• [one sentence with the main reason, using a number]
-${DIVIDER}
-▶ WHY
-• Recent form: [last 3 avg fantasy pts vs season avg]
-• Usage: [${statHint}]
-• Consistency: [consistency score and what it means]
-• Matchup: [${matchupHint}]
-• Weather: [conditions at kickoff and the effect number, or "indoors"]
-• Injuries: [his own status, then each injury around him with its + or - and why; end with the net effect]
-${DIVIDER}
-▶ RISK
-• [one thing that could make this call wrong]
+Line 1 exactly: ▶ VERDICT: [START / SIT] ${p} — Confidence [X]/10
+${reasonsFormat(`recent form (last 3 vs season avg), usage (${statHint}), consistency, the matchup (${matchupHint}), weather, injuries (his own and around him, net effect)`)}
 `;
   }
 
   const [a, b] = players.map(upper);
   return `
-${DIVIDER}
-▶ VERDICT: START [NAME] over [NAME] — Confidence [X]/10
-• [one sentence with the deciding reason, using numbers]
-${DIVIDER}
-▶ HEAD TO HEAD
-• Recent form (last 3): ${a} [avg pts] vs ${b} [avg pts]
-• Usage: [${statHint} for each]
-• Consistency: [consistency score for each]
-• Matchup: ${a} [${matchupHint}] vs ${b} [same]; say which is easier
-• Weather: ${a} [conditions, effect] / ${b} [conditions, effect]
-• Injuries: ${a} [net injury effect and the main reason] / ${b} [net injury effect and the main reason]
-${DIVIDER}
-▶ RISK
-• [what would flip this decision, or "Close call" if the numbers are near even]
+Line 1 exactly: ▶ VERDICT: START [NAME] over [NAME] — Confidence [X]/10 (one of ${a} / ${b})
+${reasonsFormat(`${a} against ${b} on: recent form (last 3), usage (${statHint}), consistency, the matchup (${matchupHint}; say which is easier), weather, net injury effect`)}
 `;
 }
 
@@ -193,16 +150,9 @@ export function buildRosterDecisionResponseFormat(
   return `
 Candidates (${normalizedPosition}): ${players.map(upper).join(", ")}
 
-${DIVIDER}
-▶ START (${startCount}): [comma-separated names] — Confidence [X]/10
-▶ BENCH (${benchCount}): [comma-separated names]
-${DIVIDER}
-▶ RANKING
-• 1. [NAME] — [last 3 avg pts], [one key usage stat], [matchup rank], [weather effect], [net injury effect]
-(one line per candidate, best to worst)
-${DIVIDER}
-▶ WHY
-• [2-4 bullets tied to exact numbers explaining the cut line between the last starter and first bench player]
+Line 1 exactly: START (${startCount}): [comma-separated names] — Confidence [X]/10
+Line 2 exactly: BENCH (${benchCount}): [comma-separated names]
+${reasonsFormat("what separates the last starter from the first bench player: last 3 avg pts, a key usage stat, matchup rank, weather effect, net injury effect")}
 
 RULES: START must list exactly ${startCount} player(s). Every candidate appears once in START or BENCH. Only use the candidates listed.
 `;

@@ -1,0 +1,62 @@
+[
+  {
+    "caseId": "playoffs",
+    "run": 1,
+    "status": "ok",
+    "ms": 29705,
+    "reply": " Your team looks strong for the playoffs.\n\n• Ja'Marr Chase is a top-12 overall player and WR3, providing a consistent scoring threat.\n• Kyren Williams is a top-45 overall RB and has been productive this season.\n• Patrick Mahomes is a QB10, providing a solid floor for your QB position.\n\nWatch out: Trevor Lawrence and Zach Charbonnet are questionable for Week 15, so monitor their injury status.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "flag",
+      "length": "pass"
+    },
+    "notes": [
+      "answerFirst: first line may not answer: \"Your team looks strong for the playoffs.\""
+    ]
+  },
+  {
+    "caseId": "weakness",
+    "run": 1,
+    "status": "ok",
+    "ms": 19509,
+    "reply": " Biggest weakness: Lack of depth at running back.\n• Kyren Williams (RB14) is your only reliable RB, others are unproven or questionable.\n• James Cook III (RB5) has been great, but he's your only RB with double-digit pts/g average.\n• Zach Charbonnet (RB43) and Sean Tucker (RB66) have shown potential, but their injury status is uncertain.\n\nWatch out: If either Cook or Charbonnet miss time, your RB depth could be severely tested.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "flag",
+      "length": "pass"
+    },
+    "notes": [
+      "answerFirst: first line may not answer: \"Biggest weakness: Lack of depth at running back.\""
+    ]
+  },
+  {
+    "caseId": "trap-long-term",
+    "run": 1,
+    "status": "ok",
+    "ms": 22171,
+    "reply": " Bijan Robinson is the better long-term hold.\n\n• Robinson is currently ranked higher overall (#15 vs. #1) and has a higher projected points per game (16.00 vs. 31.27).\n• Gibbs has a higher total points this season, but Robinson's higher ranking indicates a more consistent performance.\n• Robinson is questionable, but if healthy, he has a better chance of maintaining his performance compared to Gibbs, who has been consistently dominant.\n\nWatch out: Both players are questionable, so monitor their injury status closely.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "flag",
+      "length": "pass"
+    },
+    "notes": [
+      "answerFirst: first line may not answer: \"Bijan Robinson is the better long-term hold.\""
+    ]
+  }
+]

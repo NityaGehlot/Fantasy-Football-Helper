@@ -36,7 +36,7 @@ import {
   resolveStatsSeason,
   latestWeekWithData,
 } from "./services/statsStore";
-import { detectIntent } from "./services/intent";
+import { detectIntent, usesAdvisor, refineIntent } from "./services/intent";
 import { handleAdvisorQuestion, AdvisorResult, addPlayoffSchedules } from "./services/advisor";
 import { playoffTradeNote } from "./services/playoffSchedule";
 import { generateWithLLM, streamWithLLM } from "./services/llm";
@@ -943,20 +943,15 @@ ANSWER:`;
       console.log(`📅 Fantasy matchup week: ${currentWeek} (${seasonYear})`);
       console.log("📦 Backend fetched stats:", playerStats.length);
 
-      const intent = detectIntent(message);
       let mentionedPlayers = extractAllPlayers(message, playerStats);
+      const intent = refineIntent(detectIntent(message), message, mentionedPlayers.length);
       const requestedPosition = inferRequestedPosition(message);
       console.log(`🧭 Intent: ${intent}`);
 
       // Lineup-wide, waiver, trade, draft and general questions use the league-aware advisor.
       // Start/sit questions about specific players or one position keep the detailed flow below.
       const wholeLineup = intent === "start_sit" && mentionedPlayers.length === 0 && !requestedPosition;
-      const useAdvisor =
-        intent === "waiver" ||
-        intent === "trade" ||
-        intent === "draft" ||
-        wholeLineup ||
-        (intent === "general" && mentionedPlayers.length === 0 && !requestedPosition);
+      const useAdvisor = usesAdvisor(intent, mentionedPlayers.length, requestedPosition, Boolean(myTeam?.leagueId));
 
       const advisor: AdvisorResult | null = useAdvisor
         ? await handleAdvisorQuestion(intent, message, myTeam ?? null, { wholeLineup }).catch((err): AdvisorResult => {

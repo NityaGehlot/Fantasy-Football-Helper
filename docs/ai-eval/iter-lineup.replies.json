@@ -1,0 +1,38 @@
+[
+  {
+    "caseId": "lineup",
+    "run": 1,
+    "status": "ok",
+    "ms": 67019,
+    "reply": "Best lineup for week 16 (same order as Sleeper; points are Sleeper's projections):\n• QB: Trevor Lawrence — 21.07 pts\n    Weak defense (ranks 29 of 32 vs QBs): a plus (+8%)\n• RB 1: James Cook III — 16.51 pts\n    Weak defense (ranks 21 of 32 vs RBs): a plus (+3%)\n• RB 2: Zach Charbonnet — 11.91 pts\n    His own injury: he is questionable and a concussion means he must clear the league's protocol, and he may be limited or ruled out late\n• WR 1: Ja'Marr Chase — 19.25 pts\n    Teammate Joe Burrow (QB) is questionable: the backup QB is less accurate and throws for fewer yards (only if he sits; he is questionable) (-6%)\n• WR 2: Rome Odunze — 13.83 pts\n    Weak defense (ranks 20 of 32 vs WRs): a plus (+2%)\n• TE: Harold Fannin Jr. — 12.55 pts\n    Weak defense (ranks 24 of 32 vs TEs): a plus (+5%)\n• FLEX 1: Harrison Wallace III — 11.68 pts\n    Tough defense (ranks 8 of 32 vs WRs) and he's only WR87 this season: risky (-7%)\n• FLEX 2: Sean Tucker — 17.02 pts\n    Weak defense (ranks 29 of 32 vs RBs): a plus (+8%)\n• K: Justin Tucker — 8.14 pts\n    Teammate Creed Humphrey (OL) is questionable: a weaker line stalls more drives (only if he sits; he is questionable) (-1%)\n• DEF: Jacksonville Jaguars — 6.40 pts\n    Teammate Antonio Johnson (DB) is questionable: missing a starting defensive back means fewer interceptions and more points allowed (only if he sits; he is questionable) (-3%)\n\nNo changes needed: this is already your lineup in Sleeper.\n\n Your best lineup is as follows:\n\n• Trevor Lawrence (QB, JAX)\n• James Cook III (RB, BUF)\n• Zach Charbonnet (RB, SEA)\n• Ja'Marr Chase (WR, CIN)\n• Rome Odunze (WR, CHI)\n• Harold Fannin Jr. (TE, CLE)\n• Harrison Wallace III (WR, ARI)\n• Sean Tucker (RB, TB)\n• Justin Tucker (K, KC)\n• Jacksonville Jaguars (DEF, JAX)\n\nThe most important call this week is starting Trevor Lawrence (QB, JAX). His projection of 21.07 points is the closest swap under CLOSE CALLS, and he has a weak defense (ranks 29 of 32 vs QBs) that provides a plus (+8%) for his performance.\n\n• Lawrence's own injury is a concern, as he is questionable and must clear the league's concussion protocol. However, he was full in practice today per news reports.\n• The Jaguars' defense is weak against QBs, which is a plus for Lawrence.\n\nWatch out: Trevor Lawrence (concussion), Zach Charbonnet (concussion), and Jordyn Tyson (knee) are all questionable this week. Please check their status before kickoff.",
+    "prefix": "Best lineup for week 16 (same order as Sleeper; points are Sleeper's projections):\n• QB: Trevor Lawrence — 21.07 pts\n    Weak defense (ranks 29 of 32 vs QBs): a plus (+8%)\n• RB 1: James Cook III — 16.51 pts\n    Weak defense (ranks 21 of 32 vs RBs): a plus (+3%)\n• RB 2: Zach Charbonnet — 11.91 pts\n    His own injury: he is questionable and a concussion means he must clear the league's protocol, and he may be limited or ruled out late\n• WR 1: Ja'Marr Chase — 19.25 pts\n    Teammate Joe Burrow (QB) is questionable: the backup QB is less accurate and throws for fewer yards (only if he sits; he is questionable) (-6%)\n• WR 2: Rome Odunze — 13.83 pts\n    Weak defense (ranks 20 of 32 vs WRs): a plus (+2%)\n• TE: Harold Fannin Jr. — 12.55 pts\n    Weak defense (ranks 24 of 32 vs TEs): a plus (+5%)\n• FLEX 1: Harrison Wallace III — 11.68 pts\n    Tough defense (ranks 8 of 32 vs WRs) and he's only WR87 this season: risky (-7%)\n• FLEX 2: Sean Tucker — 17.02 pts\n    Weak defense (ranks 29 of 32 vs RBs): a plus (+8%)\n• K: Justin Tucker — 8.14 pts\n    Teammate Creed Humphrey (OL) is questionable: a weaker line stalls more drives (only if he sits; he is questionable) (-1%)\n• DEF: Jacksonville Jaguars — 6.40 pts\n    Teammate Antonio Johnson (DB) is questionable: missing a starting defensive back means fewer interceptions and more points allowed (only if he sits; he is questionable) (-3%)\n\nNo changes needed: this is already your lineup in Sleeper.\n\n",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "trade-ideas",
+    "run": 1,
+    "status": "ok",
+    "ms": 35665,
+    "reply": " Trade Idea 1 with Ceedeez Nutz\n- Give: Trevor Lawrence (QB, JAX) and Tank Dell (WR, HOU)\n- Get: Bryce Young (QB, CAR)\n- Your starting lineup change: +7.18 pts/week\n- Reasons: Bryce Young has a stronger schedule in the playoffs, and Ceedeez Nutz will need to drop a player to make room. This trade also helps you by getting rid of Trevor Lawrence's injury uncertainty.\n- Other ideas: Trade Idea 2 with Two Bills and Trade Idea 3 with Master Prestige. However, this trade offers the best combination of a stronger schedule and a more significant points increase.\n- Watch out: Tank Dell is questionable for Week 16.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  }
+]

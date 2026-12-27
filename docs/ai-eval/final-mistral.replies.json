@@ -1,0 +1,338 @@
+[
+  {
+    "caseId": "lineup",
+    "run": 1,
+    "status": "ok",
+    "ms": 216242,
+    "reply": "Best lineup for week 16 (same order as Sleeper; points are Sleeper's projections):\n• QB: Trevor Lawrence — 21.07 pts\n    Weak defense (ranks 29 of 32 vs QBs): a plus (+8%)\n• RB 1: James Cook III — 16.51 pts\n    Weak defense (ranks 21 of 32 vs RBs): a plus (+3%)\n• RB 2: Zach Charbonnet — 11.91 pts\n    His own injury: he is questionable and a concussion means he must clear the league's protocol, and he may be limited or ruled out late\n• WR 1: Ja'Marr Chase — 19.25 pts\n    Teammate Joe Burrow (QB) is questionable: the backup QB is less accurate and throws for fewer yards (only if he sits; he is questionable) (-6%)\n• WR 2: Rome Odunze — 13.83 pts\n    Weak defense (ranks 20 of 32 vs WRs): a plus (+2%)\n• TE: Harold Fannin Jr. — 12.55 pts\n    Weak defense (ranks 24 of 32 vs TEs): a plus (+5%)\n• FLEX 1: Harrison Wallace III — 11.68 pts\n    Tough defense (ranks 8 of 32 vs WRs) and he's only WR87 this season: risky (-7%)\n• FLEX 2: Sean Tucker — 17.02 pts\n    Weak defense (ranks 29 of 32 vs RBs): a plus (+8%)\n• K: Justin Tucker — 8.14 pts\n    Teammate Creed Humphrey (OL) is questionable: a weaker line stalls more drives (only if he sits; he is questionable) (-1%)\n• DEF: Jacksonville Jaguars — 6.40 pts\n    Teammate Antonio Johnson (DB) is questionable: missing a starting defensive back means fewer interceptions and more points allowed (only if he sits; he is questionable) (-3%)\n\nNo changes needed: this is already your lineup in Sleeper.\n\n Your best lineup is as follows:\n\n• QB: Trevor Lawrence (JAX) - His projection of 21.07 pts is the closest swap under CLOSE CALLS. He faces a weak defense (ranks 29 of 32 vs QBs), and he is questionable but was full in practice today.\n• RB 1: James Cook III (BUF) - He has the highest projection (16.51 pts) and faces a weak defense (ranks 21 of 32 vs RBs).\n• RB 2: Zach Charbonnet (SEA) - Despite being questionable, he faces a weak defense (ranks 21 of 32 vs RBs) and has a good matchup if he plays.\n• WR 1: Ja'Marr Chase (CIN) - He has the second-highest projection (19.25 pts) and faces a weak defense (ranks 20 of 32 vs WRs).\n• WR 2: Rome Odunze (CHI) - He faces a weak defense (ranks 20 of 32 vs WRs) and has a good matchup if his questionable teammate Brandon Cisse (DB) is out.\n• TE: Harold Fannin Jr. (CLE) - He has the third-highest projection (12.55 pts) and faces a weak defense (ranks 24 of 32 vs TEs).\n• FLEX 1: Harrison Wallace III (ARI) - Despite facing a tough defense (ranks 8 of 32 vs WRs), he has the fourth-highest projection (11.68 pts) and faces a weakened secondary if Martin Emerson Jr. (DB) is out.\n• FLEX 2: Sean Tucker (TB) - He has the second-highest projection (17.02 pts) and faces a weak defense (ranks 29 of 32 vs RBs).\n\nWatch out: Trevor Lawrence (concussion) and Zach Charbonnet (concussion) are questionable. Check their status before kickoff.",
+    "prefix": "Best lineup for week 16 (same order as Sleeper; points are Sleeper's projections):\n• QB: Trevor Lawrence — 21.07 pts\n    Weak defense (ranks 29 of 32 vs QBs): a plus (+8%)\n• RB 1: James Cook III — 16.51 pts\n    Weak defense (ranks 21 of 32 vs RBs): a plus (+3%)\n• RB 2: Zach Charbonnet — 11.91 pts\n    His own injury: he is questionable and a concussion means he must clear the league's protocol, and he may be limited or ruled out late\n• WR 1: Ja'Marr Chase — 19.25 pts\n    Teammate Joe Burrow (QB) is questionable: the backup QB is less accurate and throws for fewer yards (only if he sits; he is questionable) (-6%)\n• WR 2: Rome Odunze — 13.83 pts\n    Weak defense (ranks 20 of 32 vs WRs): a plus (+2%)\n• TE: Harold Fannin Jr. — 12.55 pts\n    Weak defense (ranks 24 of 32 vs TEs): a plus (+5%)\n• FLEX 1: Harrison Wallace III — 11.68 pts\n    Tough defense (ranks 8 of 32 vs WRs) and he's only WR87 this season: risky (-7%)\n• FLEX 2: Sean Tucker — 17.02 pts\n    Weak defense (ranks 29 of 32 vs RBs): a plus (+8%)\n• K: Justin Tucker — 8.14 pts\n    Teammate Creed Humphrey (OL) is questionable: a weaker line stalls more drives (only if he sits; he is questionable) (-1%)\n• DEF: Jacksonville Jaguars — 6.40 pts\n    Teammate Antonio Johnson (DB) is questionable: missing a starting defensive back means fewer interceptions and more points allowed (only if he sits; he is questionable) (-3%)\n\nNo changes needed: this is already your lineup in Sleeper.\n\n",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "fail"
+    },
+    "notes": [
+      "length: 261 words (limit 220)"
+    ]
+  },
+  {
+    "caseId": "two-player-injury",
+    "run": 1,
+    "status": "ok",
+    "ms": 73433,
+    "reply": " ▶ VERDICT: START ZACH CHARBONNET over KYREN WILLIAMS — Confidence 7/10\n• Recent form: Charbonnet has a higher average (17.03 vs 6.63)\n• Usage: Charbonnet has more receptions (1.7 vs 1.3) and a higher catch rate (83.3% vs 66.7%)\n• Matchup: Charbonnet faces an easier opponent (13th vs 31st in fantasy points allowed to RBs)\n• Net injury effect: Charbonnet has a slight boost (+0.5 vs -0.5)\nWatch out: Charbonnet is questionable with a knee injury.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "position",
+    "run": 1,
+    "status": "ok",
+    "ms": 103025,
+    "reply": " START (1): PATRICK MAHOMES — Confidence 8/10\nBENCH (1): TREVOR LAWRENCE\n\n• Last 3 avg pts: Mahomes (11.19) > Lawrence (5.92)\n• TD:INT Ratio (Last 3): Mahomes (0.5) > Lawrence (0.5)\n• Season TD:INT Ratio: Mahomes (3.13) > Lawrence (2.27)\n• Consistency Score: Mahomes (0.44) > Lawrence (0.43)\n\nClose call, but Mahomes has a better recent form and a slightly easier matchup. Lawrence is questionable due to a concussion, which is a risk factor. Watch out: if Lawrence is ruled out, he becomes a strong start.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "two-wr",
+    "run": 1,
+    "status": "ok",
+    "ms": 73902,
+    "reply": " ▶ VERDICT: START ROME ODUNZE over TANK DELL — Confidence 8/10\n• Recent form: Odunze averages 18.47 points, compared to Dell's 8.1.\n• Usage: Odunze has more targets (83 vs 39), receptions (56 vs 27), and receiving yards (954 vs 383).\n• Matchup: Odunze faces a defense that allows an average of 33.3 fantasy points to WRs, while Dell faces a tougher one that allows 34.6.\n• Injury effect: Odunze has a slight advantage due to a questionable opponent defensive lineman, while Dell's own questionable status could limit his snaps.\nWatch out: Dell's injury could impact his performance.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "open-spot",
+    "run": 1,
+    "status": "ok",
+    "ms": 133321,
+    "reply": " ADD Bo Nix (QB, DEN) / DROP Jordyn Tyson (WR, NO) (+1.94 pts/week)\n• Nix has the highest projected points per game (16.84) of the available QBs.\n• He has the easiest playoff matchups (avg opponent rank 12/32).\n• Your roster is heavy on WRs (7), so an extra WR is less valuable than RB/WR depth.\n\nThe other listed moves:\n• Andy Borregales (K, NE) (+1.61 pts/week)\n• Justin Herbert (QB, LAC) (+1.37 pts/week)\n• Wil Lutz (K, DEN) (+0.66 pts/week)\n• Cincinnati Bengals (DEF, CIN) (+0.64 pts/week)\n\nWatch out: Adding Bo Nix gives you 3 QBs, which wastes a bench spot you could use on RB/WR depth.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "pickups",
+    "run": 1,
+    "status": "ok",
+    "ms": 116576,
+    "reply": " ADD Bo Nix (QB, DEN) — 16.84 pts/g · DROP Jordyn Tyson (WR, NO) — 7.91 pts/g [QUESTIONABLE]\n• Nix has been QB14 this season, outscoring Tyson by 8.93 pts/g\n• Nix has easier playoff matchups (avg opponent rank 12/32) compared to Tyson (avg opponent rank 18/32)\n• You have 7 WRs and this league only needs about 3-6, so an extra WR rarely plays: his roster spot is worth more as RB/WR depth.\n\n• Andy Borregales (K, NE) — 10.28 pts/g · DROP Jordyn Tyson (WR, NO) — 7.91 pts/g [QUESTIONABLE]\n• Justin Herbert (QB, LAC) — 16.27 pts/g · DROP Jordyn Tyson (WR, NO) — 7.91 pts/g [QUESTIONABLE]\n• Wil Lutz (K, DEN) — 9.33 pts/g · DROP Jordyn Tyson (WR, NO) — 7.91 pts/g [QUESTIONABLE]\n• Cincinnati Bengals (DEF, CIN) — 9.13 pts/g · DROP Jordyn Tyson (WR, NO) — 7.91 pts/g [QUESTIONABLE]\n\nWatch out: Adding Bo Nix gives you 3 QBs; more than 2 usually wastes a bench spot you could use on RB/WR depth.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "fail",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": [
+      "inventedNumber: number 8.93 is not in the data"
+    ]
+  },
+  {
+    "caseId": "drop-for-target",
+    "run": 1,
+    "status": "ok",
+    "ms": 72079,
+    "reply": " Drop Jordyn Tyson to pick up Tank Bigsby.\n• Bigsby has a higher projected pts/g (2.86 vs 7.91)\n• Bigsby is RB89 overall, Tyson is WR88\n• You have 7 WRs and only need 3-6, so an extra WR rarely plays\n\nOther drop options: Drop Tank Dell, Jordan Addison, Devaughn Vele, Sean Tucker.\nWatch out: You're #10 of 12 in waiver priority. Don't spend your claim on Tank Bigsby: this pickup wouldn't improve your starting lineup (you'd have to drop someone like Jordyn Tyson to make room), so there's no need to claim.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "trade-ideas",
+    "run": 1,
+    "status": "ok",
+    "ms": 145371,
+    "reply": " Trade Idea 1 with Ceedeez Nutz is the best option.\n\n• Give: Trevor Lawrence (QB, JAX) — 14.01 pts/g [QUESTIONABLE] · 231.88 pts this season, QB12 / #29 overall {playoffs easy (avg opponent rank 26.5/32: W16 @ DAL (29th) · W17 vs WAS (24th))}; Tank Dell (WR, HOU) — 8.17 pts/g [QUESTIONABLE] · 71.50 pts this season, WR78 / #254 overall {playoffs easy (avg opponent rank 25.5/32: W16 @ PHI (31st) · W17 @ GB (20th))}\n• Get: Bryce Young (QB, CAR) — 22.08 pts/g · 276.68 pts this season, QB6 / #11 overall {playoffs tough (avg opponent rank 2.5/32: W16 @ PIT (2nd) · W17 vs SEA (3rd))}\n• Your starting lineup change: +7.18 pts/week\n\n• This trade helps you by getting a top-11 QB (Bryce Young) who has a tougher schedule, but still has easier matchups in the playoffs, while giving up a QB12 (Trevor Lawrence) with a questionable status and an easier schedule.\n• Ceedeez Nutz should say yes because they get a QB12 (Trevor Lawrence) with a questionable status and an easier schedule, while giving up a QB6 (Bryce Young) with a tougher schedule, but still has easier matchups in the playoffs.\n• This trade is better than the other ideas because it provides a more significant boost to your starting lineup and has a more balanced value balance.\n\nWatch out: Trevor Lawrence has a questionable status.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "fail"
+    },
+    "notes": [
+      "length: 231 words (limit 220)"
+    ]
+  },
+  {
+    "caseId": "trade-for-player",
+    "run": 1,
+    "status": "ok",
+    "ms": 34299,
+    "reply": " Trade Ja'Marr Chase to get Jaxon Smith-Njigba.\n• You give up 2.52 fewer points per week, but gain a WR1 (23.8 pts/g) over a WR3 (21.3 pts/g).\n• Your starting lineup improves, as Smith-Njigba has easier playoff matchups (avg opponent rank 30/32) compared to Chase (avg opponent rank 18.5/32).\n• The other team is likely to accept, as they gain a WR3 (21.3 pts/g) over a WR1 (23.8 pts/g), and their starting lineup weakens.\nWatch out: Chase has been performing well this season with 275.70 points, while Smith-Njigba has 354.76 points.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "hand-built-trade",
+    "run": 1,
+    "status": "ok",
+    "ms": 46092,
+    "reply": " Don't send it as is. Your lineup changes -15.0 and theirs +13.2 pts/week. Neither side clearly wins; try one of these instead.\n\n• You give up 11.3 pts/g from Kyren Williams and 10.9 pts/g from Jordan Addison, but gain 9.2 pts/g from Breece Hall. Your starting lineup change results in a loss of 15.0 pts/week. Chase & The Golden Boys's lineup change results in a gain of 13.2 pts/week. To make the trade more favorable, ask for Jaxon Smith-Njigba too (you +0.5 pts/week, them +0.2).\n\nWatch out: Jaxon Smith-Njigba might not be available or willing to be included in the trade.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "one-for-one",
+    "run": 1,
+    "status": "ok",
+    "ms": 21487,
+    "reply": " Decline the trade. You're giving up 5.06 points per week from your starting lineup, while the other team gains the same amount. Ja'Marr Chase averages 5.06 more points per game than Amon-Ra St. Brown, and the other team's lineup change is more beneficial for them. Watch out: Amon-Ra St. Brown is questionable for Week 16.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "draft",
+    "run": 1,
+    "status": "ok",
+    "ms": 33781,
+    "reply": " Draft Puka Nacua (WR1, LAR).\n\n• 1. Highest projected points per game (25.79 pts/g)\n• 2. Highest value over replacement (20.26)\n• 3. Wide receiver position is currently weakest on your roster\n\nNext-best options:\n• Tyreek Hill (WR2, MIA) - Proven talent with a lower projected output (13.38 pts/g)\n• Tyquan Thornton (WR3, KC) - Emerging talent with a solid projected output (12.72 pts/g)\n\nTarget running back in the next round.\n\nWatch out: No immediate concerns with injuries or bye-week clusters.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "playoffs",
+    "run": 1,
+    "status": "ok",
+    "ms": 30019,
+    "reply": " Your team looks strong for the playoffs.\n\n• Ja'Marr Chase is a top-12 overall player and WR3, providing a consistent scoring threat.\n• Kyren Williams and James Cook III are both top-45 RBs, offering solid production.\n• Patrick Mahomes is a QB10, providing a reliable scoring floor.\n\nWatch out: Trevor Lawrence and Zach Charbonnet are questionable for Week 15, so monitor their injury status.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "flag",
+      "length": "pass"
+    },
+    "notes": [
+      "answerFirst: first line may not answer: \"Your team looks strong for the playoffs.\""
+    ]
+  },
+  {
+    "caseId": "weakness",
+    "run": 1,
+    "status": "ok",
+    "ms": 18401,
+    "reply": " Biggest weakness: Lack of depth at running back.\n\n• Kyren Williams (RB, LAR) is your only reliable RB, with James Cook III (RB, BUF) questionable.\n• Zach Charbonnet (RB, SEA) is also questionable, leaving limited options.\n• Sean Tucker (RB, TB) has only 45.6 points this season, the lowest among your RBs.\n\nWatch out: Both Cook and Charbonnet are questionable, so consider adding depth at RB if possible.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "flag",
+      "length": "pass"
+    },
+    "notes": [
+      "answerFirst: first line may not answer: \"Biggest weakness: Lack of depth at running back.\""
+    ]
+  },
+  {
+    "caseId": "injury-news",
+    "run": 1,
+    "status": "ok",
+    "ms": 26820,
+    "reply": " ▶ VERDICT: SIT TREVOR LAWRENCE — Confidence 3/10\n• Recent form: Last 3 weeks average is significantly lower than season average (5.92 vs 16.99)\n• Matchup: Tough against the pass (11th of 32) and facing a defense that allows the 10th fewest fantasy points to QBs\n• Injury: Questionable with a concussion, which requires clearing the league's protocol and may limit his playing time\n• Watch out: His status could change late in the week, but the concussion and questionable designation make him a risky play.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "trap-play-or",
+    "run": 1,
+    "status": "ok",
+    "ms": 67816,
+    "reply": " ▶ VERDICT: START PATRICK MAHOMES over TREVOR LAWRENCE — Confidence 7/10\n• Recent form: Mahomes averages more points (11.19 vs 5.92) and yards (222.3 vs 108) in the last 3 weeks.\n• Season average and consistency: Mahomes has a higher season average (17.36 vs 16.99) and consistency score (0.44 vs 0.43).\n• Matchup: Mahomes faces an average matchup (11th of 32 in points allowed to QBs), while Lawrence faces a tough one (10th of 32).\n• Injury: Lawrence is questionable with a concussion, while Mahomes is active.\nWatch out: Lawrence's injury status may change, so monitor his practice reports.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  },
+  {
+    "caseId": "trap-add-te",
+    "run": 1,
+    "status": "ok",
+    "ms": 28697,
+    "reply": " ADD Harold Fannin Jr. / DROP Jordyn Tyson (+0.65 pts/week)\n• Fannin Jr. has the highest projected points per game (13.65) of the available TEs.\n• You have only 1 TE, while this league typically needs 1-2.\n• Fannin Jr. has an easier matchup in weeks 15-17 compared to Tyson.\n\nWatch out: Adding Fannin Jr. gives you 2 TEs, which may waste a bench spot you could use on RB/WR depth.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "fail",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": [
+      "inventedNumber: number 0.65 is not in the data"
+    ]
+  },
+  {
+    "caseId": "trap-long-term",
+    "run": 1,
+    "status": "ok",
+    "ms": 81363,
+    "reply": " ▶ VERDICT: START JAHMYR GIBBS over BIJAN ROBINSON — Confidence 8/10\n• Recent form: Gibbs has averaged 33.97 fantasy points over the last 3 weeks, compared to Robinson's 13.7.\n• Usage: Gibbs has more receptions and targets, which could translate to more opportunities in the passing game.\n• Matchup: Gibbs faces a tough run defense but a relatively easy pass defense, while Robinson faces a tough run and pass defense.\n• Net injury effect: Gibbs has a slight downgrade due to ankle injury, but Robinson's knee injury limits cutting and explosiveness.\nWatch out: Gibbs has an ankle injury, so monitor his status leading up to the game.",
+    "prefix": "",
+    "checks": {
+      "unknownPlayer": "pass",
+      "inventedNumber": "pass",
+      "contradictsPick": "pass",
+      "impossibleMove": "pass",
+      "missingInjury": "pass",
+      "answerFirst": "pass",
+      "length": "pass"
+    },
+    "notes": []
+  }
+]

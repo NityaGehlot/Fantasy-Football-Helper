@@ -13,7 +13,7 @@ test("prompts keep the accuracy rules and verdict-first format", () => {
   assert.match(qb, /Use ONLY the numbers/);
   assert.match(qb, /HIGHER = tougher defense = WORSE matchup/);
   assert.match(qb, /VERDICT: START \[NAME\] over \[NAME\]/);
-  assert.match(qb, /JOSH ALLEN \[avg pts\] vs JALEN HURTS/);
+  assert.match(qb, /JOSH ALLEN against JALEN HURTS on: recent form/);
   assert.ok(!/\n{4,}/.test(qb), "collapses runs of blank lines");
 
   const wr = build("WR", buildSkillPositionResponseFormat("WR", ["a", "b"]));

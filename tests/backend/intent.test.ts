@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectIntent } from "../../app/backend/services/intent";
+import { detectIntent, usesAdvisor, refineIntent } from "../../app/backend/services/intent";
 import { buildDraftBoard, startersPerTeam } from "../../app/backend/services/draft";
 import { findMentionedPlayers } from "../../app/backend/services/advisor";
-import { buildDropForTargetPrompt, buildTradeEvaluationPrompt } from "../../app/backend/services/advisorPrompts";
+import { buildDropForTargetPrompt, buildTradeEvaluationPrompt, buildGeneralPrompt } from "../../app/backend/services/advisorPrompts";
 import { evaluateTrade } from "../../app/backend/services/tradeEngine";
 import { rankDropCandidates } from "../../app/backend/services/waiver";
 import type { PlayerValue } from "../../app/backend/services/playerValues";
@@ -64,4 +64,73 @@ test("prompts carry the pre-computed verdicts", () => {
 test("draft board doesn't flag needs when the roster is unknown", () => {
   const board = buildDraftBoard([pv("QB1", "QB", 24), pv("QB2", "QB", 20)], { teams: 1, slots: ["QB"] });
   assert.ok(board.every(b => !b.fillsNeed));
+});
+
+test("sorting: 'or' alone, 'add' alone and long-term questions don't fall into the wrong path", () => {
+  // "or" counts for start/sit only between two player names or with start/sit/play.
+  assert.equal(detectIntent("Josh Allen or Jalen Hurts?"), "start_sit");
+  assert.equal(detectIntent("Should I play Trevor Lawrence or Patrick Mahomes?"), "start_sit");
+  assert.equal(detectIntent("Is it better to be aggressive or patient on waivers?"), "waiver");
+  assert.equal(detectIntent("Is PPR or standard more fun?"), "general");
+  // "going to play" is a news question, not a lineup decision.
+  assert.equal(detectIntent("Is Trevor Lawrence going to play this week?"), "general");
+  // "add" needs a player or position.
+  assert.equal(detectIntent("Who can I add at TE?"), "waiver");
+  assert.equal(detectIntent("Should I add Tank Bigsby?"), "waiver");
+  assert.equal(detectIntent("What does this stat add up to?"), "general");
+  // Long-term holds are general advice.
+  assert.equal(detectIntent("Is Bijan Robinson or Jahmyr Gibbs the better long-term hold?"), "general");
+  assert.equal(detectIntent("Who's the best dynasty asset on my team?"), "general");
+  assert.equal(detectIntent("Should I trade Ja'Marr Chase or hold him?"), "trade");
+  // A built trade: "send A for B".
+  assert.equal(detectIntent("Should I send Kyren Williams and Jordan Addison to Chase & The Golden Boys for Breece Hall?"), "trade");
+});
+
+test("general questions go to the advisor even when they name players", () => {
+  // "Is Bijan or Gibbs the better long-term hold?" must not get a this-week START verdict
+  assert.equal(usesAdvisor("general", 2, null, true), true);
+  assert.equal(usesAdvisor("general", 0, "RB", true), true);
+  assert.equal(usesAdvisor("general", 0, null, false), true);
+  // this week's start/sit about named players or one position keeps the detailed comparison
+  assert.equal(usesAdvisor("start_sit", 2, null, true), false);
+  assert.equal(usesAdvisor("start_sit", 0, "QB", true), false);
+  assert.equal(usesAdvisor("start_sit", 0, null, true), true); // whole lineup
+  assert.equal(usesAdvisor("waiver", 1, null, true), true);
+  assert.equal(usesAdvisor("trade", 2, null, true), true);
+});
+
+test("a general question about named players carries their real data", () => {
+  const bijan = p("b", "RB", 18.4, { name: "Bijan Robinson", team: "ATL" });
+  const gibbs = p("g", "RB", 21.1, { name: "Jahmyr Gibbs", team: "DET" });
+  const prompt = buildGeneralPrompt("Is Bijan Robinson or Jahmyr Gibbs the better long-term hold?", [], [bijan, gibbs]);
+  assert.match(prompt, /PLAYERS IN THE QUESTION \(real data/);
+  assert.match(prompt, /Bijan Robinson \(RB, ATL\) — 18\.40 pts\/g/);
+  assert.match(prompt, /Jahmyr Gibbs \(RB, DET\) — 21\.10 pts\/g/);
+  // no named players: no empty section
+  assert.doesNotMatch(buildGeneralPrompt("how do byes work?", []), /PLAYERS IN THE QUESTION \(real data/);
+});
+
+test("named players with no team set keep the stats-backed flow (the advisor has no data for them)", () => {
+  assert.equal(usesAdvisor("general", 1, null, false), false);
+  assert.equal(usesAdvisor("general", 2, null, false), false);
+});
+
+test("hold and keeper don't override start/sit or drop questions", () => {
+  assert.equal(detectIntent("Should I start Kyren Williams or hold him on the bench?"), "start_sit");
+  assert.equal(detectIntent("Can I hold Tee Higgins in my flex"), "start_sit");
+  assert.equal(detectIntent("Drop Tank Bigsby or hold him?"), "waiver");
+  assert.equal(detectIntent("Who should I start in my keeper league?"), "start_sit");
+  // long-term questions stay general
+  assert.equal(detectIntent("Is Bijan Robinson or Jahmyr Gibbs the better long-term hold?"), "general");
+  assert.equal(detectIntent("Who's the better dynasty asset, Puka or Nabers?"), "general");
+  assert.equal(detectIntent("Should I hold or sell Kyle Pitts?"), "general");
+});
+
+test("two players found in an 'or' question count as start/sit, even in lowercase", () => {
+  assert.equal(refineIntent("general", "josh allen or jalen hurts?", 2), "start_sit");
+  assert.equal(refineIntent("general", "Mahomes or Allen?", 2), "start_sit");
+  // long-term phrasing and one-player questions are left alone
+  assert.equal(refineIntent("general", "Is Bijan or Gibbs the better long-term hold?", 2), "general");
+  assert.equal(refineIntent("general", "Is Trevor Lawrence going to play?", 1), "general");
+  assert.equal(refineIntent("waiver", "drop allen or hurts?", 2), "waiver");
 });

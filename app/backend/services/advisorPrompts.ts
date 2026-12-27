@@ -7,25 +7,25 @@ import type { DropOption, PickupSuggestion } from "./waiver";
 import type { DraftBoardEntry } from "./draft";
 import { playoffNote } from "./playoffSchedule";
 
-const DIVIDER = "──────────────────────";
-
 export function buildAdvisorInstructions(): string {
   return `
-You are a precise, friendly fantasy football advisor helping a manager in their Sleeper league.
+You are a fantasy football advisor for a manager in their Sleeper league.
+- Use only the data below. Never invent stats, injuries or news.
+- The pre-computed recommendation is the answer: explain it, never reverse it.
+- Copy numbers exactly as shown. If a result is within about 1 pt/g, say it's close.
+- "pts/g" = projected PPR points per game (injury-adjusted). {playoffs ...} after a player = his weeks 15-17 matchups; when options are close, prefer the easier ones and say so.
+- Never move a player into a slot his position can't play.
+`;
+}
 
-CRITICAL RULES:
-- Use ONLY the data and pre-computed results below. Do NOT invent stats, injuries, or news.
-- "pts/g" values are projected PPR points per game computed from this season's stats (injury-adjusted).
-- The pre-computed recommendation is the answer. Explain it; do not reverse it.
-- If the data says a result is close (within ~1 pt/g), say it is close.
-- Copy numbers exactly as shown. Do not round or recalculate them.
-- Keep it concise: short bullets, no walls of text.
-
-FORMATTING RULES:
-- Use "${DIVIDER}" as a divider between every major section.
-- Use "▶" before every section title.
-- {playoffs easy/average/tough ...} after a player = his fantasy-playoff matchups (weeks 15-17). When two options are close, prefer easier playoff schedules for a team that will make the playoffs, and say so.
-- Use "•" for every bullet point.
+/** The answer shape every advisor prompt asks for: answer first, a few reasons, one warning. */
+export function answerFormat(firstLine: string, reasons: string, extra = "", watchOut = "an injury, a tough matchup or a bye"): string {
+  return `
+Plain text. No headings, no dividers, no greeting, no restating the question.
+Line 1: ${firstLine}
+Then 2-3 short "•" reasons (at most 3): ${reasons}. Use only numbers shown above.
+${extra ? extra + "\n" : ""}Last line, only if there is a real risk (${watchOut}): "Watch out: ..." in one line. Otherwise end after the reasons.
+Under 120 words in total.
 `;
 }
 
@@ -113,23 +113,7 @@ ${closeText}
 HOW THE DECISION WAS MADE: Sleeper's projection is the main factor. It is then adjusted for the defense he faces (a tough defense matters little for an elite player at his position, more for a low-ranked one; a weak defense is a plus for anyone), injuries on his team and the opponent's (e.g. a backup QB hurts his receivers; the lead RB out means more carries for the next RB; a starting WR out means more targets for the others), weather, and his own injury. Defense ranks: 1 = toughest, 32 = easiest.
 RULES: Never suggest moving a player into a slot his position can't play (a QB can't play RB/WR/TE/FLEX; only SUPERFLEX takes a QB). A questionable starter is normally fine to start: just say to check his status before kickoff.`;
 
-  return assemble("YOUR LINEUP", data, question, `
-${DIVIDER}
-▶ WHY THESE STARTERS
-${DIVIDER}
-Write exactly ${lineup.length} bullets, one per slot, in this order: ${labels.join(", ")}.
-• [slot label]: [player] — [projection, then the most important ↳ reason in plain words: the defense (and whether his rank makes it matter), injuries around him, weather]
-
-${DIVIDER}
-▶ INJURIES TO WATCH
-${DIVIDER}
-• [every player listed under INJURIES, with what it means for this week; or "No injuries on your roster"]
-
-${DIVIDER}
-▶ CLOSE CALLS
-${DIVIDER}
-• [only the pairs under CLOSE CALLS, and what separates them; if it says None, write "None"]
-`);
+  return assemble("YOUR LINEUP", data, question, `${answerFormat("say the lineup above is your best one, and name the single most important call in it (the closest swap under CLOSE CALLS, or the biggest projection)", "why the key starters are in, from their projection and the main reason shown (defense, injuries around them, weather); if CLOSE CALLS lists pairs, what separates them", "Do not list the slots again: the user already sees the lineup above. Talk about 3 or 4 players at most.", "any player under INJURIES: name every one, with what it means this week")}`);
 }
 
 // ---------- Waivers ----------
@@ -174,23 +158,7 @@ ${balance}${waiver ? `
 WAIVER CLAIM (pre-computed for this league's waiver rules; say this in the answer)
 • ${waiver}` : ""}`;
 
-  return assemble("WAIVER DECISION", data, question, `
-${DIVIDER}
-▶ VERDICT
-${DIVIDER}
-• [restate the PRE-COMPUTED VERDICT in one sentence]
-
-${DIVIDER}
-▶ WHY
-${DIVIDER}
-• [2-3 bullets comparing the add and the drop using the pts/g shown]
-• [if the drop is from a position you have too many of, say so; if a ⚠️ warning is listed for the chosen drop, repeat it]
-
-${DIVIDER}
-▶ OTHER DROP OPTIONS
-${DIVIDER}
-• [options 2 and 3 from the list, one line each]
-`);
+  return assemble("WAIVER DECISION", data, question, `${answerFormat("restate the PRE-COMPUTED VERDICT in one sentence (add who, drop who)", "the add against the drop using the pts/g shown; if the drop is from a position you have too many of, say so", "Then one line naming the other drop options from the list, if any.", "a ⚠️ warning listed for the chosen drop, a waiver-claim note, or an injury")}`);
 }
 
 export function buildOpenSpotPrompt(
@@ -210,17 +178,7 @@ BEST PICKUPS FOR WHAT YOUR TEAM NEEDS (pre-computed, best first)
 ${lines.join("\n")}
 
 ${balance ? `ROSTER BALANCE\n${balance}\n\n` : ""}YOUR ROSTER
-${rosterBlock(roster)}`, question, `
-${DIVIDER}
-▶ OPEN SPOTS
-${DIVIDER}
-• [how many open spots, and that no drop is needed]
-
-${DIVIDER}
-▶ PICK UP
-${DIVIDER}
-• [each pickup from the list, in order, with its reason in plain words]
-`);
+${rosterBlock(roster)}`, question, `${answerFormat("say how many open spots you have, that no drop is needed, and the first player to add", "why each listed pickup fits, in order, using the reason shown")}`);
 }
 
 export function buildPickupPrompt(question: string, suggestions: PickupSuggestion[], roster: TradePlayer[], balance = ""): string {
@@ -242,17 +200,7 @@ ${rosterBlock(roster)}
 ROSTER BALANCE (players per position vs what this league's lineup needs)
 ${balance}
 
-Mention any ⚠️ roster-balance warning next to the move it belongs to.`, question, `
-${DIVIDER}
-▶ TOP PICKUPS
-${DIVIDER}
-• [for each pickup in order: ADD x / DROP y — one short reason using the pts/g shown]
-
-${DIVIDER}
-▶ PRIORITY
-${DIVIDER}
-• [which single move to make first and why, or say there are no worthwhile moves]
-`);
+Mention any ⚠️ roster-balance warning next to the move it belongs to.`, question, `${answerFormat("the single best move first: ADD x / DROP y (+N pts/week), or say there are no worthwhile moves", "the other listed moves, one line each with the pts/g shown", "", "a ⚠️ roster-balance warning or an injury")}`);
 }
 
 // ---------- Trades ----------
@@ -279,17 +227,7 @@ export function buildTradeIdeasPrompt(question: string, ideas: TradeIdea[], rost
   return assemble("TRADE IDEAS (pre-computed)", `${data}
 
 YOUR ROSTER
-${rosterBlock(roster)}`, question, `
-${DIVIDER}
-▶ BEST TRADE TARGETS
-${DIVIDER}
-• [for each idea: Give x → Get y from TEAM (+N pts/week for you) — one short reason]
-
-${DIVIDER}
-▶ HOW TO PITCH IT
-${DIVIDER}
-• [one sentence per idea on why the other manager should say yes, using "Their starting lineup change"]
-`);
+${rosterBlock(roster)}`, question, `${answerFormat("the best idea: Give x → Get y from TEAM (+N pts/week for you)", "why it helps you, and why the other manager should say yes from \"Their starting lineup change\"; mention the other ideas in one line each if there are any", "", "an injury on a player you get, or a lopsided value balance")}`);
 }
 
 export function buildTradeEvaluationPrompt(
@@ -314,24 +252,12 @@ export function buildTradeEvaluationPrompt(
   return assemble("TRADE EVALUATION (pre-computed)", `${describeTradeIdea(idea)}
 
 PRE-COMPUTED VERDICT
-• ${verdict}${edits}`, question, `
-${DIVIDER}
-▶ VERDICT
-${DIVIDER}
-• [restate the PRE-COMPUTED VERDICT]
-
-${DIVIDER}
-▶ BREAKDOWN
-${DIVIDER}
-• [what you give up vs. what you get, using the pts/g shown]
-• [effect on your starting lineup]
-• [whether the other team is likely to accept, based on their lineup change]
-${proposal ? `
-${DIVIDER}
-▶ SEND IT OR EDIT IT
-${DIVIDER}
-• [say clearly: send as is, or which SUGGESTED EDIT to make and why]
-` : ""}`);
+• ${verdict}${edits}`, question, `${answerFormat(
+    "restate the PRE-COMPUTED VERDICT in one sentence",
+    "what you give up against what you get using the pts/g shown, the effect on your starting lineup, and whether the other team is likely to accept from their lineup change",
+    proposal ? "Then one line: send it as is, or which SUGGESTED EDIT to make and why." : "",
+    "an injured player in the deal, or a big value gap"
+  )}`);
 }
 
 // ---------- Draft ----------
@@ -347,30 +273,25 @@ export function buildDraftPrompt(question: string, board: DraftBoardEntry[], sea
 ${lines.join("\n")}
 
 NOTES
-${notes.map(n => `• ${n}`).join("\n")}`, question, `
-${DIVIDER}
-▶ TOP PICK
-${DIVIDER}
-• [the best player for this manager: prefer #1 unless a player within ~1 VOR "FILLS A NEED"]
-
-${DIVIDER}
-▶ NEXT BEST
-${DIVIDER}
-• [3-5 more names from the board, one short reason each]
-
-${DIVIDER}
-▶ STRATEGY
-${DIVIDER}
-• [1-2 bullets on which positions to target next, based on the board and needs]
-`);
+${notes.map(n => `• ${n}`).join("\n")}`, question, `${answerFormat("the pick: #1 on the board, unless a player within about 1 VOR \"FILLS A NEED\"", "why that pick, and 2-3 next-best names from the board with one short reason each", "Then one line on which position to target next.", "an injured player or a bye-week cluster")}`);
 }
 
 // ---------- General ----------
-export function buildGeneralPrompt(question: string, roster: TradePlayer[] | null): string {
+export function buildGeneralPrompt(question: string, roster: TradePlayer[] | null, named: TradePlayer[] = []): string {
+  // Players the question names (on any team or free agents), so the answer uses real positions,
+  // teams and numbers instead of guessing
+  const namedBlock = named.length
+    ? `
+============================
+PLAYERS IN THE QUESTION (real data; use these positions, teams and numbers)
+============================
+${named.map(pl => `• ${fmt(pl)}`).join("\n")}
+`
+    : "";
   return `
 ${buildAdvisorInstructions()}
 - This is a general question. Give practical fantasy football advice.
-- Only mention specific stats if they appear in YOUR ROSTER below.
+- Only mention specific stats if they appear in YOUR ROSTER or PLAYERS IN THE QUESTION below.
 - If the question needs data you don't have, say what the user can ask instead (for example
   "Who should I start this week?", "Who should I drop to pick up [player]?",
   "Give me trade ideas", or "Who should I draft?").
@@ -379,10 +300,14 @@ ${buildAdvisorInstructions()}
 YOUR ROSTER
 ============================
 ${roster && roster.length ? rosterBlock(roster) : "Not set. (Pick your team on the Fantasy tab for roster-specific advice.)"}
-
+${namedBlock}
 ============================
 USER QUESTION
 ============================
 ${question}
-`;
+
+============================
+RESPONSE FORMAT
+============================
+${answerFormat("answer the question directly in one sentence", "practical reasons; quote a number only if it appears in YOUR ROSTER or PLAYERS IN THE QUESTION")}`;
 }

@@ -1,0 +1,159 @@
+{
+  "leagueId": "1373341326396907520",
+  "ownerId": "994432552184111104",
+  "rosterId": 4,
+  "teamName": "Team Red white and berry",
+  "starters": [
+    "7523",
+    "8138",
+    "9753",
+    "7564",
+    "11620",
+    "12506",
+    "13670",
+    "9506",
+    "1264",
+    "JAX"
+  ],
+  "rosterPositions": [
+    "QB",
+    "RB",
+    "RB",
+    "WR",
+    "WR",
+    "TE",
+    "FLEX",
+    "FLEX",
+    "K",
+    "DEF",
+    "BN",
+    "BN",
+    "BN",
+    "BN",
+    "BN",
+    "BN"
+  ],
+  "reserve": [],
+  "starterSlotsByPosition": {
+    "QB": 1,
+    "RB": 2,
+    "WR": 2,
+    "TE": 1,
+    "K": 1,
+    "DEF": 1
+  },
+  "players": [
+    {
+      "playerId": "11620",
+      "fullName": "Rome Odunze",
+      "position": "WR",
+      "team": "CHI",
+      "isStarter": true
+    },
+    {
+      "playerId": "11834",
+      "fullName": "Devaughn Vele",
+      "position": "WR",
+      "team": "NO",
+      "isStarter": false
+    },
+    {
+      "playerId": "12506",
+      "fullName": "Harold Fannin Jr.",
+      "position": "TE",
+      "team": "CLE",
+      "isStarter": true
+    },
+    {
+      "playerId": "1264",
+      "fullName": "Justin Tucker",
+      "position": "K",
+      "team": "KC",
+      "isStarter": true
+    },
+    {
+      "playerId": "13281",
+      "fullName": "Jordyn Tyson",
+      "position": "WR",
+      "team": "NO",
+      "isStarter": false
+    },
+    {
+      "playerId": "13670",
+      "fullName": "Harrison Wallace III",
+      "position": "WR",
+      "team": "ARI",
+      "isStarter": true
+    },
+    {
+      "playerId": "4046",
+      "fullName": "Patrick Mahomes",
+      "position": "QB",
+      "team": "KC",
+      "isStarter": false
+    },
+    {
+      "playerId": "7523",
+      "fullName": "Trevor Lawrence",
+      "position": "QB",
+      "team": "JAX",
+      "isStarter": true
+    },
+    {
+      "playerId": "7564",
+      "fullName": "Ja'Marr Chase",
+      "position": "WR",
+      "team": "CIN",
+      "isStarter": true
+    },
+    {
+      "playerId": "8138",
+      "fullName": "James Cook III",
+      "position": "RB",
+      "team": "BUF",
+      "isStarter": true
+    },
+    {
+      "playerId": "8150",
+      "fullName": "Kyren Williams",
+      "position": "RB",
+      "team": "LAR",
+      "isStarter": false
+    },
+    {
+      "playerId": "9502",
+      "fullName": "Tank Dell",
+      "position": "WR",
+      "team": "HOU",
+      "isStarter": false
+    },
+    {
+      "playerId": "9506",
+      "fullName": "Sean Tucker",
+      "position": "RB",
+      "team": "TB",
+      "isStarter": true
+    },
+    {
+      "playerId": "9753",
+      "fullName": "Zach Charbonnet",
+      "position": "RB",
+      "team": "SEA",
+      "isStarter": true
+    },
+    {
+      "playerId": "9756",
+      "fullName": "Jordan Addison",
+      "position": "WR",
+      "team": "MIN",
+      "isStarter": false
+    },
+    {
+      "playerId": "JAX",
+      "fullName": "Jacksonville Jaguars",
+      "position": "DEF",
+      "team": "JAX",
+      "isStarter": true
+    }
+  ]
+}

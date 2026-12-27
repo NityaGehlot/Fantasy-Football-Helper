@@ -429,7 +429,9 @@ export async function handleAdvisorQuestion(
       return handleDraft(message, ctx, me);
     case "start_sit":
       return handleLineup(message, ctx, me, String(team!.leagueId));
-    default:
-      return { prompt: buildGeneralPrompt(message, me.players), fallback: "" };
+    default: {
+      const pool = [...ctx.freeAgents, ...ctx.teams.flatMap(t => t.players)];
+      return { prompt: buildGeneralPrompt(message, me.players, findMentionedPlayers(message, pool, me.players)), fallback: "" };
+    }
   }
 }
