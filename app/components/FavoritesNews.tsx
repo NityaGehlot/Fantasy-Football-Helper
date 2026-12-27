@@ -7,7 +7,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../AppNavigator';
-import { Ionicons } from '@expo/vector-icons';
+import SectionIcon, { SECTION_HUES } from './SectionIcon';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { favoriteNews, favoriteReason, useFavorites } from '../services/favorites';
 import { getNewsFiles, TEAM_NEWS_FILES } from '../services/newsService';
@@ -38,6 +39,7 @@ export default function FavoritesNews({ players }: { players: Record<string, any
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
+        <SectionIcon icon="star" hue={SECTION_HUES.favorites} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Your favorites</Text>
           <Text style={styles.sub}>

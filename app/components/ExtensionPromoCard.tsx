@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { auth } from '../services/firebase';

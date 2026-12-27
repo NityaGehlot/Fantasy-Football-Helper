@@ -6,7 +6,8 @@
 import React, { useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { isVideoArticle } from '../services/newsDiversity';
-import { Ionicons } from '@expo/vector-icons';
+import HorizontalScroller from './HorizontalScroller';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { timeAgo } from '../services/leagueNews';
 import type { NewsItem } from '../services/newsDiversity';
@@ -48,7 +49,7 @@ export default function NewsCardRow({
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} decelerationRate="fast" snapToInterval={252}>
+    <HorizontalScroller contentContainerStyle={styles.cards} snapToInterval={252}>
       {items.map((a, i) => {
         const tone = newsTone(a, colors);
         const image = a.image || (a.link ? images[a.link] : null);
@@ -92,7 +93,7 @@ export default function NewsCardRow({
           </TouchableOpacity>
         );
       })}
-    </ScrollView>
+    </HorizontalScroller>
   );
 }
 

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { Ionicons } from '../components/Icon';
 import { getLeagueUsers, getPlayersFromGithub, getRosters, getTrendingPlayers, TrendType } from '../services/sleeperAPI';
 import { ownershipLabel, ownershipMap, type Ownership } from '../services/leagueOwnership';
 import TradeForSheet from '../components/TradeForSheet';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../AppNavigator';
+import SectionIcon, { SECTION_HUES } from '../components/SectionIcon';
 import PlayerCard from '../components/PlayerCard';
 import SearchBarAndFilter from '../components/SearchBarAndFilter';
 import LeagueNewsCarousel from '../components/LeagueNewsCarousel';
@@ -35,6 +36,7 @@ const formatCount = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n 
 export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { width } = useWindowDimensions();
   const [players, setPlayers] = useState<any>({});
   const [trendingPlayers, setTrendingPlayers] = useState<any[]>([]);
   const [loadingTrending, setLoadingTrending] = useState(true);
@@ -86,11 +88,10 @@ export default function HomeScreen() {
   const isAdd = trendType === 'add';
   const visibleTrending = showAllTrending ? trendingPlayers : trendingPlayers.slice(0, TRENDING_PREVIEW);
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-      <SearchBarAndFilter players={players} onSelect={openPlayer} />
-
-      {/* One of your players is among today's most dropped */}
+  // On a wide window the page splits in two: news and trending on the left, your own things on the right.
+  const twoColumns = width >= 1180;
+  // One of your players is among today's most dropped
+  const dropAlerts = (
       <DropAlerts
         players={players}
         onAsk={q => {
@@ -99,13 +100,8 @@ export default function HomeScreen() {
           navigation.navigate('MainTabs', { screen: 'ChatBot' });
         }}
       />
-
-      <LeagueNewsCarousel />
-
-      <FavoritesNews players={players} />
-
-      <ExtensionPromoCard />
-
+  );
+  const compareCard = (
       <TouchableOpacity style={styles.compareCard} onPress={() => navigation.navigate('ComparePlayer', {})}>
         <View style={styles.compareIcon}>
           <Ionicons name="git-compare-outline" size={20} color={colors.primary} />
@@ -116,11 +112,14 @@ export default function HomeScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
       </TouchableOpacity>
-
-      <View style={styles.sectionHeader}>
+  );
+  const trendingSection = (
+    <View>
+      <View style={[styles.sectionHeader, twoColumns && { marginTop: 14 }]}>
+        <SectionIcon icon="trending-up" hue={SECTION_HUES.trending} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Trending on Sleeper</Text>
-          <Text style={styles.subtitle}>Most {isAdd ? 'added' : 'dropped'} players in the last 24 hours · live from Sleeper, updates every 15 min</Text>
+          <Text style={styles.subtitle}>Most {isAdd ? 'added' : 'dropped'} in the last 24 hours</Text>
         </View>
         <View style={styles.segment}>
           {(['add', 'drop'] as TrendType[]).map(t => (
@@ -153,15 +152,8 @@ export default function HomeScreen() {
                     position={pos}
                     positionColor={getPositionColor(pos)}
                     imageUri={pos === 'DEF' ? getTeamLogo(player.team) : getHeadshotUrl(player)}
+                    note={owners ? { text: ownershipLabel(owner, true), color: owner?.mine ? colors.primary : !owner ? colors.success : colors.textMuted } : null}
                   />
-                  {!!owners && (
-                    <Text
-                      style={[styles.owner, owner?.mine ? { color: colors.primary } : !owner ? { color: colors.success } : null]}
-                      numberOfLines={1}
-                    >
-                      {ownershipLabel(owner, true)}
-                    </Text>
-                  )}
                 </View>
                 <View style={styles.trendInfo}>
                   <View style={styles.trendCountRow}>
@@ -197,15 +189,57 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
       </View>
-      {myTeam && activeLeagueId && (
-        <TradeForSheet visible={!!tradeFor} team={myTeam} leagueId={activeLeagueId} player={tradeFor} onClose={() => setTradeFor(null)} />
-      )}
+    </View>
+  );
+
+  const tradeSheet = myTeam && activeLeagueId && (
+    <TradeForSheet visible={!!tradeFor} team={myTeam} leagueId={activeLeagueId} player={tradeFor} onClose={() => setTradeFor(null)} />
+  );
+
+  // Wide window: two columns that scroll on their own, so the trending list can be browsed
+  // while the news stays put.
+  if (twoColumns) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.columns}>
+          <ScrollView style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
+            <SearchBarAndFilter players={players} onSelect={openPlayer} />
+            {compareCard}
+            {dropAlerts}
+            <LeagueNewsCarousel />
+            <FavoritesNews players={players} />
+            <ExtensionPromoCard />
+          </ScrollView>
+          <ScrollView style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
+            {trendingSection}
+          </ScrollView>
+        </View>
+        {tradeSheet}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+      <SearchBarAndFilter players={players} onSelect={openPlayer} />
+      {dropAlerts}
+      <LeagueNewsCarousel />
+      <FavoritesNews players={players} />
+      <ExtensionPromoCard />
+      {compareCard}
+      {trendingSection}
+      {tradeSheet}
     </ScrollView>
   );
 }
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
+  columns: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
+  mainColumn: { flex: 1, minWidth: 0 },
+  // Same top and side spacing in both columns, so their first lines sit level.
+  columnContent: { paddingTop: 8, paddingBottom: 32, paddingHorizontal: 8 },
+  sideColumn: { width: 480, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.border },
   compareCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginHorizontal: 16, marginTop: 14, padding: 14, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border },
   compareIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
   compareTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },
@@ -220,10 +254,10 @@ const makeStyles = (c: Palette) => ({
   segmentTextOn: { color: c.text },
   trendingCard: { marginHorizontal: 16, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },
   empty: { color: c.textMuted, padding: 20, textAlign: 'center' as const },
-  trendRow: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: c.border, gap: 8 },
+  trendRow: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: c.border, gap: 10 },
   rank: { width: 20, textAlign: 'center' as const, fontSize: 13, fontWeight: '800' as const, color: c.textSubtle },
   // Fixed-width column, left-aligned, so the adds count and the "Who to drop?" button line up.
-  trendInfo: { width: 96, alignItems: 'flex-start' as const, gap: 6, flexShrink: 0 },
+  trendInfo: { width: 104, alignItems: 'flex-end' as const, gap: 6, flexShrink: 0 },
   trendCountRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   trendCount: { fontSize: 15, fontWeight: '800' as const },
   owner: { fontSize: 11, fontWeight: '700' as const, color: c.textMuted, marginTop: 3, marginLeft: 58 },

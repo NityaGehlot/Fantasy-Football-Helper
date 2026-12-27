@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { getInjuryFile, getInjuryHistory } from '../services/injuryService';
 import { getNewsFile } from '../services/newsService';
 import { isInjuryHeadline, latestInjuryNews } from '../services/injuryNews';
@@ -185,12 +185,12 @@ const makeStyles = (c: Palette) => ({
   table: { marginTop: 12, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, overflow: 'hidden' as const },
   tr: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 8, paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: c.border },
   thRow: { backgroundColor: c.surfaceMuted, borderTopWidth: 0 },
-  th: { fontSize: 11, fontWeight: '800' as const, color: c.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' as const },
+  th: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, letterSpacing: 0 },
   td: { fontSize: 13, color: c.text },
   dot: { width: 8, height: 8, borderRadius: 4 },
   newsFlag: { fontSize: 13, fontWeight: '800' as const, marginTop: 4 },
   newsBox: { marginTop: 10, borderLeftWidth: 3, paddingLeft: 10, paddingVertical: 2, gap: 2 },
-  newsLabel: { fontSize: 10, fontWeight: '800' as const, color: c.textMuted, letterSpacing: 0.5 },
+  newsLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, letterSpacing: 0 },
   newsTitle: { fontSize: 13, fontWeight: '700' as const, color: c.text },
   legend: { fontSize: 11, color: c.textSubtle, padding: 10, lineHeight: 16 },
 });

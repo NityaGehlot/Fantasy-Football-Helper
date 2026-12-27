@@ -4,7 +4,7 @@
 
 import React, { useState } from 'react';
 import { Pressable, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import * as Clipboard from 'expo-clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';

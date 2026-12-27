@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { auth } from '../services/firebase';
@@ -14,7 +14,7 @@ import LeaguesModal from './LeaguesModal';
 import LeagueIdHelp from './LeagueIdHelp';
 import BrandMark from './BrandMark';
 import { navigationRef } from '../navigationRef';
-import { radius, shadowFor, type Palette } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface } from '../theme';
 
 export default function Tutorial() {
   const { colors } = useTheme();
@@ -119,7 +119,7 @@ export default function Tutorial() {
 
 const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 440, backgroundColor: c.surface, borderRadius: radius.lg, padding: 20, ...shadowFor(c) },
+  sheet: { ...popupSurface(c), maxWidth: 440 },
   progress: { flexDirection: 'row' as const, gap: 5, justifyContent: 'center' as const, marginBottom: 16 },
   dot: { width: 22, height: 4, borderRadius: 2, backgroundColor: c.border },
   icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },

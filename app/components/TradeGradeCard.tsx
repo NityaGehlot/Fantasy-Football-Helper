@@ -4,7 +4,7 @@
 
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { askAboutOffer, counterMessage, GRADE_COLORS, type TradeGrade, askAboutProposal, proposalMessage } from '../services/tradeGrader';
 import { radius, type Palette } from '../theme';
@@ -62,8 +62,8 @@ export default function TradeGradeCard({
             {r.mode === 'send'
               ? r.idea.myGain >= 0.5
                 ? 'EDITS SO THEY SAY YES (STILL GOOD FOR YOU)'
-                : 'BETTER VERSIONS TO SEND'
-              : 'COUNTER-OFFERS THAT WORK BETTER FOR YOU'}
+                : 'Better versions to send'
+              : 'Counter-offers that work better for you'}
           </Text>
           {r.counters!.map((c, i) => (
             <Pressable key={i} style={styles.counter} onPress={() => setOpenCounter(openCounter === i ? null : i)}>
@@ -136,7 +136,7 @@ const makeStyles = (c: Palette) => ({
   metricValue: { fontSize: 15, fontWeight: '800' as const },
   metricLabel: { fontSize: 11, color: c.textMuted, marginTop: 2 },
   reason: { fontSize: 12, color: c.text, lineHeight: 17 },
-  section: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8 },
+  section: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0 },
   counter: { backgroundColor: c.surface, borderRadius: radius.sm, padding: 10, gap: 4, borderWidth: 1, borderColor: c.border },
   counterMeta: { fontSize: 12, color: c.textMuted, lineHeight: 17 },
   message: { gap: 4, marginTop: 4 },

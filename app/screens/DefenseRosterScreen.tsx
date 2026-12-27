@@ -197,7 +197,6 @@ const makeStyles = (th: Palette) => ({
     fontWeight: '700',
     color: th.textMuted,
     marginBottom: 8,
-    textTransform: 'uppercase',
   },
 
   playerRow: {

@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { fetchPlayerInsights, type PlayerInsight } from '../services/playerInsights';
 import { timeAgo } from '../services/leagueNews';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -44,7 +44,7 @@ export default function ExpertTakes({ player, limit = 6 }: { player: any; limit?
           <Pressable key={item.id} style={styles.card} onPress={() => setOpen(expanded ? null : item.id)}>
             <View style={styles.metaRow}>
               <View style={[styles.badge, item.kind === 'update' ? styles.badgeUpdate : styles.badgeArticle]}>
-                <Text style={styles.badgeText}>{item.kind === 'update' ? 'UPDATE' : 'ANALYSIS'}</Text>
+                <Text style={styles.badgeText}>{item.kind === 'update' ? 'Update' : 'Analysis'}</Text>
               </View>
               <Text style={styles.meta} numberOfLines={1}>
                 {item.author ? `${item.author} · ` : ''}{item.source}{item.published ? ` · ${timeAgo(item.published)}` : ''}
@@ -82,7 +82,7 @@ const makeStyles = (c: Palette) => ({
   badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   badgeUpdate: { backgroundColor: c.primary },
   badgeArticle: { backgroundColor: c.success },
-  badgeText: { fontSize: 10, fontWeight: '800' as const, color: c.onPrimary, letterSpacing: 0.5 },
+  badgeText: { fontSize: 12, fontWeight: '600' as const, color: c.onPrimary, letterSpacing: 0 },
   meta: { flex: 1, fontSize: 12, color: c.textMuted },
   headline: { fontSize: 14, fontWeight: '700' as const, color: c.text, lineHeight: 19 },
   analysis: { fontSize: 13, color: c.text, lineHeight: 19, opacity: 0.9 },

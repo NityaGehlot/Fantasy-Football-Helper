@@ -17,6 +17,8 @@ const nav = (): any => (globalThis as any).navigator;
 const win = (): any => (globalThis as any).window;
 
 export function webPushSupported(): boolean {
+  // The design preview build stays out of push so it can't replace the real app's subscription
+  if (process.env.EXPO_PUBLIC_PREVIEW === '1') return false;
   return Platform.OS === 'web' && !!nav()?.serviceWorker && !!win()?.PushManager;
 }
 

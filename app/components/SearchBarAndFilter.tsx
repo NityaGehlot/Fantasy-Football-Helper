@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import PlayerCard from './PlayerCard';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { getPositionColor, radius, type Palette } from '../theme';
+import { getPositionColor, radius, type Palette, popupSurface } from '../theme';
 
 type Props = {
   players: any;
@@ -126,7 +126,7 @@ export default function SearchBarAndFilter({ players, onSelect }: Props) {
           return (
             <TouchableOpacity
               key={g.key}
-              style={[styles.chip, on && { backgroundColor: getPositionColor(g.key), borderColor: getPositionColor(g.key) }]}
+              style={[styles.chip, on && styles.chipActive]}
               onPress={() => setGroups(prev => toggleValue(prev, g.key))}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
@@ -245,7 +245,7 @@ const makeStyles = (c: Palette) => ({
   noResults: { textAlign: 'center' as const, marginTop: 40, color: c.textMuted, fontSize: 14, paddingHorizontal: 20 },
   resultRow: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border },
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
-  sheet: { width: '100%' as const, maxWidth: 420, backgroundColor: c.surface, borderRadius: radius.lg, padding: 18 },
+  sheet: { ...popupSurface(c), maxWidth: 420 },
   sheetHeader: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, marginBottom: 12 },
   sheetTitle: { fontSize: 18, fontWeight: '800' as const, color: c.text },
   teamGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },

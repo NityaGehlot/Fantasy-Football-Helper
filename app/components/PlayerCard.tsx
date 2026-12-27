@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Image } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import PosBadge from './PosBadge';
 import { injuryLabel, injuryShort, isOutStatus } from '../services/injuryFormat';
 import { usePlayerStatus } from '../hooks/usePlayerStatus';
 import { statusForPlayer } from '../services/playerStatus';
@@ -15,6 +16,8 @@ interface Props {
   position?: string;
   positionColor?: string;
   compact?: boolean;
+  /** Compact rows only: one more line under the name, e.g. who owns him in your league. */
+  note?: { text: string; color?: string } | null;
   // Narrow layout for side-by-side columns (smaller badge/photo, wrapping name).
   dense?: boolean;
   team?: string;
@@ -35,7 +38,7 @@ const FLEX_LABELS: Record<string, string> = {
   IDP_FLEX: 'IDP',
 };
 
-export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, dense = false, team, onBye, showCurrentStatus = true, projected }: Props) {
+export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const status = usePlayerStatus();
@@ -75,9 +78,12 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
   const teamLabel = team ?? stats?.team ?? player.team ?? '';
 
   const Badge = (
-    <View style={[compact ? styles.badgeCompact : styles.badge, { backgroundColor: badgeColor }]}>
-      <Text style={compact ? styles.badgeTextCompact : styles.badgeText}>{badgeLabel}</Text>
-    </View>
+    <PosBadge
+      position={flexLabel ? 'FLEX' : String(player.position || slot)}
+      label={badgeLabel}
+      style={compact ? styles.badgeCompact : styles.badge}
+      textStyle={compact ? styles.badgeTextCompact : styles.badgeText}
+    />
   );
 
   if (compact) {
@@ -93,6 +99,9 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
           <Text style={styles.sub}>{`${slot}${player.team ? ` • ${player.team}` : ''}`}</Text>
           {(isOut || isQuestionable) && !!injuryText && (
             <Text style={[styles.injuryTextCompact, { color: isOut ? colors.danger : colors.warning }]} numberOfLines={1}>{injuryText}</Text>
+          )}
+          {!!note?.text && (
+            <Text style={[styles.sub, { color: note.color ?? colors.textMuted, fontWeight: '600', marginTop: 2 }]} numberOfLines={1}>{note.text}</Text>
           )}
         </View>
       </View>

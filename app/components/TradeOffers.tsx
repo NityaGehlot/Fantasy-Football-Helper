@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useNavigation } from '@react-navigation/native';
 import { auth } from '../services/firebase';
 import { watchExtensionTrades, watchLinkedDevices } from '../services/extensionLink';

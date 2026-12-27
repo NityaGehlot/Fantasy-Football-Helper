@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useFantasy } from '../context/FantasyContext';
 import { cardForViewer, type TradeCard } from '../services/leagueChatCore';

@@ -10,6 +10,10 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  Platform,
+  Modal,
+  useWindowDimensions,
+  Linking,
 } from 'react-native';
 import {
   getLeague,
@@ -26,11 +30,13 @@ import {
 import { loadFantasyWeek } from '../services/fantasyWeek';
 import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type WeekStatus } from '../services/nflApi';
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
+import { sleeperTeamUrl, shouldOfferSleeperSwap } from '../services/externalLinks';
 import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
 import LiveScoreboard from '../components/LiveScoreboard';
+import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, paperIcon } from '../components/Icon';
 import { radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useFantasy, type MyFantasyTeam } from "../context/FantasyContext";
@@ -94,6 +100,10 @@ const isFantasyOffseason = (seasonType?: string) => {
 export default function FantasyScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const { width: windowWidth } = useWindowDimensions();
+  // Which roster row the mouse is over (laptops): injured starters show a "Change in Sleeper" button there
+  const [hoverRow, setHoverRow] = useState<string | null>(null);
+  const canHover = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover)').matches;
   const [league, setLeague] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [rosters, setRosters] = useState<Roster[]>([]);
@@ -101,6 +111,7 @@ export default function FantasyScreen() {
   const [matchups, setMatchups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewedTeamId, setViewedTeamId] = useState<string | null>(null);
+  const [teamPickerOpen, setTeamPickerOpen] = useState(false);
   const [highlightStarters, setHighlightStarters] = useState(false);
   const [viewMode, setViewMode] = useState<'team' | 'both'>('team');
   const [weekMatchups, setWeekMatchups] = useState<any[]>([]);
@@ -360,6 +371,11 @@ useEffect(() => {
     return selectedTeam;
   };
 
+  // The screen shows your own team; follow it when it is set or changed.
+  useEffect(() => {
+    if (myTeam?.ownerId && users.some(u => u.user_id === myTeam.ownerId)) setViewedTeamId(myTeam.ownerId);
+  }, [myTeam?.ownerId, users]);
+
   // Restore the saved favorite team: select it and rebuild its roster for this season.
   // Match on Sleeper owner ID first (survives renames), then fall back to team name.
   useEffect(() => {
@@ -564,12 +580,12 @@ useEffect(() => {
 
   const getPositionColor = (pos: string) => {
     switch (pos) {
-      case 'QB': return '#ff6b6b';
-      case 'RB': return '#2ec4b6';
-      case 'WR': return '#48b0f7';
-      case 'TE': return '#ffbe0b';
-      case 'K': return '#9d4edd';
-      case 'DEF': return '#777';
+      case 'QB': return '#e5484d';
+      case 'RB': return '#12a594';
+      case 'WR': return '#3b82f6';
+      case 'TE': return '#f0a020';
+      case 'K': return '#8e4ec6';
+      case 'DEF': return '#6b7280';
       default: return '#aaa';
     }
   };
@@ -1002,12 +1018,17 @@ if (!activeLeagueId) {
     const imageUri = player.position === 'DEF' ? getTeamLogo(stats?.team || player.team) : getHeadshotUrl(player);
     const pts = live?.points ?? side.matchup?.players_points?.[player.player_id] ?? 0;
     const positionToShow = isStarter ? (player.assignedSlot || player.position) : player.position;
+    // Your own injured starter, before kickoff: a button to go change the lineup in Sleeper.
+    const offerSwap =
+      isStarter && isViewingMyTeam && side === mySide && isCurrentSeason && weekStatus !== 'completed' &&
+      !!selectedSeasonLeagueId && shouldOfferSleeperSwap(stats?.injury_status, live?.game.state);
     return (
-      <TouchableOpacity
+      <Pressable
         key={player.player_id}
-        style={[styles.playerRow, { flex: 1 }]}
-        activeOpacity={0.7}
+        style={({ pressed }) => [styles.playerRow, { flex: 1, opacity: pressed ? 0.7 : 1 }]}
         onPress={() => navigation.navigate('PlayerDetails', { player, stats, week: selectedWeek, fantasyPoints: pts })}
+        onHoverIn={offerSwap ? () => setHoverRow(String(player.player_id)) : undefined}
+        onHoverOut={offerSwap ? () => setHoverRow(h => (h === String(player.player_id) ? null : h)) : undefined}
       >
         <PlayerCard
           player={player}
@@ -1023,7 +1044,21 @@ if (!activeLeagueId) {
           onBye={byeForSelectedWeek(player)}
           projected={live && live.game.state !== 'post' && live.game.state !== 'bye' && live.id !== '0' ? live.projectedFinal : undefined}
         />
-      </TouchableOpacity>
+        {/* Laptops: the button appears on the card while the mouse is over it. Phones and tablets
+            (no hover): it stays under the card. */}
+        {offerSwap && (!canHover || hoverRow === String(player.player_id)) && (
+          <TouchableOpacity
+            style={[styles.openAsk, canHover ? styles.swapBtnHover : styles.swapBtn]}
+            onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId!)).catch(() => undefined)}
+            accessibilityRole="link"
+            accessibilityLabel={`Change ${player.full_name ?? 'this player'} in your Sleeper lineup`}
+          >
+            <Ionicons name="swap-horizontal" size={12} color={colors.primary} />
+            <Text style={styles.openAskText}>Change in Sleeper</Text>
+            <Ionicons name="open-outline" size={11} color={colors.primary} />
+          </TouchableOpacity>
+        )}
+      </Pressable>
     );
   };
 
@@ -1118,14 +1153,15 @@ if (!activeLeagueId) {
 
   const renderRoster = (side: ReturnType<typeof buildSide>) => (
     <View>
-      {renderBanner(side)}
-      <Text style={styles.sectionLabel}>STARTERS</Text>
+      {/* The live scoreboard already shows this team's score */}
+      {!showBoard && renderBanner(side)}
+      <Text style={styles.sectionLabel}>Starters</Text>
       <View style={styles.listCard}>{side.starters.map(p => renderPlayer(side, p, true))}</View>
-      <Text style={styles.sectionLabel}>BENCH</Text>
+      <Text style={styles.sectionLabel}>Bench</Text>
       <View style={styles.listCard}>{side.bench.map(p => renderPlayer(side, p, false))}</View>
       {side.ir.length > 0 && (
         <>
-          <Text style={styles.sectionLabel}>INJURED RESERVE</Text>
+          <Text style={styles.sectionLabel}>Injured reserve</Text>
           <View style={styles.listCard}>{side.ir.map(p => renderPlayer(side, p, false))}</View>
         </>
       )}
@@ -1155,7 +1191,7 @@ if (!activeLeagueId) {
           <View style={{ flex: 1 }}>{renderBanner(right, left)}</View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[styles.sectionLabel, { flex: 1 }]}>STARTERS</Text>
+          <Text style={[styles.sectionLabel, { flex: 1 }]}>Starters</Text>
           <TouchableOpacity
             style={[styles.chip, highlightStarters && styles.chipOn, { marginTop: 10 }]}
             onPress={() => setHighlightStarters(v => !v)}
@@ -1167,11 +1203,11 @@ if (!activeLeagueId) {
           </TouchableOpacity>
         </View>
         <View style={styles.listCard}>{pairRows(left.starters, right.starters, true)}</View>
-        <Text style={styles.sectionLabel}>BENCH</Text>
+        <Text style={styles.sectionLabel}>Bench</Text>
         <View style={styles.listCard}>{pairRows(left.bench, right.bench, false)}</View>
         {(left.ir.length > 0 || right.ir.length > 0) && (
           <>
-            <Text style={styles.sectionLabel}>INJURED RESERVE</Text>
+            <Text style={styles.sectionLabel}>Injured reserve</Text>
             {/* Each team gets its own card, so one team's IR doesn't stretch across the other's side */}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
               {[left, right].map((side, i) => (
@@ -1239,12 +1275,22 @@ if (!activeLeagueId) {
   const viewingName = users.find(u => u.user_id === viewedTeamId);
   const canSetMyTeam = !!viewedTeamId && myTeam?.ownerId !== viewedTeamId;
 
+  // Live/projected scoreboard for this week (it replaces the plain score boxes)
+  const showBoard = liveEligible && weekStatus !== 'completed';
+  const wide = windowWidth >= 1180;
+  const Outer: any = wide ? View : ScrollView;
+  const Col: any = wide ? ScrollView : View;
+  // LEAGUE ACTIVITY: trades and roster moves by the other managers (left panel on wide windows)
+  const leagueActivity = !!selectedSeasonLeagueId && irEligible && (
+    <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
+  );
+
   return (
     <View style={styles.container}>
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <Outer style={styles.container} {...(wide ? {} : { contentContainerStyle: styles.content })}>
+      <View style={wide ? styles.wideTop : undefined}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.leagueLabel}>LEAGUE</Text>
           {/* Tap the league name to switch leagues */}
           <Menu
             visible={leagueMenuOpen}
@@ -1266,8 +1312,8 @@ if (!activeLeagueId) {
               <Menu.Item
                 key={l.leagueId}
                 title={l.name}
-                leadingIcon="trophy-outline"
-                trailingIcon={l.leagueId === activeLeagueId ? 'check' : undefined}
+                leadingIcon={paperIcon('trophy-outline')}
+                trailingIcon={l.leagueId === activeLeagueId ? paperIcon('checkmark') : undefined}
                 onPress={() => {
                   setLeagueMenuOpen(false);
                   if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
@@ -1276,7 +1322,7 @@ if (!activeLeagueId) {
             ))}
             <Menu.Item
               title="Add or manage leagues"
-              leadingIcon="plus"
+              leadingIcon={paperIcon('add')}
               onPress={() => {
                 setLeagueMenuOpen(false);
                 setShowLeaguesModal(true);
@@ -1288,47 +1334,98 @@ if (!activeLeagueId) {
         <View style={styles.iconBtnSpacer} />
       </View>
 
+      </View>
+      {/* Wide windows: settings, score and advice on the left; the roster on the right. Each scrolls by itself. */}
+      <View style={wide ? styles.wideRow : undefined}>
+      <Col style={wide ? styles.sidePanel : undefined} {...(wide ? { contentContainerStyle: styles.sideContent } : {})}>
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
-        <Text style={styles.controlLabel}>TEAM</Text>
-        <FlatList
-          horizontal
-          data={users}
-          keyExtractor={(u) => u.user_id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
-          renderItem={({ item }) => {
-            const selected = viewedTeamId === item.user_id;
-            const mine = myTeam?.ownerId === item.user_id;
-            return (
-              <TouchableOpacity style={[styles.chip, selected && styles.chipOn]} onPress={() => setViewedTeamId(item.user_id)}>
-                {mine && <Ionicons name="star" size={12} color={selected ? colors.onPrimary : colors.warning} />}
-                <Text style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={1}>{getTeamName(item)}</Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
-        {canSetMyTeam && (
-          <TouchableOpacity
-            style={styles.setMineRow}
-            onPress={async () => {
-              const selectedTeam = buildMyTeam(viewedTeamId!);
-              if (selectedTeam) await setMyTeam(selectedTeam);
-            }}
-          >
-            <Ionicons name="star-outline" size={14} color={colors.primary} />
-            <Text style={styles.setMineText}>
-              Make {viewingName ? getTeamName(viewingName) : 'this team'} my team
-            </Text>
-          </TouchableOpacity>
+        <Text style={styles.controlLabel}>Your team</Text>
+        {myTeam && viewingName ? (
+          <View style={styles.myTeamRow}>
+            <View style={styles.myTeamBadge}>
+              <Text style={styles.myTeamInitial}>{getTeamName(viewingName).slice(0, 1).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.myTeamName} numberOfLines={1}>{getTeamName(viewingName)}</Text>
+              {getTeamName(viewingName) !== viewingName.display_name && (
+                <Text style={styles.hint} numberOfLines={1}>{viewingName.display_name}</Text>
+              )}
+            </View>
+            <Pressable
+              onPress={() => setTeamPickerOpen(true)}
+              accessibilityRole="button"
+              style={({ pressed, hovered }: any) => [styles.changeTeamBtn, (pressed || hovered) && { backgroundColor: colors.primarySoft }]}
+            >
+              <Ionicons name="swap-horizontal" size={15} color={colors.primary} />
+              <Text style={styles.changeTeamText}>Change team</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <Pressable
+              onPress={() => setTeamPickerOpen(true)}
+              accessibilityRole="button"
+              disabled={users.length === 0}
+              style={({ pressed }) => [styles.chooseTeamBtn, { opacity: users.length === 0 ? 0.5 : pressed ? 0.85 : 1 }]}
+            >
+              <Ionicons name="people-outline" size={17} color={colors.onPrimary} />
+              <Text style={styles.chooseTeamText}>Choose your team</Text>
+            </Pressable>
+            <Text style={styles.hint}>Pick the team you manage in this league to see your roster, lineup alerts, trade ideas and AI advice.</Text>
+          </View>
         )}
-        {!myTeam && !canSetMyTeam && (
-          <Text style={styles.hint}>Pick your team above and tap "Make … my team" to unlock alerts, trade ideas and AI advice.</Text>
-        )}
+
+        {/* The list of every team in the league: pick yours */}
+        <Modal visible={teamPickerOpen} transparent animationType="fade" onRequestClose={() => setTeamPickerOpen(false)}>
+          <Pressable style={styles.pickerOverlay} onPress={() => setTeamPickerOpen(false)} accessibilityLabel="Close">
+            <Pressable style={styles.pickerSheet} onPress={() => {}}>
+              <View style={styles.pickerHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pickerTitle}>Choose your team</Text>
+                  <Text style={styles.hint}>{league?.name ?? 'This league'} · {users.length} teams</Text>
+                </View>
+                <Pressable onPress={() => setTeamPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close" style={({ hovered }: any) => [styles.pickerClose, hovered && { backgroundColor: colors.surfaceMuted }]}>
+                  <Ionicons name="close" size={20} color={colors.textMuted} />
+                </Pressable>
+              </View>
+              <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ paddingBottom: 6 }}>
+                {users.map((u: any) => {
+                  const mine = myTeam?.ownerId === u.user_id;
+                  const name = getTeamName(u);
+                  return (
+                    <Pressable
+                      key={u.user_id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Choose ${name}`}
+                      onPress={async () => {
+                        setTeamPickerOpen(false);
+                        if (mine) return;
+                        const team = buildMyTeam(u.user_id);
+                        setViewedTeamId(u.user_id);
+                        if (team) await setMyTeam(team);
+                      }}
+                      style={({ hovered, pressed }: any) => [styles.pickerRowItem, mine && { backgroundColor: colors.primarySoft }, !mine && (hovered || pressed) && { backgroundColor: colors.surfaceMuted }]}
+                    >
+                      <View style={[styles.myTeamBadge, styles.pickerBadge]}>
+                        <Text style={styles.myTeamInitial}>{name.slice(0, 1).toUpperCase()}</Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.pickerName} numberOfLines={1}>{name}</Text>
+                        {name !== u.display_name && <Text style={styles.hint} numberOfLines={1}>{u.display_name}</Text>}
+                      </View>
+                      {mine && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <View style={styles.pickerRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.controlLabel}>SEASON</Text>
+            <Text style={styles.controlLabel}>Season</Text>
             {loadingSeasons ? (
               <Text style={styles.hint}>Loading…</Text>
             ) : (
@@ -1348,7 +1445,7 @@ if (!activeLeagueId) {
             )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.controlLabel}>WEEK</Text>
+            <Text style={styles.controlLabel}>Week</Text>
             <Picker
               selectedValue={selectedWeek}
               style={styles.picker}
@@ -1360,10 +1457,12 @@ if (!activeLeagueId) {
               ))}
             </Picker>
           </View>
-          <View style={styles.resultBox}>
-            <Text style={styles.resultPoints}>{(viewedRoster ? mySide.total : points).toFixed(2)}</Text>
-            <Text style={[styles.resultText, { color: resultColor }]} numberOfLines={2}>{result}</Text>
-          </View>
+          {!showBoard && (
+            <View style={styles.resultBox}>
+              <Text style={styles.resultPoints}>{(viewedRoster ? mySide.total : points).toFixed(2)}</Text>
+              <Text style={[styles.resultText, { color: resultColor }]} numberOfLines={2}>{result}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -1389,6 +1488,17 @@ if (!activeLeagueId) {
               • {alert.message}
             </Text>
           ))}
+          {actionableAlerts.length > 0 && isCurrentSeason && !!selectedSeasonLeagueId && (
+            <TouchableOpacity
+              style={styles.alertSleeperBtn}
+              onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId)).catch(() => undefined)}
+              accessibilityRole="link"
+            >
+              <Ionicons name="swap-horizontal" size={14} color={colors.onPrimary} />
+              <Text style={styles.alertSleeperText}>Fix my lineup in Sleeper</Text>
+              <Ionicons name="open-outline" size={13} color={colors.onPrimary} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -1533,7 +1643,7 @@ if (!activeLeagueId) {
       })()}
 
       {/* LIVE SCOREBOARD + WIN ODDS */}
-      {liveEligible && weekStatus !== 'completed' && (
+      {showBoard && (
         <LiveScoreboard
           board={liveBoard}
           loading={liveLoading}
@@ -1542,6 +1652,9 @@ if (!activeLeagueId) {
         />
       )}
 
+      {wide && leagueActivity}
+      </Col>
+      <Col style={wide ? styles.mainPanel : undefined} {...(wide ? { contentContainerStyle: styles.mainContent } : {})}>
       {/* VIEW MODE */}
       <View style={styles.segment}>
         {([['team', 'Roster'], ['both', 'Matchup']] as const).map(([mode, label]) => (
@@ -1557,18 +1670,27 @@ if (!activeLeagueId) {
 
       <LeaguesModal visible={showLeaguesModal} onClose={() => setShowLeaguesModal(false)} />
 
-      {/* PLAYER LIST */}
-      {viewedRoster && (
+      {/* PLAYER LIST: only once you've picked your team */}
+      {!myTeam && users.length > 0 && (
+        <View style={styles.noTeamCard}>
+          <EmptyState
+            icon="people-outline"
+            title="Which team is yours?"
+            text="Choose your team to see its roster and this week's matchup."
+            action={{ label: 'Choose your team', onPress: () => setTeamPickerOpen(true) }}
+          />
+        </View>
+      )}
+      {myTeam && viewedRoster && (
         viewMode === 'team' ? renderRoster(mySide) :
         !oppSide ? <Text style={styles.hint}>No opponent found for this week.</Text> :
         renderSideBySide(mySide, oppSide)
       )}
 
-      {/* LEAGUE ACTIVITY: trades and roster moves by the other managers */}
-      {!!selectedSeasonLeagueId && irEligible && (
-        <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
-      )}
-    </ScrollView>
+      {!wide && leagueActivity}
+      </Col>
+      </View>
+    </Outer>
 
     {/* Refresh floats over the top-right corner so it's there wherever you scroll */}
     <TouchableOpacity style={[styles.iconBtn, styles.refreshFloat]} onPress={handleRefresh} accessibilityLabel="Refresh league data">
@@ -1581,6 +1703,13 @@ if (!activeLeagueId) {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   content: { padding: 16, paddingBottom: 32 },
+  wideTop: { paddingHorizontal: 24, paddingTop: 16 },
+  wideRow: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
+  sidePanel: { width: 460, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.border },
+  sideContent: { paddingHorizontal: 24, paddingBottom: 32 },
+  mainPanel: { flex: 1, minWidth: 0 },
+  mainContent: { paddingHorizontal: 24, paddingBottom: 32 },
+  chipWrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   center: { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: c.background },
   loadingText: { marginTop: 10, color: c.textMuted },
 
@@ -1593,8 +1722,8 @@ const makeStyles = (c: Palette) => ({
   primaryBtnText: { color: c.onPrimary, fontWeight: '800' as const, fontSize: 15 },
 
   headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 12, gap: 12 },
-  leagueLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textMuted, letterSpacing: 0.8 },
-  title: { fontSize: 24, fontWeight: '800' as const, color: c.text, flexShrink: 1 },
+  leagueLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, letterSpacing: 0 },
+  title: { fontSize: 26, fontWeight: '800' as const, color: c.text, flexShrink: 1, letterSpacing: -0.4 },
   leagueSwitch: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, alignSelf: 'flex-start' as const, maxWidth: '100%' as const },
   addError: { color: c.danger, fontSize: 12, textAlign: 'center' as const },
   iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -1602,19 +1731,36 @@ const makeStyles = (c: Palette) => ({
   // Lines up with where the button sat in the header row: content padding 16, centered on the ~46px league title
   refreshFloat: { position: 'absolute' as const, top: 16 + 4, right: 16, borderWidth: 1, borderColor: c.border, ...shadowFor(c) },
 
-  controlsCard: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: c.border, gap: 6 },
-  controlLabel: { fontSize: 10, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginBottom: 4 },
+  controlsCard: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: c.border, gap: 8 },
+  controlLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, marginBottom: 4 },
   chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, maxWidth: 220 },
   chipOn: { backgroundColor: c.primary },
   chipText: { fontSize: 13, fontWeight: '600' as const, color: c.text },
   chipTextOn: { color: c.onPrimary, fontWeight: '800' as const },
+  myTeamRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 4 },
+  myTeamBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
+  myTeamInitial: { fontSize: 16, fontWeight: '800' as const, color: c.primary },
+  myTeamName: { fontSize: 17, fontWeight: '700' as const, color: c.text, letterSpacing: -0.2 },
+  changeTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  changeTeamText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  chooseTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: c.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  chooseTeamText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 15 },
+  pickerOverlay: { flex: 1, backgroundColor: c.overlay, alignItems: 'center' as const, justifyContent: 'center' as const, padding: 20 },
+  pickerSheet: { width: '100%' as const, maxWidth: 440, backgroundColor: c.surface, borderRadius: 18, paddingVertical: 8, ...shadowFor(c) },
+  pickerHead: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border, marginBottom: 6 },
+  pickerTitle: { fontSize: 18, fontWeight: '700' as const, color: c.text, letterSpacing: -0.2 },
+  pickerClose: { width: 34, height: 34, borderRadius: 17, alignItems: 'center' as const, justifyContent: 'center' as const },
+  pickerRowItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 20, paddingVertical: 10, marginHorizontal: 8, borderRadius: 12 },
+  pickerBadge: { width: 36, height: 36, borderRadius: 18 },
+  pickerName: { fontSize: 15, fontWeight: '600' as const, color: c.text },
+  noTeamCard: { marginTop: 16, minHeight: 320, borderRadius: 16, overflow: 'hidden' as const, borderWidth: 1, borderColor: c.border },
   setMineRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, marginTop: 4, alignSelf: 'flex-start' as const },
   setMineText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
   hint: { fontSize: 12, color: c.textMuted, lineHeight: 17 },
   pickerRow: { flexDirection: 'row' as const, gap: 10, marginTop: 8, alignItems: 'flex-end' as const },
   picker: { height: 40, color: c.text, backgroundColor: c.surfaceMuted, borderWidth: 0, borderRadius: radius.sm, paddingHorizontal: 6 },
   resultBox: { flex: 0.9, alignItems: 'flex-end' as const, justifyContent: 'center' as const, minHeight: 40 },
-  resultPoints: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  resultPoints: { fontSize: 24, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
   resultText: { fontSize: 12, fontWeight: '700' as const, textAlign: 'right' as const },
 
   alertBox: { backgroundColor: c.warningSoft, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4 },
@@ -1625,6 +1771,11 @@ const makeStyles = (c: Palette) => ({
   emptyBenchRow: { backgroundColor: c.primarySoft },
   openCard: { backgroundColor: c.surface, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4, borderWidth: 1, borderColor: c.border, borderLeftWidth: 4, borderLeftColor: c.primary },
   openAsk: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, alignSelf: 'flex-start' as const, marginTop: 8, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  swapBtn: { marginTop: 0, marginLeft: 12, marginBottom: 10 },
+  // Floats on the card itself, left of the points, so the row doesn't change height
+  swapBtnHover: { position: 'absolute' as const, right: 96, top: '50%' as any, marginTop: -15, zIndex: 2, backgroundColor: c.surface, ...shadowFor(c) },
+  alertSleeperBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, alignSelf: 'flex-start' as const, marginTop: 10, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  alertSleeperText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 13 },
   openAskText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },
   emptyRow: { paddingVertical: 12, paddingHorizontal: 16, gap: 10, backgroundColor: c.dangerSoft },
   emptyBadge: { minWidth: 52, height: 26, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed' as const, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
@@ -1640,7 +1791,7 @@ const makeStyles = (c: Palette) => ({
   alertLine: { fontSize: 13, color: c.text },
   alertLineSevere: { color: c.danger, fontWeight: '600' as const },
 
-  segment: { flexDirection: 'row' as const, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, padding: 3, marginTop: 14, alignSelf: 'flex-start' as const },
+  segment: { flexDirection: 'row' as const, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, padding: 3, marginTop: 16, alignSelf: 'flex-start' as const },
   segmentBtn: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: radius.pill },
   segmentBtnOn: { backgroundColor: c.surface, ...shadowFor(c) },
   segmentText: { fontSize: 13, fontWeight: '700' as const, color: c.textMuted },
@@ -1648,9 +1799,9 @@ const makeStyles = (c: Palette) => ({
 
   banner: { marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   bannerName: { fontSize: 15, fontWeight: '800' as const, color: c.text },
-  bannerPoints: { fontSize: 22, fontWeight: '800' as const, color: c.text },
+  bannerPoints: { fontSize: 26, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
   bannerOutcome: { fontSize: 13, fontWeight: '800' as const, color: '#fff' },
-  sectionLabel: { fontSize: 11, fontWeight: '800' as const, color: c.textSubtle, letterSpacing: 0.8, marginTop: 16, marginBottom: 6 },
+  sectionLabel: { fontSize: 15, fontWeight: '700' as const, color: c.text, marginTop: 22, marginBottom: 8 },
   listCard: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },
   playerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, borderBottomWidth: 1, borderBottomColor: c.border },
 });

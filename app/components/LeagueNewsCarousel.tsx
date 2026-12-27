@@ -3,7 +3,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import SectionIcon, { SECTION_HUES } from './SectionIcon';
+import { useHorizontalScroll } from './HorizontalScroller';
+import { Ionicons } from './Icon';
 import { articlesForFilter, fillMissingImages, getLeagueNews, timeAgo, type LeagueNewsCategory, type LeagueNewsFeed } from '../services/leagueNews';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { isVideoArticle } from '../services/newsDiversity';
@@ -32,6 +34,7 @@ export default function LeagueNewsCarousel() {
   const styles = useThemedStyles(makeStyles);
   const [feed, setFeed] = useState<LeagueNewsFeed | null>(null);
   const [filter, setFilter] = useState('all');
+  const { scrollProps, arrows } = useHorizontalScroll(272);
   // Pictures that failed to load: show the fallback cover instead.
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
 
@@ -63,16 +66,20 @@ export default function LeagueNewsCarousel() {
   return (
     <View style={styles.section}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>Around the League</Text>
-        <Ionicons name="flash" size={16} color={colors.warning} />
+        <SectionIcon icon="flash" hue={SECTION_HUES.news} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Around the League</Text>
+          {!!feed?.updatedAt && (
+            <Text style={styles.updated}>
+              {feed.source === 'espn' ? 'Live headlines' : 'Player news'} · updated {timeAgo(feed.updatedAt).toLowerCase()}
+            </Text>
+          )}
+        </View>
       </View>
-      {!!feed?.updatedAt && (
-        <Text style={styles.updated}>
-          {feed.source === 'espn' ? 'Live headlines' : 'Player news'} · updated {timeAgo(feed.updatedAt).toLowerCase()}
-        </Text>
-      )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {/* Filters on the left, the card arrows on the right of the same row */}
+      <View style={styles.toolbar}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.filters}>
         {FILTERS.map(f => (
           <TouchableOpacity key={f.key} style={[styles.filter, filter === f.key && styles.filterOn]} onPress={() => setFilter(f.key)}>
             <Text style={[styles.filterText, filter === f.key && styles.filterTextOn]}>
@@ -81,13 +88,15 @@ export default function LeagueNewsCarousel() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+        {arrows && <View style={styles.arrows}>{arrows}</View>}
+      </View>
 
       {feed === null ? (
         <View style={styles.loading}><ActivityIndicator /></View>
       ) : visible.length === 0 ? (
         <Text style={styles.empty}>No {filter === 'all' ? '' : 'matching '}news right now.</Text>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} decelerationRate="fast" snapToInterval={272}>
+        <ScrollView {...scrollProps} contentContainerStyle={styles.cards}>
           {visible.map(a => {
             const cat = CATEGORY_STYLE[a.category] ?? CATEGORY_STYLE.other;
             return (
@@ -106,7 +115,7 @@ export default function LeagueNewsCarousel() {
                   />
                 ) : (
                   // League-wide stories: a neutral cover with the source's name.
-                  <NewsFallbackCover fallback={{ kind: 'neutral', source: (a as any).source || (feed?.source === 'espn' ? 'ESPN' : 'News') }} height={140} video={isVideoArticle(a as any)} />
+                  <NewsFallbackCover fallback={{ kind: 'neutral', source: (a as any).source || (feed?.source === 'espn' ? 'ESPN' : 'News') }} height={140} video={isVideoArticle(a as any)} tint={cat.color} />
                 )}
                 {isVideoArticle(a as any) && (
                   <View style={styles.play} pointerEvents="none" accessibilityLabel="Video">
@@ -133,10 +142,12 @@ export default function LeagueNewsCarousel() {
 
 const makeStyles = (c: Palette) => ({
   section: { marginTop: 18 },
-  headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 16 },
+  headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16 },
   title: { fontSize: 20, fontWeight: '800' as const, color: c.text },
-  updated: { fontSize: 12, color: c.textMuted, paddingHorizontal: 16, marginTop: 2 },
-  filters: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
+  updated: { fontSize: 12, color: c.textMuted, marginTop: 1 },
+  toolbar: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 10, marginBottom: 12 },
+  arrows: { paddingRight: 16, paddingLeft: 8 },
+  filters: { gap: 8, paddingHorizontal: 16 },
   filter: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
   filterOn: { backgroundColor: c.text, borderColor: c.text },
   filterText: { fontSize: 12, fontWeight: '700' as const, color: c.textMuted },

@@ -5,7 +5,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
+import PosBadge from '../components/PosBadge';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../AppNavigator';
@@ -81,9 +82,7 @@ export default function FollowingScreen() {
 
   const renderRow = (r: FollowedPlayer) => (
     <Pressable key={r.id} style={styles.row} onPress={() => openPlayer(r.id)}>
-      <View style={[styles.pos, { backgroundColor: getPositionColor(r.position) }]}>
-        <Text style={styles.posText}>{r.position || '?'}</Text>
-      </View>
+      <PosBadge position={r.position} label={r.position || '?'} style={styles.pos} textStyle={styles.posText} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
         <Text style={styles.meta} numberOfLines={1}>
