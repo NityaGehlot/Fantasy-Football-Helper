@@ -4,6 +4,8 @@ import { Provider as PaperProvider, MD3DarkTheme, MD3LightTheme } from 'react-na
 import { useEffect } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { ThemeProvider, useTheme } from './app/context/ThemeContext';
+import { wakeServer } from './app/services/apiBaseUrl';
+import WakeBanner from './app/components/WakeBanner';
 
 // Browser-only finishing: crisp text, a visible keyboard focus ring, the page background behind
 // overscroll, and no motion for people who turn it off.
@@ -60,6 +62,7 @@ function ThemedApp() {
   return (
     <PaperProvider theme={paperTheme}>
       {process.env.EXPO_PUBLIC_PREVIEW === '1' && <PreviewBar />}
+      <WakeBanner />
       <AuthGate>
         <AppNavigator />
       </AuthGate>
@@ -68,6 +71,7 @@ function ThemedApp() {
 }
 
 export default function App() {
+  useEffect(() => wakeServer(), []);
   return (
     <ThemeProvider>
       <ThemedApp />

@@ -14,6 +14,7 @@ import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { radius, shadowFor, type Palette } from "../theme";
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
+import LocalAiStatus from "../components/LocalAiStatus";
 import BrandMark from '../components/BrandMark';
 
 const BLANK = "____";
@@ -135,6 +136,7 @@ export default function ChatBotScreen() {
           </Text>
         </View>
 
+        <LocalAiStatus />
         <AiRecord />
         <TouchableOpacity
           style={styles.optionBtn}

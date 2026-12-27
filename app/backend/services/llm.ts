@@ -1,6 +1,7 @@
 // app/backend/services/llm.ts
 // Single place that talks to the AI model: local Ollama (default) or Claude.
-//   LLM_PROVIDER=ollama|anthropic (default ollama)
+//   LLM_PROVIDER=ollama|anthropic|none (default ollama). "none" is the hosted setup: the server
+//   calls no model, and the browser asks the AI on the user's own computer instead.
 //   OLLAMA_URL / OLLAMA_MODEL, ANTHROPIC_MODEL (default claude-haiku-5-5)
 //   LLM_TEMPERATURE: 0-1, overrides 0.3 for Ollama (test runs use 0). Claude models take no
 //   sampling settings, so it doesn't apply there.
@@ -24,13 +25,16 @@ export const LLM_OPTIONS = {
   num_predict: 800,
 };
 
-export type LLMConfig = { provider: "ollama" | "anthropic"; model: string; temperature: number };
+export type LLMConfig = { provider: "ollama" | "anthropic" | "none"; model: string; temperature: number };
+
+export const NO_MODEL_ERROR = "No AI model on this server";
 
 export function llmConfig(env: Record<string, string | undefined> = process.env): LLMConfig {
-  const provider = env.LLM_PROVIDER === "anthropic" ? "anthropic" : "ollama";
+  const provider = env.LLM_PROVIDER === "anthropic" ? "anthropic" : env.LLM_PROVIDER === "none" ? "none" : "ollama";
   const t = env.LLM_TEMPERATURE !== undefined && env.LLM_TEMPERATURE.trim() !== "" ? Number(env.LLM_TEMPERATURE) : NaN;
   const temperature = Number.isFinite(t) && t >= 0 && t <= 1 ? t : LLM_OPTIONS.temperature;
-  const model = provider === "anthropic" ? env.ANTHROPIC_MODEL || "claude-haiku-5-5" : env.OLLAMA_MODEL || "mistral:latest";
+  const model =
+    provider === "anthropic" ? env.ANTHROPIC_MODEL || "claude-haiku-5-5" : provider === "none" ? "" : env.OLLAMA_MODEL || "mistral:latest";
   return { provider, model, temperature };
 }
 
@@ -112,6 +116,7 @@ function requestBody(prompt: string, stream: boolean, temperature?: number) {
 
 export async function generateWithLLM(prompt: string, temperature?: number): Promise<string> {
   const cfg = llmConfig();
+  if (cfg.provider === "none") throw new Error(NO_MODEL_ERROR);
   if (cfg.provider === "anthropic") return claudeGenerate(prompt, cfg);
   const response = await fetch(`${OLLAMA_URL}/api/generate`, {
     method: "POST",
@@ -133,6 +138,7 @@ export async function generateWithLLM(prompt: string, temperature?: number): Pro
  */
 export async function streamWithLLM(prompt: string, onToken: (text: string) => void): Promise<string> {
   const cfg = llmConfig();
+  if (cfg.provider === "none") throw new Error(NO_MODEL_ERROR);
   if (cfg.provider === "anthropic") return claudeStream(prompt, cfg, onToken);
   const response = await fetch(`${OLLAMA_URL}/api/generate`, {
     method: "POST",

@@ -39,7 +39,8 @@ import {
 import { detectIntent, usesAdvisor, refineIntent } from "./services/intent";
 import { handleAdvisorQuestion, AdvisorResult, addPlayoffSchedules } from "./services/advisor";
 import { playoffTradeNote } from "./services/playoffSchedule";
-import { generateWithLLM, streamWithLLM } from "./services/llm";
+import { generateWithLLM, streamWithLLM, llmConfig } from "./services/llm";
+import { chatReply } from "./services/chatReply";
 import { getLeagueContext, toTradePlayer } from "./services/leagueContext";
 import { lineupValue } from "./services/lineup";
 import { rankDropCandidates } from "./services/waiver";
@@ -47,7 +48,7 @@ import { buildIrAdvice } from "./services/irAdvice";
 import { buildMatchupContext, formatMatchupBlock } from "./services/matchupContext";
 import { playedPoints, pointRange } from "./utils/pointRange";
 import { imagesForArticles } from "./services/articleImages";
-import { getAllPlayers, getLeague, getLeagueUsers, getNflState, getRosters, getTransactions, lastSource } from "./services/sleeperServer";
+import { getAllPlayers, getLeague, getLeagueUsers, getNflState, getProjections, getRosters, getTransactions, lastSource } from "./services/sleeperServer";
 import { gradeProposal, gradeTrade, pendingTradesFor, tradeForPlayer } from "./services/tradeGrade";
 import { getLineupCheck } from "./services/lineupCheck";
 import { getPlayerInsights } from "./services/playerInsights";
@@ -59,7 +60,9 @@ import { incompatibleStartSitReply } from "./utils/slotCompat";
 import { generateTradeIdeas } from "./services/tradeEngine";
 import { tradeIdeasFor, TeamNotFoundError } from "./services/tradeIdeasFor";
 import { getLiveScoreboard } from "./services/liveScoreboard";
-import { ensureInjuriesLoaded } from "./services/injuryStore";
+import { ensureInjuriesLoaded, lookupInjury } from "./services/injuryStore";
+import { startSitFallback } from "./services/startSitFallback";
+import { projectionFor } from "./services/liveMatchup";
 import { getLeagueNews } from "./services/leagueNews";
 
 // Overridable for local testing.
@@ -215,6 +218,50 @@ function inferPlayersFromMyTeam(
     name,
     position: requestedPosition,
   }));
+}
+
+/**
+ * The computed answer for a start/sit comparison: Sleeper's projection for this week (league
+ * scoring when a team is set), injury status, then the recent-game comparisons.
+ */
+async function buildStartSitFallback(
+  players: { name: string; position: string }[],
+  startCount: number,
+  season: number,
+  leagueId: string | null,
+  comparisonBlock: string
+): Promise<string> {
+  const [state, all, league] = await Promise.all([
+    getNflState().catch(() => ({} as { week?: number })),
+    getAllPlayers().catch(() => ({} as Record<string, any>)),
+    leagueId ? getLeague(leagueId).catch(() => null) : Promise.resolve(null),
+  ]);
+  const week = Number(state.week) || 1;
+  const projections = await getProjections(season, week).catch(() => ({} as Record<string, any>));
+  const idByName = new Map<string, string>();
+  for (const [id, p] of Object.entries(all)) {
+    if (!p?.full_name && !p?.last_name) continue;
+    const name = p.position === "DEF" ? `${p.first_name} ${p.last_name}` : p.full_name;
+    idByName.set(`${p.position}|${normalizePlayerName(name)}`, id);
+    if (p.position === "DEF") idByName.set(`DEF|${normalizePlayerName(id)}`, id);
+  }
+  const scoring = (league as any)?.scoring_settings ?? null;
+  const candidates = players.map(p => {
+    const id = idByName.get(`${p.position}|${normalizePlayerName(p.name)}`);
+    const record = lookupInjury(p.name, p.position);
+    const status = String(record?.game_status || record?.status || "").trim();
+    const injury =
+      status && status.toLowerCase() !== "active"
+        ? `${status.toLowerCase()}${record?.injury ? ` (${record.injury.toLowerCase()})` : ""}`
+        : null;
+    const name = id && all[id]?.full_name ? String(all[id].full_name) : p.name;
+    return { name, position: p.position, projection: id ? projectionFor(projections[id], scoring) : null, injury };
+  });
+  const recent = comparisonBlock
+    .split("\n")
+    .filter(line => line.startsWith("•"))
+    .join("\n");
+  return startSitFallback(candidates, startCount) + (recent ? `\n\nLast 3 games:\n${recent}` : "");
 }
 
 function getRosterStartCount(
@@ -782,6 +829,8 @@ QUESTION
 ${question.trim().slice(0, 500)}
 
 ANSWER:`;
+    // No model on this server: the app shows the guide text itself.
+    if (llmConfig().provider === "none") return res.json({ reply: null });
     try {
       const reply = await generateWithLLM(prompt);
       res.json({ reply: reply?.trim() || null });
@@ -889,11 +938,12 @@ ANSWER:`;
   router.post("/fantasy-chat", async (req: Request, res: Response) => {
     console.log("➡️ /fantasy-chat hit");
 
-    const { message, selectedWeek, myTeam, stream } = req.body as {
+    const { message, selectedWeek, myTeam, stream, localAi } = req.body as {
       message: string;
       selectedWeek?: number;
       myTeam?: MyTeamPayload | null;
       stream?: boolean;
+      localAi?: boolean;
     };
     const FALLBACK_NOTE = "\n\n(AI explanation unavailable — showing the computed answer.)";
 
@@ -901,12 +951,15 @@ ANSWER:`;
     // (plain text), so the app can show words immediately instead of waiting for the end.
     // `prefix` is computed text shown before the model's words (e.g. the whole lineup).
     const answer = async (prompt: string, fallback = "", errorReply = "⚠️ AI returned an error.", prefix = "") => {
+      const provider = llmConfig().provider;
+      const routed = chatReply({ prompt, prefix, fallback, localAi: localAi === true, provider });
+      if (routed.kind !== "model") return res.json(routed.body);
       if (!stream) {
         try {
           const text = await generateWithLLM(prompt);
           return res.json({ reply: prefix + (text || fallback || "⚠️ AI returned no text.") });
         } catch (err) {
-          console.error("❌ Ollama error:", err);
+          console.error(`❌ AI error (${provider}):`, err);
           if (prefix) return res.json({ reply: prefix + fallback + FALLBACK_NOTE });
           return fallback ? res.json({ reply: fallback + FALLBACK_NOTE }) : res.status(500).json({ reply: errorReply });
         }
@@ -924,7 +977,7 @@ ANSWER:`;
         });
         if (!full) res.write(fallback || (prefix ? "" : "⚠️ AI returned no text."));
       } catch (err) {
-        console.error("❌ Ollama stream error:", err);
+        console.error(`❌ AI stream error (${provider}):`, err);
         if (!wrote) res.write(fallback ? fallback + FALLBACK_NOTE : prefix ? FALLBACK_NOTE.trim() : errorReply);
       }
       res.end();
@@ -1216,9 +1269,20 @@ ANSWER:`;
         positions: [mainPosition],
       });
 
-      console.log("🤖 Calling Ollama...");
+      console.log("🤖 Asking the AI...");
 
-      return answer(prompt);
+      const fallback = await buildStartSitFallback(
+        mentionedPlayers,
+        // "A or B?" starts one; "which RBs should I start?" fills every slot at that position
+        usedRosterInference && requestedPosition ? startCount : 1,
+        seasonYear,
+        myTeam?.leagueId ?? null,
+        comparisonBlock
+      ).catch(err => {
+        console.warn("⚠️ Could not build the computed start/sit answer:", err);
+        return "";
+      });
+      return answer(prompt, fallback);
     } catch (err) {
       console.error("❌ Backend error:", err);
       if (res.headersSent) return res.end();

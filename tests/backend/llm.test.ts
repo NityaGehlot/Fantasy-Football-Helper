@@ -41,3 +41,17 @@ test("only text blocks make the answer; a refusal with no text throws", () => {
   assert.equal(textFromMessage({ stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: "A" }, { type: "text", text: "B" }] }), "AB");
   assert.throws(() => textFromMessage({ stop_reason: "refusal", content: [] }), /refus/);
 });
+
+test("LLM_PROVIDER=none: no model on the server", async () => {
+  const { generateWithLLM, streamWithLLM } = await import("../../app/backend/services/llm");
+  assert.equal(llmConfig({ LLM_PROVIDER: "none" }).provider, "none");
+  const prev = process.env.LLM_PROVIDER;
+  process.env.LLM_PROVIDER = "none";
+  try {
+    await assert.rejects(generateWithLLM("hi"), /No AI model on this server/);
+    await assert.rejects(streamWithLLM("hi", () => {}), /No AI model on this server/);
+  } finally {
+    if (prev === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = prev;
+  }
+});

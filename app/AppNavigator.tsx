@@ -19,6 +19,7 @@ import DefenseRosterScreen from "./screens/DefenseRosterScreen";
 import ComparePlayerScreen from "./screens/ComparePlayerScreen";
 import TradeIdeasScreen from "./screens/TradeIdeasScreen";
 import ExtensionScreen from "./screens/ExtensionScreen";
+import LocalAiScreen from "./screens/LocalAiScreen";
 import FollowingScreen from "./screens/FollowingScreen";
 import LeaguesModal from './components/LeaguesModal';
 import BrandMark from './components/BrandMark';
@@ -75,6 +76,7 @@ export type RootStackParamList = {
     allWeeksStats?: any;
   };
   Extension: undefined;
+  LocalAi: undefined;
   // Players and teams you follow, organized by your team / free agents / other teams
   Following: undefined;
   // One league or one-to-one chat; draftTrade attaches a trade to the next message
@@ -114,6 +116,14 @@ function SettingsMenu() {
             setShowLeagues(true);
           }}
           title="Leagues"
+        />
+        <Menu.Item
+          leadingIcon={paperIcon('desktop-outline')}
+          onPress={() => {
+            closeMenu();
+            if (navigationRef.isReady()) navigationRef.navigate('LocalAi');
+          }}
+          title="Use AI on your computer"
         />
         <Menu.Item
           leadingIcon={paperIcon('extension-puzzle-outline')}
@@ -219,7 +229,7 @@ function AccountMenu() {
 // Dashboards and the Messages split view fill the window (up to a very wide monitor).
 const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
 const WIDE_SCREENS = new Set(['Trades']);
-const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following']);
+const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following', 'LocalAi']);
 // The player page uses two columns on laptops, so it gets more room than a plain screen.
 const PROFILE_SCREENS = new Set(['PlayerDetails']);
 
@@ -485,6 +495,7 @@ export default function AppNavigator() {
           <Stack.Screen name="DefenseRoster" component={DefenseRosterScreen} options={{ title: "Defense" }} />
           <Stack.Screen name="ComparePlayer" component={ComparePlayerScreen} options={{ title: "Compare players" }} />
           <Stack.Screen name="Extension" component={ExtensionScreen} options={{ title: "Browser extension" }} />
+          <Stack.Screen name="LocalAi" component={LocalAiScreen} options={{ title: "AI on your computer" }} />
           <Stack.Screen name="Following" component={FollowingScreen} options={{ title: "Following" }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={{ title: "Chat" }} getId={({ params }) => params?.chatId} />
         </Stack.Navigator>

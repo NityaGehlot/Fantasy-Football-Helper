@@ -70,13 +70,13 @@ API price list; the eval reports replace these estimates with logged token count
 | Claude Haiku 5.5 | $0.10 | $0.50 | ~$0.0005 | **~$0.46** |
 | Claude Sonnet 5.6 | $2.00 | $10.00 | ~$0.009 | **~$9.20** |
 
-## Recommendation for project E (hosting online)
+## Project E (hosting online): what was chosen
 
-- **Default to Claude Haiku 5.5** for the hosted app. At about half a dollar per 1,000
-  questions it's cheap enough to offer freely, it answers in seconds instead of a minute or more,
-  and a hosted server can't run Mistral without a GPU machine. Confirm with the Haiku eval run first.
-- **Keep Sonnet 5.6 as an option** for trade and lineup explanations if the Haiku run shows weak
-  reasoning there (like Mistral's ranking mix-up); it costs about 20× more.
-- **Keep Mistral for local, free development**; the prompts now work well on it too.
-- The app already falls back to its own computed answer if the model fails or refuses, so a
-  model outage never leaves a question unanswered.
+The owner chose to pay nothing, so the hosted server runs **with no AI** (`LLM_PROVIDER=none`,
+see `docs/hosting.md`). People who want written explanations run Mistral free on their own
+computer (Settings › Use AI on your computer); the browser sends the server-built prompt to it.
+Everyone else, phones and Safari included, gets the app's computed answers, which now cover every
+question in the test set (start/sit comparisons pick the higher Sleeper projection).
+
+If paying for AI becomes an option later, the numbers above still apply: Claude Haiku 5.5 at
+about half a dollar per 1,000 questions, Sonnet 5.6 about 20× that. Run the Haiku eval first.
