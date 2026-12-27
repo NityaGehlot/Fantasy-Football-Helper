@@ -61,17 +61,9 @@ export const getMatchups = (leagueId: string, week: number): Promise<any[]> =>
 // doesn't silently empty out rankings or projections.
 const POSITION_QS = ["QB", "RB", "WR", "TE", "K", "DEF"].map(p => `position[]=${p}`).join("&");
 
-export type StatRow = { id: string; position: string; stats: Record<string, number> };
-
-/** Either response form -> rows with id, position (when Sleeper includes it) and stats. */
-export function toStatRows(data: any): StatRow[] {
-  const rows: any[] = Array.isArray(data)
-    ? data
-    : Object.entries(data ?? {}).map(([player_id, v]: [string, any]) => (v && typeof v === "object" && "stats" in v ? { player_id, ...v } : { player_id, stats: v }));
-  return rows
-    .filter(r => r?.player_id && r?.stats && typeof r.stats === "object")
-    .map(r => ({ id: String(r.player_id), position: String(r.player?.position ?? r.position ?? "").toUpperCase(), stats: r.stats }));
-}
+export type { StatRow } from "./liveShared";
+export { toStatRows } from "./liveShared";
+import { toStatRows, type StatRow } from "./liveShared";
 
 /** First URL that returns rows; remembers which one worked (for diagnostics). */
 export const lastSource: Record<string, string> = {};

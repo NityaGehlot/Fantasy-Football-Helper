@@ -63,7 +63,7 @@ export function summarizePositions(positions: string[]): string {
 
 export const LIVE_REFRESH_MS = 60 * 1000;
 
-export async function fetchLiveScoreboard(leagueId: string, rosterId: number, week: number): Promise<LiveScoreboard> {
+async function fetchFromBackend(leagueId: string, rosterId: number, week: number): Promise<LiveScoreboard> {
   const res = await fetch(`${getApiBaseUrl()}/live-matchup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -72,6 +72,25 @@ export async function fetchLiveScoreboard(leagueId: string, rosterId: number, we
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error || 'Live scoreboard failed');
   return data as LiveScoreboard;
+}
+
+// Once the backend has failed, skip it for a while (each refresh is every minute during games).
+let backendDownUntil = 0;
+
+/**
+ * The backend's live scoreboard, or the same thing built in the browser from Sleeper and ESPN
+ * when the backend can't be reached (for example on the hosted site, which has no backend yet).
+ */
+export async function fetchLiveScoreboard(leagueId: string, rosterId: number, week: number): Promise<LiveScoreboard> {
+  if (Date.now() >= backendDownUntil) {
+    try {
+      return await fetchFromBackend(leagueId, rosterId, week);
+    } catch {
+      backendDownUntil = Date.now() + 10 * 60 * 1000;
+    }
+  }
+  const { buildLiveScoreboardLocal } = require('./liveScoreboardLocal') as typeof import('./liveScoreboardLocal');
+  return buildLiveScoreboardLocal(leagueId, rosterId, week);
 }
 
 // Player id -> live info for both sides, for decorating roster rows.
