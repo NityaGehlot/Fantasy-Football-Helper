@@ -3,49 +3,41 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { installTape } from "../../scripts/ai-eval/tape";
+import { tapedFetch, loadTape, saveTape } from "../../scripts/ai-eval/tape";
 
+// These test the record/replay logic directly, so they don't depend on which node-fetch is
+// installed (CI installs only the app's packages, where node-fetch is the ESM v3).
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), "tape-")), "tape.json.gz");
 const stubFetch = (calls: string[]) => async (url: string) => {
   calls.push(url);
   return { ok: true, status: 200, text: async () => JSON.stringify({ url }), json: async () => ({ url }) } as any;
 };
-const backendFetch = () => require(require.resolve("node-fetch", { paths: [path.join(__dirname, "../../app/backend")] })).default;
 
 test("record then replay returns the same body without calling the network", async () => {
   const file = tmp();
   const calls: string[] = [];
-  const rec = installTape("record", file, stubFetch(calls));
-  const r1 = await backendFetch()("https://api.sleeper.app/v1/league/1");
+  const recorded = {};
+  const r1 = await tapedFetch("record", recorded, stubFetch(calls))("https://api.sleeper.app/v1/league/1");
   assert.deepEqual(await r1.json(), { url: "https://api.sleeper.app/v1/league/1" });
-  rec.save(); rec.uninstall();
+  saveTape(file, recorded);
 
-  const rep = installTape("replay", file, stubFetch(calls));
-  const r2 = await backendFetch()("https://api.sleeper.app/v1/league/1");
+  const r2 = await tapedFetch("replay", loadTape(file), stubFetch(calls))("https://api.sleeper.app/v1/league/1");
   assert.equal(r2.ok, true);
   assert.deepEqual(await r2.json(), { url: "https://api.sleeper.app/v1/league/1" });
   assert.equal(calls.length, 1); // replay didn't call out
-  rep.uninstall();
 });
 
 test("a replay miss throws a clear error", async () => {
-  const file = tmp();
-  const rec = installTape("record", file, stubFetch([])); rec.save(); rec.uninstall();
-  const rep = installTape("replay", file, stubFetch([]));
-  await assert.rejects(backendFetch()("https://x"), /Tape miss: GET https:\/\/x/);
-  rep.uninstall();
+  await assert.rejects(tapedFetch("replay", {}, stubFetch([]))("https://x"), /Tape miss: GET https:\/\/x/);
 });
 
 test("model calls always go to the real model, never the tape", async () => {
-  const file = tmp();
   const calls: string[] = [];
-  const rec = installTape("record", file, stubFetch(calls));
-  await backendFetch()("http://127.0.0.1:11434/api/generate", { method: "POST", body: "{}" });
-  rec.save(); rec.uninstall();
-  const rep = installTape("replay", file, stubFetch(calls));
-  await backendFetch()("http://127.0.0.1:11434/api/generate", { method: "POST", body: "{}" });
+  const tape = {};
+  await tapedFetch("record", tape, stubFetch(calls))("http://127.0.0.1:11434/api/generate", { method: "POST", body: "{}" });
+  assert.deepEqual(tape, {});
+  await tapedFetch("replay", tape, stubFetch(calls))("http://127.0.0.1:11434/api/generate", { method: "POST", body: "{}" });
   assert.equal(calls.length, 2);
-  rep.uninstall();
 });
 
 import { teamPayloadFrom } from "../../scripts/ai-eval/teamPayload";

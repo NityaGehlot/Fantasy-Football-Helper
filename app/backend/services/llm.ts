@@ -14,7 +14,7 @@
 // - A lower temperature keeps answers closer to the provided numbers.
 
 import fetch from "node-fetch";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk"; // types only; the SDK itself loads in claude()
 
 const OLLAMA_URL = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
 
@@ -62,7 +62,12 @@ export function textFromMessage(msg: { stop_reason?: string | null; content: any
 let client: Anthropic | null = null;
 const claude = () => {
   // In a cloud session the network proxy adds the real key, so a placeholder is fine there.
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY || "placeholder-key-added-by-proxy", maxRetries: 2, timeout: 60_000 });
+  if (!client) {
+    // Loaded on first use, so code and tests that only import this file don't need the SDK
+    // installed (CI installs only the app's packages, not the backend's).
+    const { default: AnthropicSdk } = require("@anthropic-ai/sdk") as typeof import("@anthropic-ai/sdk");
+    client = new AnthropicSdk({ apiKey: process.env.ANTHROPIC_API_KEY || "placeholder-key-added-by-proxy", maxRetries: 2, timeout: 60_000 });
+  }
   return client;
 };
 

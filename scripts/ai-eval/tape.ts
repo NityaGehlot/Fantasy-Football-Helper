@@ -27,23 +27,24 @@ function respond(e: Entry) {
   };
 }
 
-function load(file: string): Tape {
+export function loadTape(file: string): Tape {
   if (!fs.existsSync(file)) return {};
   const raw = fs.readFileSync(file);
   return JSON.parse((file.endsWith(".gz") ? zlib.gunzipSync(raw) : raw).toString("utf8"));
 }
 
-/**
- * Replace the backend's node-fetch. Must run before the calls are made (modules call
- * `node_fetch_1.default(...)` at call time, so swapping `default` reroutes them).
- */
-export function installTape(mode: "record" | "replay", file: string, base?: (url: any, init?: any) => Promise<any>) {
-  const mod = backendFetchModule();
-  const original = mod.default;
-  const real = base ?? original;
-  const tape: Tape = load(file);
+export function saveTape(file: string, tape: Tape): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const json = Buffer.from(JSON.stringify(tape));
+  fs.writeFileSync(file, file.endsWith(".gz") ? zlib.gzipSync(json, { level: 9 }) : json);
+}
 
-  const wrapped = async (input: any, init?: any) => {
+/**
+ * A fetch that records into / replays from `tape`. Model calls always go to `real`.
+ * Kept separate from installTape so it can be tested without the backend's node-fetch.
+ */
+export function tapedFetch(mode: "record" | "replay", tape: Tape, real: (url: any, init?: any) => Promise<any>) {
+  return async (input: any, init?: any) => {
     const url = String(typeof input === "string" ? input : input?.url ?? input);
     if (isModelCall(url)) return real(input, init);
     const key = `${(init?.method || "GET").toUpperCase()} ${url}`;
@@ -57,14 +58,22 @@ export function installTape(mode: "record" | "replay", file: string, base?: (url
     tape[key] = { status: res.status, body };
     return respond(tape[key]);
   };
-  mod.default = wrapped;
+}
+
+/**
+ * Replace the backend's node-fetch (v2, CommonJS). Must run before the calls are made (modules
+ * call `node_fetch_1.default(...)` at call time, so swapping `default` reroutes them).
+ */
+export function installTape(mode: "record" | "replay", file: string, base?: (url: any, init?: any) => Promise<any>) {
+  const mod = backendFetchModule();
+  const original = mod.default;
+  const tape: Tape = loadTape(file);
+  mod.default = tapedFetch(mode, tape, base ?? original);
 
   return {
     tape,
     save() {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      const json = Buffer.from(JSON.stringify(tape));
-      fs.writeFileSync(file, file.endsWith(".gz") ? zlib.gzipSync(json, { level: 9 }) : json);
+      saveTape(file, tape);
     },
     uninstall() {
       mod.default = original;
