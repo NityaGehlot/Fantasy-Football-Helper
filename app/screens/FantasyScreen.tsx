@@ -32,7 +32,7 @@ import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type Wee
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
 import { sleeperTeamUrl, shouldOfferSleeperSwap } from '../services/externalLinks';
 import { createStickyHover } from '../services/stickyHover';
-import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
+import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, oddsPercents, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
 import LiveScoreboard from '../components/LiveScoreboard';
 import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
@@ -1157,7 +1157,19 @@ if (!activeLeagueId) {
     );
   };
 
-  const renderBanner = (side: ReturnType<typeof buildSide>, other?: ReturnType<typeof buildSide>) => {
+  // Win odds for a matchup banner, from the live scoreboard (refreshes during games).
+  type BannerOdds = { pct: number; tone: string; live: boolean };
+  const matchupOdds = (): [BannerOdds, BannerOdds] | null => {
+    if (!showBoard || !liveBoard?.opponent) return null;
+    const [mine, theirs] = oddsPercents(liveBoard.me.winProbability);
+    const tone = (a: number, b: number) => (a > b ? colors.success : a < b ? colors.danger : colors.textMuted);
+    return [
+      { pct: mine, tone: tone(mine, theirs), live: liveBoard.isLive },
+      { pct: theirs, tone: tone(theirs, mine), live: liveBoard.isLive },
+    ];
+  };
+
+  const renderBanner = (side: ReturnType<typeof buildSide>, other?: ReturnType<typeof buildSide>, odds?: BannerOdds) => {
     const outcome = other && weekStatus === 'completed'
       ? (side.total > other.total ? 'WIN' : side.total < other.total ? 'LOSS' : 'TIE')
       : null;
@@ -1169,6 +1181,15 @@ if (!activeLeagueId) {
           <Text style={[styles.bannerPoints, outcome && { color: '#fff' }]}>{side.total.toFixed(2)}</Text>
           {outcome && <Text style={styles.bannerOutcome}>{outcome}</Text>}
         </View>
+        {odds && !outcome && (
+          <View style={styles.bannerOdds} accessibilityLiveRegion="polite">
+            {odds.live && <View style={[styles.bannerLiveDot, { backgroundColor: colors.danger }]} />}
+            <Text style={[styles.bannerOddsText, { color: odds.tone }]}>{odds.pct}% to win</Text>
+            <View style={styles.bannerOddsTrack}>
+              <View style={{ width: `${odds.pct}%`, height: '100%', borderRadius: 3, backgroundColor: odds.tone }} />
+            </View>
+          </View>
+        )}
       </View>
     );
   };
@@ -1207,6 +1228,7 @@ if (!activeLeagueId) {
       if (a === b) return colors.surfaceMuted;
       return (a > b) === forLeft ? colors.successSoft : colors.dangerSoft;
     };
+    const odds = matchupOdds();
     const pairRows = (l: any[], r: any[], isStarter: boolean) =>
       Array.from({ length: Math.max(l.length, r.length) }, (_, i) => (
         <View key={i} style={{ flexDirection: 'row' }}>
@@ -1217,8 +1239,8 @@ if (!activeLeagueId) {
     return (
       <View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>{renderBanner(left, right)}</View>
-          <View style={{ flex: 1 }}>{renderBanner(right, left)}</View>
+          <View style={{ flex: 1 }}>{renderBanner(left, right, odds?.[0])}</View>
+          <View style={{ flex: 1 }}>{renderBanner(right, left, odds?.[1])}</View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={[styles.sectionLabel, { flex: 1 }]}>Starters</Text>
@@ -1321,59 +1343,64 @@ if (!activeLeagueId) {
     <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
   );
 
+  // League name (tap to switch leagues). On wide windows it sits at the top of the left column, so
+  // the roster and matchup on the right start right under the app bar.
+  const leagueHeader = (
+      <View style={styles.headerRow}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {/* Tap the league name to switch leagues */}
+        <Menu
+          visible={leagueMenuOpen}
+          onDismiss={() => setLeagueMenuOpen(false)}
+          anchor={
+            <TouchableOpacity
+              style={styles.leagueSwitch}
+              onPress={() => setLeagueMenuOpen(true)}
+              accessibilityLabel="Switch league"
+            >
+              <Text style={styles.title} numberOfLines={1}>
+                {league?.name ?? leagues.find(l => l.leagueId === activeLeagueId)?.name ?? 'League'}
+              </Text>
+              <Ionicons name="chevron-down" size={20} color={colors.text} />
+            </TouchableOpacity>
+          }
+        >
+          {leagues.map(l => (
+            <Menu.Item
+              key={l.leagueId}
+              title={l.name}
+              leadingIcon={paperIcon('trophy-outline')}
+              trailingIcon={l.leagueId === activeLeagueId ? paperIcon('checkmark') : undefined}
+              onPress={() => {
+                setLeagueMenuOpen(false);
+                if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
+              }}
+            />
+          ))}
+          <Menu.Item
+            title="Add or manage leagues"
+            leadingIcon={paperIcon('add')}
+            onPress={() => {
+              setLeagueMenuOpen(false);
+              setShowLeaguesModal(true);
+            }}
+          />
+        </Menu>
+      </View>
+      {/* Keeps room for the floating refresh button below */}
+      <View style={styles.iconBtnSpacer} />
+    </View>
+
+  );
+
   return (
     <View style={styles.container}>
     <Outer style={styles.container} {...(wide ? {} : { contentContainerStyle: styles.content })}>
-      <View style={wide ? styles.wideTop : undefined}>
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {/* Tap the league name to switch leagues */}
-          <Menu
-            visible={leagueMenuOpen}
-            onDismiss={() => setLeagueMenuOpen(false)}
-            anchor={
-              <TouchableOpacity
-                style={styles.leagueSwitch}
-                onPress={() => setLeagueMenuOpen(true)}
-                accessibilityLabel="Switch league"
-              >
-                <Text style={styles.title} numberOfLines={1}>
-                  {league?.name ?? leagues.find(l => l.leagueId === activeLeagueId)?.name ?? 'League'}
-                </Text>
-                <Ionicons name="chevron-down" size={20} color={colors.text} />
-              </TouchableOpacity>
-            }
-          >
-            {leagues.map(l => (
-              <Menu.Item
-                key={l.leagueId}
-                title={l.name}
-                leadingIcon={paperIcon('trophy-outline')}
-                trailingIcon={l.leagueId === activeLeagueId ? paperIcon('checkmark') : undefined}
-                onPress={() => {
-                  setLeagueMenuOpen(false);
-                  if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
-                }}
-              />
-            ))}
-            <Menu.Item
-              title="Add or manage leagues"
-              leadingIcon={paperIcon('add')}
-              onPress={() => {
-                setLeagueMenuOpen(false);
-                setShowLeaguesModal(true);
-              }}
-            />
-          </Menu>
-        </View>
-        {/* Keeps room for the floating refresh button below */}
-        <View style={styles.iconBtnSpacer} />
-      </View>
-
-      </View>
+      {!wide && leagueHeader}
       {/* Wide windows: settings, score and advice on the left; the roster on the right. Each scrolls by itself. */}
       <View style={wide ? styles.wideRow : undefined}>
       <Col style={wide ? styles.sidePanel : undefined} {...(wide ? { contentContainerStyle: styles.sideContent } : {})}>
+      {wide && leagueHeader}
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
         <Text style={styles.controlLabel}>Your team</Text>
@@ -1756,9 +1783,9 @@ const makeStyles = (c: Palette) => ({
   wideTop: { paddingHorizontal: 24, paddingTop: 16 },
   wideRow: { flex: 1, flexDirection: 'row' as const, minHeight: 0 },
   sidePanel: { width: 460, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.border },
-  sideContent: { paddingHorizontal: 24, paddingBottom: 32 },
+  sideContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 32 },
   mainPanel: { flex: 1, minWidth: 0 },
-  mainContent: { paddingHorizontal: 24, paddingBottom: 32 },
+  mainContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 32 },
   chipWrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   center: { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: c.background },
   loadingText: { marginTop: 10, color: c.textMuted },
@@ -1775,6 +1802,10 @@ const makeStyles = (c: Palette) => ({
 
   headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 12, gap: 12 },
   leagueLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textMuted, letterSpacing: 0 },
+  bannerOdds: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginTop: 8 },
+  bannerLiveDot: { width: 7, height: 7, borderRadius: 4 },
+  bannerOddsText: { fontSize: 13, fontWeight: '800' as const },
+  bannerOddsTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceMuted, overflow: 'hidden' as const },
   title: { fontSize: 26, fontWeight: '800' as const, color: c.text, flexShrink: 1, letterSpacing: -0.4 },
   leagueSwitch: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, alignSelf: 'flex-start' as const, maxWidth: '100%' as const },
   addError: { color: c.danger, fontSize: 12, textAlign: 'center' as const },
