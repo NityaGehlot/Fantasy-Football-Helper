@@ -165,7 +165,7 @@ async function runTrade(action: unknown): Promise<TradeResult> {
       .sendMessage(tabId, { type: 'exec-trade', action: a })
       .then((r: any) => (r && typeof r.ok === 'boolean' ? (r as TradeResult) : ({ ok: false, error: 'network' } as TradeResult)))
       // The tab was opened before the extension was installed/updated: no relay script in it.
-      .catch(() => ({ ok: false, error: 'signed_out' }) as TradeResult);
+      .catch(() => ({ ok: false, error: 'tab_not_ready' }) as TradeResult);
     return await Promise.race([run, timeout]);
   } finally {
     tradeGate.finish(a.requestId);

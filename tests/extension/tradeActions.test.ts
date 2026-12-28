@@ -63,7 +63,7 @@ test('versions and messages', () => {
   assert.equal(tradeResultText({ ok: true }, 'accept', 'Tirth123'), 'Accepted');
   assert.equal(tradeResultText({ ok: true }, 'reject', 'Tirth123'), 'Declined');
   assert.match(tradeResultText({ ok: false, error: 'no_sleeper_tab' }, 'propose', 'X'), /Open sleeper\.com in this browser and sign in/);
-  assert.match(tradeResultText({ ok: false, error: 'signed_out' }, 'propose', 'X'), /Reload your Sleeper tab/);
+  assert.match(tradeResultText({ ok: false, error: 'signed_out' }, 'propose', 'X'), /signed out/);
   assert.match(tradeResultText({ ok: false, error: 'sleeper_error', message: 'Trade deadline passed' }, 'propose', 'X'), /Trade deadline passed/);
 });
 
@@ -71,4 +71,10 @@ import { TRADE_PAGE_TIMEOUT_MS, TRADE_RELAY_TIMEOUT_MS, TRADE_APP_TIMEOUT_MS } f
 test('each hop gives up before the one waiting on it, so a late answer is never mistaken for none', () => {
   assert.ok(TRADE_PAGE_TIMEOUT_MS < TRADE_RELAY_TIMEOUT_MS);
   assert.ok(TRADE_RELAY_TIMEOUT_MS < TRADE_APP_TIMEOUT_MS);
+});
+
+test('each way a Sleeper tab can be not ready gets its own fix', () => {
+  assert.match(tradeResultText({ ok: false, error: 'tab_not_ready' } as any, 'reject', 'X'), /Reload your Sleeper tab: it was open before the extension updated/);
+  assert.match(tradeResultText({ ok: false, error: 'no_sign_in' } as any, 'reject', 'X'), /hasn't seen your Sleeper sign-in/);
+  assert.match(tradeResultText({ ok: false, error: 'signed_out' }, 'reject', 'X'), /Sleeper says you're signed out/);
 });

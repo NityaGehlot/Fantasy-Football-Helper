@@ -50,13 +50,23 @@ function post(trades: RelayMessage['trades'], url: string) {
 
 // The sign-in Sleeper's page sends, and the trade mutations it sends: this tab's memory only.
 let sleeperAuth: string | null = null;
+// Counts only, for the dry run: how many Sleeper requests this tab made, and how the sign-in was seen.
+const seen = { sleeperRequests: 0, graphqlRequests: 0, signInVia: '' as '' | 'fetch' | 'xhr' };
 const seenOps: Partial<Record<TradeAction['kind'], string>> = {};
 const OP_KIND: Record<string, TradeAction['kind']> = { propose_trade: 'propose', accept_trade: 'accept', reject_trade: 'reject' };
 
-function noteRequest(input: unknown, init: unknown) {
+function noteRequest(input: unknown, init: unknown, via: 'fetch' | 'xhr' = 'fetch') {
   try {
+    const url = typeof input === 'string' ? input : String((input as any)?.url ?? (input as any)?.href ?? '');
+    if (isSleeper(url)) {
+      seen.sleeperRequests++;
+      if (/graphql/.test(url)) seen.graphqlRequests++;
+    }
     const a = authFromFetchArgs(input, init);
-    if (a) sleeperAuth = a;
+    if (a) {
+      sleeperAuth = a;
+      seen.signInVia = via;
+    }
     const body = (init as any)?.body;
     if (typeof body === 'string' && body.length < 50_000 && /_trade/.test(body)) {
       const j = JSON.parse(body);
@@ -84,7 +94,7 @@ window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>)
 const xhrUrl = new WeakMap<XMLHttpRequest, string>();
 const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
 XMLHttpRequest.prototype.setRequestHeader = function (this: XMLHttpRequest, name: string, value: string) {
-  if (String(name).toLowerCase() === 'authorization') noteRequest(xhrUrl.get(this) ?? '', { headers: { authorization: value } });
+  if (String(name).toLowerCase() === 'authorization') noteRequest(xhrUrl.get(this) ?? '', { headers: { authorization: value } }, 'xhr');
   return origSetHeader.call(this, name, value);
 };
 const origOpen = XMLHttpRequest.prototype.open;
@@ -107,7 +117,6 @@ XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, 
 
 // A trade action you confirmed in FF Helper, passed in by the relay script.
 async function runTrade(action: TradeAction): Promise<TradeResult> {
-  if (!sleeperAuth) return { ok: false, error: 'signed_out' };
   const body = graphqlRequest(action, seenOps);
   let dryRun = false;
   try {
@@ -115,7 +124,19 @@ async function runTrade(action: TradeAction): Promise<TradeResult> {
   } catch {
     // ignore
   }
-  if (dryRun) return { ok: false, error: 'dry_run', message: JSON.stringify(body) };
+  if (dryRun) {
+    // What would be sent, plus what this tab has seen. Never the sign-in itself.
+    const report = {
+      signInSeen: !!sleeperAuth,
+      signInVia: seen.signInVia || null,
+      sleeperRequestsSeen: seen.sleeperRequests,
+      graphqlRequestsSeen: seen.graphqlRequests,
+      usingSleepersOwnQuery: !!seenOps[action.kind],
+      request: body,
+    };
+    return { ok: false, error: 'dry_run', message: JSON.stringify(report, null, 1) };
+  }
+  if (!sleeperAuth) return { ok: false, error: 'no_sign_in' };
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TRADE_PAGE_TIMEOUT_MS);
   try {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FF Helper: Sleeper trade offers",
   "short_name": "FF Helper",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Shows your pending Sleeper trade offers in FF Helper and sends, accepts or declines trades you confirm there.",
   "permissions": ["storage"],
   "host_permissions": [

@@ -23,7 +23,7 @@ export type TradeAction =
   | { kind: 'accept' | 'reject'; requestId: string; leagueId: string; transactionId: string; leg: number; createdAt: number };
 
 export type TradeError =
-  | 'invalid' | 'expired' | 'busy' | 'no_sleeper_tab' | 'signed_out' | 'sleeper_error' | 'network'
+  | 'invalid' | 'expired' | 'busy' | 'no_sleeper_tab' | 'tab_not_ready' | 'no_sign_in' | 'signed_out' | 'sleeper_error' | 'network'
   | 'timeout' | 'dry_run' | 'old_extension' | 'no_extension' | 'roster_changed';
 
 export type TradeResult = { ok: true; transactionId?: string } | { ok: false; error: TradeError; message?: string };
@@ -146,7 +146,9 @@ export function tradeResultText(r: TradeResult, kind: TradeAction['kind'], partn
   if (r.ok) return kind === 'propose' ? `Sent to ${partner}` : kind === 'accept' ? 'Accepted' : 'Declined';
   switch (r.error) {
     case 'no_sleeper_tab': return 'Open sleeper.com in this browser and sign in, then try again.';
-    case 'signed_out': return 'Reload your Sleeper tab (and sign in), then try again.';
+    case 'tab_not_ready': return 'Reload your Sleeper tab: it was open before the extension updated. Then try again.';
+    case 'no_sign_in': return "FF Helper hasn't seen your Sleeper sign-in in that tab yet. Open your league on sleeper.com (or reload it), then try again.";
+    case 'signed_out': return "Sleeper says you're signed out. Sign in on sleeper.com, then try again.";
     case 'busy': return 'Another trade action is still running. Wait a moment.';
     case 'timeout': return "Sleeper didn't answer in time. Check your Sleeper tab before trying again.";
     case 'old_extension': return 'Update the FF Helper extension to send trades from here.';
