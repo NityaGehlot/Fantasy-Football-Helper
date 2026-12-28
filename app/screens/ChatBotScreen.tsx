@@ -8,7 +8,8 @@ import {
   ScrollView,
   Keyboard
 } from "react-native";
-import { Ionicons } from '../components/Icon';
+import { Ionicons, paperIcon } from '../components/Icon';
+import { Menu } from 'react-native-paper';
 import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { radius, shadowFor, type Palette } from "../theme";
@@ -47,6 +48,7 @@ export default function ChatBotScreen() {
     activeLeagueId
   } = useFantasy();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const askedRef = useRef<number | null>(null);
@@ -124,31 +126,56 @@ export default function ChatBotScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Who the answers are for, then the AI status and chat options. On a phone the
+          two groups stack; on a wide window they share one row. */}
       <View style={styles.toolbar}>
-        <View style={[styles.contextPill, !myTeam && styles.contextPillWarn]}>
+        <TouchableOpacity
+          style={styles.context}
+          disabled={!!myTeam}
+          onPress={() => navigation.navigate("MainTabs", { screen: "Fantasy" })}
+          accessibilityRole={myTeam ? undefined : "button"}
+        >
           <Ionicons
             name={myTeam ? "shield-checkmark" : "alert-circle"}
-            size={14}
+            size={15}
             color={myTeam ? colors.success : colors.warning}
           />
-          <Text style={styles.contextText} numberOfLines={1}>
-            {myTeam ? `Advising: ${myTeam.teamName}${leagueName ? ` · ${leagueName}` : ""}` : "Pick your team on the Fantasy tab"}
-          </Text>
+          {myTeam ? (
+            <Text style={styles.contextText} numberOfLines={1}>
+              Advising <Text style={styles.contextStrong}>{myTeam.teamName}</Text>{leagueName ? ` in ${leagueName}` : ""}
+            </Text>
+          ) : (
+            <Text style={[styles.contextText, { color: colors.warning, fontWeight: "700" }]} numberOfLines={1}>
+              Pick your team on the Fantasy tab first
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <View style={styles.controls}>
+          <LocalAiStatus />
+          <AiRecord />
+          <Menu
+            visible={menuOpen}
+            onDismiss={() => setMenuOpen(false)}
+            anchor={
+              <TouchableOpacity style={styles.optionBtn} onPress={() => setMenuOpen(true)} accessibilityLabel="Chat options">
+                <Ionicons name="ellipsis-horizontal" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            }
+          >
+            <Menu.Item
+              title={chatPersistenceEnabled ? "Stop saving chat history" : "Save chat history on this device"}
+              leadingIcon={paperIcon("bookmark-outline")}
+              onPress={() => { setMenuOpen(false); setChatPersistenceEnabled(!chatPersistenceEnabled); }}
+            />
+            <Menu.Item
+              title="Clear this chat"
+              leadingIcon={paperIcon("trash-outline")}
+              disabled={isChatTyping}
+              onPress={() => { setMenuOpen(false); clearChatHistory(); }}
+            />
+          </Menu>
         </View>
-
-        <LocalAiStatus />
-        <AiRecord />
-        <TouchableOpacity
-          style={styles.optionBtn}
-          onPress={() => setChatPersistenceEnabled(!chatPersistenceEnabled)}
-          accessibilityLabel={chatPersistenceEnabled ? "Turn chat history off (saves the last 100 messages per league on this device)" : "Turn chat history on"}
-        >
-          <Ionicons name="bookmark-outline" size={16} color={chatPersistenceEnabled ? colors.primary : colors.textMuted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.optionBtn} onPress={clearChatHistory} disabled={isChatTyping} accessibilityLabel="Clear chat">
-          <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
-        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -251,10 +278,11 @@ export default function ChatBotScreen() {
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, padding: 12, backgroundColor: c.background },
-  toolbar: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, marginBottom: 6 },
-  contextPill: { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingVertical: 7, paddingHorizontal: 12, minWidth: 0 },
-  contextPillWarn: { backgroundColor: c.warningSoft },
-  contextText: { flex: 1, fontSize: 12, fontWeight: "600" as const, color: c.text },
+  toolbar: { flexDirection: "row" as const, flexWrap: "wrap" as const, alignItems: "center" as const, columnGap: 12, rowGap: 8, marginBottom: 6 },
+  context: { flexGrow: 1, flexBasis: 260, minWidth: 0, flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
+  contextStrong: { fontWeight: "800" as const, color: c.text },
+  controls: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
+  contextText: { flex: 1, fontSize: 13, color: c.textMuted },
   optionBtn: { width: 34, height: 34, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: c.surface, borderRadius: 17, borderWidth: 1, borderColor: c.border },
   optionBtnText: { color: c.text, fontSize: 12, fontWeight: "600" as const },
   chat: { flex: 1 },
