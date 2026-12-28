@@ -109,7 +109,17 @@ export default function TradeOffers({
                     {[...picks.get.map(p => `You get: ${p}`), ...picks.give.map(p => `You give: ${p}`)].join(' · ')} (picks aren't graded)
                   </Text>
                 )}
-                <TradeGradeCard r={o.result} partnerName={o.partnerName} onAskAI={onAskAI} />
+                <TradeGradeCard
+                  r={o.result}
+                  partnerName={o.partnerName}
+                  onAskAI={onAskAI}
+                  sleeper={{
+                    leagueId,
+                    myRosterId: team.rosterId,
+                    transactionId: o.direction === 'received' ? o.transactionId : undefined,
+                    onDone: () => setNonce(n => n + 1),
+                  }}
+                />
               </View>
             );
           })}

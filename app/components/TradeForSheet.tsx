@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import SleeperTradeButton from './SleeperTradeButton';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchTradeFor } from '../services/tradeGrader';
@@ -98,6 +99,16 @@ export default function TradeForSheet({
                     This costs your current lineup a little: it's worth it only if you want him for depth, injuries or the playoffs.
                   </Text>
                 )}
+              </View>
+              <View style={{ flexDirection: 'row' }}>
+                <SleeperTradeButton
+                  kind="propose"
+                  leagueId={leagueId}
+                  partner={{ rosterId: idea.partner.rosterId, teamName: idea.partner.teamName }}
+                  myRosterId={team.rosterId}
+                  give={idea.give}
+                  get={idea.get}
+                />
               </View>
               <Text style={styles.section}>MESSAGE TO SEND (TAP AND HOLD TO COPY)</Text>
               <Text style={styles.message} selectable>{buildTradeMessage(idea)}</Text>

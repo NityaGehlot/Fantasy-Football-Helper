@@ -78,3 +78,10 @@ export function runTradeAction(action: TradeAction, win: WindowLike = globalThis
     win.postMessage({ tag: TRADE_REQ_TAG, action }, win.location.origin);
   });
 }
+
+/** What the "Send in Sleeper" / "Accept" / "Decline" button shows. */
+export function tradeButtonState(installedVersion: string | null, running: boolean): 'hidden' | 'update' | 'ready' | 'running' {
+  if (!installedVersion) return 'hidden';
+  if (!versionAtLeast(installedVersion, MIN_TRADE_VERSION)) return 'update';
+  return running ? 'running' : 'ready';
+}

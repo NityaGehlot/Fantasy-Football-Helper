@@ -21,6 +21,7 @@ import { radius, shadowFor, getPositionColor, type Palette, popupSurface } from 
 import TradeGrader from '../components/TradeGrader';
 import MessageTradeButton from '../components/MessageTradeButton';
 import TradeOffers from '../components/TradeOffers';
+import SleeperTradeButton from '../components/SleeperTradeButton';
 import TradeDeadlineBanner from '../components/TradeDeadlineBanner';
 
 const GUIDE_DISMISSED_KEY = 'ffh_trade_guide_dismissed_v1';
@@ -153,7 +154,7 @@ function TradeCard({ idea, leagueId, isNew }: { idea: TradeIdea; leagueId: strin
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { sendChatMessage } = useFantasy();
+  const { sendChatMessage, myTeam } = useFantasy();
   const [expanded, setExpanded] = useState(false);
   const [help, setHelp] = useState<keyof typeof TRADE_METRIC_HELP | null>(null);
   const [proposing, setProposing] = useState(false);
@@ -211,6 +212,18 @@ function TradeCard({ idea, leagueId, isNew }: { idea: TradeIdea; leagueId: strin
         </View>
       )}
 
+      {myTeam && (
+        <View style={styles.actions}>
+          <SleeperTradeButton
+            kind="propose"
+            leagueId={leagueId}
+            partner={{ rosterId: idea.partner.rosterId, teamName: idea.partner.teamName }}
+            myRosterId={myTeam.rosterId}
+            give={idea.give}
+            get={idea.get}
+          />
+        </View>
+      )}
       <View style={styles.actions}>
         <TouchableOpacity style={[styles.actionBtn, styles.actionPrimary]} onPress={() => setProposing(true)}>
           <Ionicons name="paper-plane" size={15} color={colors.onPrimary} />

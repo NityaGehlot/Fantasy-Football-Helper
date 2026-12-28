@@ -9,14 +9,21 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { askAboutOffer, counterMessage, GRADE_COLORS, type TradeGrade, askAboutProposal, proposalMessage } from '../services/tradeGrader';
 import { radius, type Palette } from '../theme';
 import MessageTradeButton from './MessageTradeButton';
+import SleeperTradeButton from './SleeperTradeButton';
+import type { TradeIdea } from '../services/tradeFormat';
+
+/** Where this trade lives in Sleeper, so it can be sent or answered from here (extension 1.1+). */
+export type SleeperTarget = { leagueId: string; myRosterId: number; transactionId?: string; leg?: number; onDone?: () => void };
 
 export default function TradeGradeCard({
   r,
   partnerName,
   onAskAI,
   onOpenedChat,
+  sleeper,
 }: {
   r: TradeGrade;
+  sleeper?: SleeperTarget;
   partnerName: string;
   onAskAI: (question: string) => void;
   // Called when "Message about this trade" opens the chat (so a popup around this card can close)
@@ -27,6 +34,40 @@ export default function TradeGradeCard({
   const [openCounter, setOpenCounter] = useState<number | null>(null);
   const tone = colors[GRADE_COLORS[r.grade]];
   const names = (list: { name: string }[]) => list.map(p => p.name);
+  const send = (idea: TradeIdea) =>
+    sleeper ? (
+      <View style={{ flexDirection: 'row', marginTop: 6 }}>
+        <SleeperTradeButton
+          kind="propose"
+          leagueId={sleeper.leagueId}
+          partner={{ rosterId: idea.partner.rosterId, teamName: partnerName }}
+          myRosterId={sleeper.myRosterId}
+          give={idea.give}
+          get={idea.get}
+          onDone={res => res.ok && sleeper.onDone?.()}
+        />
+      </View>
+    ) : null;
+  // A received offer we know Sleeper's id for: answer it here.
+  const answer =
+    sleeper && r.mode !== 'send' && sleeper.transactionId ? (
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+        {(['accept', 'reject'] as const).map(kind => (
+          <SleeperTradeButton
+            key={kind}
+            kind={kind}
+            leagueId={sleeper.leagueId}
+            partner={{ rosterId: r.idea.partner.rosterId, teamName: partnerName }}
+            myRosterId={sleeper.myRosterId}
+            give={r.idea.give}
+            get={r.idea.get}
+            transactionId={sleeper.transactionId}
+            leg={sleeper.leg}
+            onDone={res => res.ok && sleeper.onDone?.()}
+          />
+        ))}
+      </View>
+    ) : null;
 
   const Metric = ({ label, value, color }: { label: string; value: string; color: string }) => (
     <View style={styles.metric}>
@@ -55,6 +96,7 @@ export default function TradeGradeCard({
       {r.idea.reasons.concat(r.notes).map((line, i) => (
         <Text key={i} style={styles.reason}>• {line}</Text>
       ))}
+      {answer}
 
       {(r.counters?.length ?? 0) > 0 && (
         <View style={{ gap: 6, marginTop: 4 }}>
@@ -86,6 +128,7 @@ export default function TradeGradeCard({
                       ? 'In Sleeper, open their team, tap "Propose trade", then pick these players.'
                       : 'In Sleeper, open the offer and tap "Counter", then pick these players.'}
                   </Text>
+                  {send(c.idea)}
                 </View>
               )}
             </Pressable>
@@ -96,6 +139,7 @@ export default function TradeGradeCard({
         <View style={styles.message}>
           <Text style={styles.messageLabel}>Message to send {partnerName} (tap and hold to copy):</Text>
           <Text style={styles.messageText} selectable>{proposalMessage(partnerName, r.idea)}</Text>
+          {send(r.idea)}
         </View>
       )}
       {!['accept', 'send'].includes(r.verdict) && (r.counters?.length ?? 0) === 0 && (
