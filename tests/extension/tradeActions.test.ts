@@ -86,3 +86,11 @@ test("accept/decline use the week the offer was made when the Sleeper tab saw it
   assert.equal((withOfferLeg({ ...accept, transactionId: "1180000000000000001" } as any, legs) as any).leg, 16); // unknown: keep
   assert.deepEqual(withOfferLeg(propose as any, legs), propose);
 });
+
+import { handledStatus } from "../../extension/src/tradeActions";
+test("after a sent answer the saved offer is marked so it stops showing", () => {
+  assert.equal(handledStatus({ kind: "reject" } as any, { ok: true }), "rejected");
+  assert.equal(handledStatus({ kind: "accept" } as any, { ok: true }), "complete");
+  assert.equal(handledStatus({ kind: "propose" } as any, { ok: true }), null);
+  assert.equal(handledStatus({ kind: "reject" } as any, { ok: false, error: "network" }), null);
+});

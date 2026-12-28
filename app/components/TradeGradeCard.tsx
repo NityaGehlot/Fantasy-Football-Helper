@@ -20,7 +20,8 @@ export type SleeperTarget = {
   leg?: number;
   /** Draft picks / FAAB in a received offer (Accept/Decline names them in the confirm) */
   extras?: { give: string[]; get: string[] };
-  onDone?: () => void;
+  /** Called after Sleeper took the action (kind says which), e.g. to drop the offer from a list. */
+  onDone?: (kind: 'propose' | 'accept' | 'reject') => void;
 };
 
 export default function TradeGradeCard({
@@ -52,7 +53,7 @@ export default function TradeGradeCard({
           myRosterId={sleeper.myRosterId}
           give={idea.give}
           get={idea.get}
-          onDone={res => res.ok && sleeper.onDone?.()}
+          onDone={res => res.ok && sleeper.onDone?.('propose')}
         />
       </View>
     ) : null;
@@ -72,7 +73,7 @@ export default function TradeGradeCard({
             transactionId={sleeper.transactionId}
             leg={sleeper.leg}
             extras={sleeper.extras}
-            onDone={res => res.ok && sleeper.onDone?.()}
+            onDone={res => res.ok && sleeper.onDone?.(kind)}
           />
         ))}
       </View>

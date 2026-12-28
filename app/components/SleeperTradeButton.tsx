@@ -12,7 +12,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { getNFLState, getRosters } from '../services/sleeperAPI';
 import { sleeperLeagueUrl } from '../services/tradeFormat';
 import {
-  confirmTradeText, extensionVersion, newRequestId, rosterCheck, runTradeAction, tradeButtonState, tradeResultText,
+  confirmTradeText, extensionVersion, markOfferHandled, newRequestId, rosterCheck, runTradeAction, tradeButtonState, tradeResultText,
   type TradeAction, type TradeResult,
 } from '../services/sleeperTrades';
 import { radius, type Palette } from '../theme';
@@ -91,6 +91,7 @@ export default function SleeperTradeButton({ kind, leagueId, partner, myRosterId
     const r = await runTradeAction(action);
     setRunning(false);
     setResult(r);
+    if (r.ok && kind !== 'propose' && transactionId) markOfferHandled(String(transactionId));
     onDone?.(r);
   };
 

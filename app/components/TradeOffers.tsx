@@ -13,6 +13,7 @@ import { toTransaction } from '../../extension/src/capture';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { describeOfferCheck, fetchTradeOffers, type OfferCheck, type PendingOffer } from '../services/tradeGrader';
+import { withoutHandled } from '../services/sleeperTrades';
 import TradeGradeCard from './TradeGradeCard';
 import { radius, type Palette } from '../theme';
 
@@ -33,6 +34,8 @@ export default function TradeOffers({
   const [checked, setChecked] = useState<OfferCheck | undefined>(undefined);
   const [error, setError] = useState('');
   const [nonce, setNonce] = useState(0);
+  // What was just done here, shown after the offer leaves the list.
+  const [doneNote, setDoneNote] = useState('');
   const navigation = useNavigation<any>();
   // Pending trades the browser extension saved, and whether any browser is linked
   const [extTrades, setExtTrades] = useState<ExtensionTrade[]>([]);
@@ -68,8 +71,9 @@ export default function TradeOffers({
     };
   }, [leagueId, team.rosterId, nonce, extKey]);
 
-  const received = (offers ?? []).filter(o => o.direction === 'received');
-  const sent = (offers ?? []).filter(o => o.direction === 'sent');
+  const shown = withoutHandled(offers ?? []);
+  const received = shown.filter(o => o.direction === 'received');
+  const sent = shown.filter(o => o.direction === 'sent');
 
   return (
     <View style={styles.panel}>
@@ -80,6 +84,7 @@ export default function TradeOffers({
           <Ionicons name="refresh" size={17} color={colors.primary} />
         </Pressable>
       </View>
+      {!!doneNote && <Text style={styles.doneNote}>{doneNote}</Text>}
       {offers === null && !error ? (
         <ActivityIndicator style={{ padding: 10 }} />
       ) : error ? (
@@ -118,7 +123,10 @@ export default function TradeOffers({
                     myRosterId: team.rosterId,
                     transactionId: o.direction === 'received' ? o.transactionId : undefined,
                     extras: picks,
-                    onDone: () => setNonce(n => n + 1),
+                    onDone: kind => {
+                      if (kind !== 'propose') setDoneNote(`${kind === 'accept' ? 'Accepted' : 'Declined'} ${o.partnerName}'s offer in Sleeper.`);
+                      setNonce(n => n + 1);
+                    },
                   }}
                 />
               </View>
@@ -147,6 +155,7 @@ const makeStyles = (c: Palette) => ({
   sub: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
   link: { color: c.primary, fontWeight: '700' as const },
   checked: { fontSize: 11, color: c.textSubtle, lineHeight: 15 },
+  doneNote: { color: c.success, fontWeight: '600' as const, fontSize: 13 },
   from: { fontSize: 13, fontWeight: '800' as const, color: c.text },
   source: { fontSize: 11, fontWeight: '700' as const, color: c.primary },
   extCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: c.primarySoft },

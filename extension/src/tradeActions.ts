@@ -130,6 +130,12 @@ export function resultFromSleeper(status: number, json: unknown, kind: TradeActi
   return id ? { ok: true, transactionId: id } : { ok: true };
 }
 
+/** The status to save on an offer once Sleeper took the answer, so it stops showing; else null. */
+export function handledStatus(a: Pick<TradeAction, 'kind'>, r: TradeResult): 'complete' | 'rejected' | null {
+  if (!r.ok || a.kind === 'propose') return null;
+  return a.kind === 'accept' ? 'complete' : 'rejected';
+}
+
 /** Accept/decline with the week the offer was made, when the Sleeper tab saw it. */
 export function withOfferLeg(a: TradeAction, legs: Map<string, number>): TradeAction {
   if (a.kind === 'propose') return a;

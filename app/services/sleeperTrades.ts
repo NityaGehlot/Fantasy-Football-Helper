@@ -22,6 +22,15 @@ type WindowLike = {
 
 const defaultDoc = (): DocLike | undefined => (globalThis as any).document;
 
+// Offers accepted or declined from here. Hidden at once, before Sleeper's data catches up.
+const handledOffers = new Set<string>();
+export function markOfferHandled(transactionId: string) {
+  handledOffers.add(transactionId);
+}
+export function withoutHandled<T extends { transactionId: string }>(offers: T[]): T[] {
+  return offers.filter(o => !handledOffers.has(o.transactionId));
+}
+
 /** The installed extension's version (the app-bridge script marks the page), or null. */
 export function extensionVersion(doc: DocLike | undefined = defaultDoc()): string | null {
   return doc?.documentElement?.getAttribute('data-ffh-extension') ?? null;

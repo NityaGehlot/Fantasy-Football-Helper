@@ -10,6 +10,7 @@ import PosBadge from './PosBadge';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLeagueTeams, gradeTradeOffer, type LeagueTeamRoster, type PendingOffer, type TradeGrade } from '../services/tradeGrader';
+import { withoutHandled } from '../services/sleeperTrades';
 import TradeGradeCard from './TradeGradeCard';
 import { offerExtras } from '../services/extensionTrades';
 import type { TradeIdeaPlayer } from '../services/tradeFormat';
@@ -34,6 +35,7 @@ export default function TradeGrader({
   const styles = useThemedStyles(makeStyles);
   const [teams, setTeams] = useState<LeagueTeamRoster[]>([]);
   const [offers, setOffers] = useState<PendingOffer[]>([]);
+  const [, setHandledCount] = useState(0); // re-render once an offer is answered here
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [partnerId, setPartnerId] = useState<number | null>(null);
@@ -123,10 +125,10 @@ export default function TradeGrader({
                 Numbers are projected points per game.
               </Text>
 
-              {mode === 'receive' && offers.length > 0 && (
+              {mode === 'receive' && withoutHandled(offers).length > 0 && (
                 <>
                   <Text style={styles.section}>Pending offers in Sleeper</Text>
-                  {offers.map(o => (
+                  {withoutHandled(offers).map(o => (
                     <View key={o.transactionId}>
                       <Text style={styles.sub}>
                         {o.direction === 'received' ? `From ${o.partnerName}` : `You sent to ${o.partnerName}`}
@@ -141,6 +143,7 @@ export default function TradeGrader({
                           myRosterId: team.rosterId,
                           transactionId: o.direction === 'received' ? o.transactionId : undefined,
                           extras: offerExtras(o.draftPicks, o.waiverBudget, team.rosterId),
+                          onDone: () => setHandledCount(n => n + 1),
                         }}
                       />
                     </View>

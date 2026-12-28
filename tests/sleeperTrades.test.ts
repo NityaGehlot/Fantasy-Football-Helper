@@ -65,3 +65,11 @@ test('accept/decline confirm names draft picks and FAAB too', () => {
     'Accept this trade from T?\n\nYou give: Travis Kelce, 2027 1st round pick, $15 FAAB\nYou get: CeeDee Lamb'
   );
 });
+
+import { markOfferHandled, withoutHandled } from "../app/services/sleeperTrades";
+test("an offer you accepted or declined leaves the list right away", () => {
+  const offers = [{ transactionId: "a" }, { transactionId: "b" }];
+  assert.deepEqual(withoutHandled(offers), offers);
+  markOfferHandled("a");
+  assert.deepEqual(withoutHandled(offers), [{ transactionId: "b" }]);
+});

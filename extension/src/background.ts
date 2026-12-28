@@ -10,7 +10,7 @@ import { normalizeCode } from '../../app/services/pairingCode';
 import type { CapturedTrade } from './capture';
 import { shouldWrite } from './writeGate';
 import { isAppPage } from './messages';
-import { isTradeAction, TRADE_RELAY_TIMEOUT_MS, type TradeAction, type TradeResult } from './tradeActions';
+import { handledStatus, isTradeAction, TRADE_RELAY_TIMEOUT_MS, type TradeAction, type TradeResult } from './tradeActions';
 import { createTradeGate, pickSleeperTab } from './tradeRouter';
 
 const VERSION = chrome.runtime.getManifest().version;
@@ -167,9 +167,28 @@ async function runTrade(action: unknown): Promise<TradeResult> {
       .then((r: any) => (r && typeof r.ok === 'boolean' ? (r as TradeResult) : ({ ok: false, error: 'network' } as TradeResult)))
       // The tab was opened before the extension was installed/updated: no relay script in it.
       .catch(() => ({ ok: false, error: 'tab_not_ready' }) as TradeResult);
-    return await Promise.race([run, timeout]);
+    const result = await Promise.race([run, timeout]);
+    await markSavedOffer(a, result);
+    return result;
   } finally {
     tradeGate.finish(a.requestId);
+  }
+}
+
+// After Sleeper took an accept/decline, mark the saved offer so FF Helper stops listing it.
+async function markSavedOffer(a: TradeAction, r: TradeResult) {
+  const status = handledStatus(a, r);
+  if (!status || a.kind === 'propose') return;
+  try {
+    const link = await getLink();
+    if (!link) return;
+    const ref = doc(db, 'users', link.uid, 'pendingTrades', a.transactionId);
+    if (!(await getDoc(ref)).exists()) return;
+    const now = Date.now();
+    await updateDoc(ref, { status, seenAt: now });
+    lastWrite.set(a.transactionId, { at: now, status });
+  } catch {
+    // The next time Sleeper's page loads the trade, the new status is saved anyway.
   }
 }
 
