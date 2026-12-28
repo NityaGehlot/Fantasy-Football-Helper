@@ -20,7 +20,18 @@ export type FollowedPlayer = {
 
 export type FollowGroup = { key: 'mine' | 'free' | 'others' | 'all'; title: string; hint: string; players: FollowedPlayer[] };
 
-export const FOLLOW_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
+export const FOLLOW_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DL', 'LB', 'DB'] as const;
+
+// Individual defensive players come in many listed positions; follow and filter them in three groups.
+const DEFENSE_GROUPS: Record<string, 'DL' | 'LB' | 'DB'> = {
+  DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', EDGE: 'DL',
+  LB: 'LB', OLB: 'LB', ILB: 'LB', MLB: 'LB',
+  DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB',
+};
+/** A listed position as one of FOLLOW_POSITIONS where it maps (DE → DL, CB → DB); else unchanged. */
+export function positionGroup(pos: string): string {
+  return DEFENSE_GROUPS[pos] ?? pos;
+}
 
 const INJURY_TAGS: Record<string, string> = {
   QUESTIONABLE: 'Q', DOUBTFUL: 'D', OUT: 'O', IR: 'IR', 'INJURED RESERVE': 'IR', PUP: 'PUP', SUSPENDED: 'SUS', SUS: 'SUS', NA: 'NA',
@@ -49,7 +60,7 @@ export function groupFollowing(
   const rows: FollowedPlayer[] = playerIds.flatMap(id => {
     const p = players[id];
     const pos = positionOf(p);
-    if (position !== 'ALL' && pos !== position) return [];
+    if (position !== 'ALL' && positionGroup(pos) !== position) return [];
     return [
       {
         id,
@@ -153,7 +164,7 @@ export function textOn(hex: string): 'light' | 'dark' {
 
 export type FollowSearchResult = { id: string; name: string; position: string; team: string };
 
-/** Fantasy-relevant players (and team defenses) whose name matches `query`, best-known first. */
+/** Fantasy-relevant players (team defenses and individual defenders too) matching `query`, best-known first. */
 export function searchPlayersToFollow(players: Record<string, any>, query: string, limit = 8): FollowSearchResult[] {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
@@ -161,7 +172,7 @@ export function searchPlayersToFollow(players: Record<string, any>, query: strin
   const hits: { r: FollowSearchResult; score: number; rank: number }[] = [];
   for (const [id, p] of Object.entries(players)) {
     const pos = positionOf(p);
-    if (!positions.has(pos)) continue;
+    if (!positions.has(positionGroup(pos))) continue;
     const team = String(p?.team ?? '').toUpperCase();
     if (!team) continue;
     const info = pos === 'DEF' ? NFL_TEAM_INFO[team] : undefined;

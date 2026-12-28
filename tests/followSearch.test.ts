@@ -30,3 +30,24 @@ test("team defenses match by city, nickname or abbreviation", () => {
 test("respects the limit", () => {
   assert.equal(searchPlayersToFollow(players, "smith", 2).length, 2);
 });
+
+import { groupFollowing, positionGroup, FOLLOW_POSITIONS } from "../app/services/following";
+test("defensive players can be found and followed, grouped as DL / LB / DB", () => {
+  const roster: Record<string, any> = {
+    "10": { full_name: "Micah Parsons", position: "LB", team: "GB", search_rank: 400 },
+    "11": { full_name: "Myles Garrett", position: "DE", team: "CLE", search_rank: 420 },
+    "12": { full_name: "Kyle Hamilton", position: "S", team: "BAL", search_rank: 500 },
+    "13": { full_name: "Joe Lineman", position: "OT", team: "BAL", search_rank: 900 },
+  };
+  assert.deepEqual(searchPlayersToFollow(roster, "micah").map(p => p.id), ["10"]);
+  assert.deepEqual(searchPlayersToFollow(roster, "garrett").map(p => p.position), ["DE"]);
+  assert.deepEqual(searchPlayersToFollow(roster, "hamilton").map(p => p.id), ["12"]);
+  assert.deepEqual(searchPlayersToFollow(roster, "joe"), []); // offensive linemen stay out
+  assert.equal(positionGroup("DE"), "DL");
+  assert.equal(positionGroup("CB"), "DB");
+  assert.equal(positionGroup("OLB"), "LB");
+  assert.equal(positionGroup("WR"), "WR");
+  assert.ok(["DL", "LB", "DB"].every(p => (FOLLOW_POSITIONS as readonly string[]).includes(p)));
+  const groups = groupFollowing(["10", "11", "12"], roster, null, {}, "DB");
+  assert.deepEqual(groups.flatMap(g => g.players.map(p => p.id)), ["12"]);
+});
