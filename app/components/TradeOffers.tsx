@@ -77,11 +77,12 @@ export default function TradeOffers({
 
   return (
     <View style={styles.panel}>
+      {/* The Trades screen's section header names this part; this row only offers a re-check. */}
       <View style={styles.header}>
-        <Ionicons name="mail-unread-outline" size={18} color={colors.primary} />
-        <Text style={styles.title}>Trade offers</Text>
-        <Pressable onPress={() => setNonce(n => n + 1)} hitSlop={8} accessibilityLabel="Check for new offers">
-          <Ionicons name="refresh" size={17} color={colors.primary} />
+        <Text style={styles.title}>{shown.length ? `${shown.length} waiting for your answer` : 'Pending offers'}</Text>
+        <Pressable onPress={() => setNonce(n => n + 1)} hitSlop={8} accessibilityLabel="Check for new offers" style={styles.recheck}>
+          <Ionicons name="refresh" size={14} color={colors.primary} />
+          <Text style={styles.recheckText}>Check again</Text>
         </Pressable>
       </View>
       {!!doneNote && <Text style={styles.doneNote}>{doneNote}</Text>}
@@ -151,7 +152,9 @@ export default function TradeOffers({
 const makeStyles = (c: Palette) => ({
   panel: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: c.border, gap: 8 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  title: { flex: 1, fontSize: 16, fontWeight: '800' as const, color: c.text },
+  title: { flex: 1, fontSize: 13, fontWeight: '700' as const, color: c.textMuted },
+  recheck: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
+  recheckText: { fontSize: 12.5, fontWeight: '700' as const, color: c.primary },
   sub: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
   link: { color: c.primary, fontWeight: '700' as const },
   checked: { fontSize: 11, color: c.textSubtle, lineHeight: 15 },

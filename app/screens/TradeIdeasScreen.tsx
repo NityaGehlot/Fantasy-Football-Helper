@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, TextInput, Linking, Platform, Share,
+  View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, TextInput, Linking, Platform, Share, useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import PosBadge from '../components/PosBadge';
@@ -17,12 +17,16 @@ import {
   buildTradeMessage, sleeperLeagueUrl, summarizeIdea, tradeSteps, TRADE_METRIC_HELP, TRADE_SCREEN_GUIDE,
   type TradeIdea, type TradeIdeaPlayer,
 } from '../services/tradeFormat';
-import { radius, shadowFor, getPositionColor, type Palette, popupSurface } from '../theme';
+import { radius, getPositionColor, type Palette, popupSurface } from '../theme';
 import TradeGrader from '../components/TradeGrader';
 import MessageTradeButton from '../components/MessageTradeButton';
 import TradeOffers from '../components/TradeOffers';
 import SleeperTradeButton from '../components/SleeperTradeButton';
 import TradeDeadlineBanner from '../components/TradeDeadlineBanner';
+import SectionIcon from '../components/SectionIcon';
+
+const IDEAS_PREVIEW = 3;
+const TRADE_HUES = { offers: '#5140e0', ideas: '#16a34a', tools: '#0ea5e9' };
 
 const GUIDE_DISMISSED_KEY = 'ffh_trade_guide_dismissed_v1';
 
@@ -171,10 +175,9 @@ function TradeCard({ idea, leagueId, isNew }: { idea: TradeIdea; leagueId: strin
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.partnerLabel}>Trade with</Text>
-          <Text style={styles.partner} numberOfLines={1}>{idea.partner.teamName}</Text>
-        </View>
+        <Text style={[styles.partner, { flex: 1 }]} numberOfLines={1}>
+          <Text style={styles.partnerLabel}>With </Text>{idea.partner.teamName}
+        </Text>
         {isNew && <Text style={styles.newBadge}>NEW</Text>}
       </View>
 
@@ -298,6 +301,9 @@ export default function TradeIdeasScreen() {
   } = useFantasy();
   const [showGuide, setShowGuide] = useState(false);
   const [showGrader, setShowGrader] = useState(false);
+  const [showAllIdeas, setShowAllIdeas] = useState(false);
+  const { width } = useWindowDimensions();
+  const wide = width >= 1000;
   const navigation = useNavigation<any>();
   const { sendChatMessage, activeLeagueId } = useFantasy();
 
@@ -331,109 +337,161 @@ export default function TradeIdeasScreen() {
     );
   }
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      <View style={styles.hero}>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.title}>Trade Agent</Text>
-            <TouchableOpacity onPress={() => setShowGuide(g => !g)} accessibilityLabel="How to read this screen">
-              <Ionicons name="help-circle-outline" size={20} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.subtitle}>
-            Win-win trade ideas for {myTeam.teamName}. Scans automatically every 6 hours.
-          </Text>
-          <Text style={styles.lastScan}>Last scan: {formatTime(tradeScanAt)}</Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.scanBtn, isTradeScanning && { opacity: 0.6 }]}
-          onPress={() => refreshTradeIdeas(true)}
-          disabled={isTradeScanning}
-        >
-          {isTradeScanning ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <Ionicons name="refresh" size={16} color={colors.onPrimary} />}
-          <Text style={styles.scanBtnText}>{isTradeScanning ? 'Scanning' : 'Scan now'}</Text>
-        </TouchableOpacity>
-      </View>
+  const askAndOpenChat = (q: string) => {
+    sendChatMessage(q);
+    navigation.navigate('MainTabs', { screen: 'ChatBot' });
+  };
+  const shownIdeas = showAllIdeas ? tradeIdeas : tradeIdeas.slice(0, IDEAS_PREVIEW);
 
+  // Offers you need to answer come first, then the agent's ideas, then the tools you reach for
+  // yourself. On a wide window the tools sit in their own column so the main column stays calm.
+  const offersSection = activeLeagueId ? (
+    <View style={styles.section}>
+      <SectionHeader icon="mail-unread-outline" hue={TRADE_HUES.offers} title="Offers" subtitle="Trades other teams sent you, graded" />
+      <TradeOffers team={myTeam} leagueId={activeLeagueId} onGradeByHand={() => setShowGrader(true)} onAskAI={askAndOpenChat} />
+    </View>
+  ) : null;
+
+  const ideasSection = (
+    <View style={styles.section}>
+      <SectionHeader
+        icon="bulb-outline"
+        hue={TRADE_HUES.ideas}
+        title="Trade ideas"
+        subtitle={`Deals that help both lineups. Last scan ${formatTime(tradeScanAt)}`}
+        right={
+          <TouchableOpacity
+            style={[styles.scanBtn, isTradeScanning && { opacity: 0.6 }]}
+            onPress={() => refreshTradeIdeas(true)}
+            disabled={isTradeScanning}
+            accessibilityLabel="Scan the league for trade ideas now"
+          >
+            {isTradeScanning ? <ActivityIndicator color={colors.primary} size="small" /> : <Ionicons name="refresh" size={14} color={colors.primary} />}
+            <Text style={styles.scanBtnText}>{isTradeScanning ? 'Scanning' : 'Scan now'}</Text>
+          </TouchableOpacity>
+        }
+      />
+      {tradeScanError && (
+        <Text style={styles.error}>The scan didn't finish: {tradeScanError}. Tap Scan now to try again.</Text>
+      )}
+      {!isTradeScanning && tradeIdeas.length === 0 && !tradeScanError && (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyText}>
+            No win-win trades right now. Your lineup may already be balanced, or a locked player is in the way. The agent checks again every 6 hours.
+          </Text>
+        </View>
+      )}
+      {shownIdeas.map(idea => (
+        <TradeCard key={idea.id} idea={idea} leagueId={myTeam.leagueId} isNew={newIds.has(idea.id)} />
+      ))}
+      {tradeIdeas.length > IDEAS_PREVIEW && (
+        <TouchableOpacity style={styles.showMore} onPress={() => setShowAllIdeas(v => !v)}>
+          <Text style={styles.showMoreText}>{showAllIdeas ? 'Show fewer ideas' : `Show all ${tradeIdeas.length} ideas`}</Text>
+          <Ionicons name={showAllIdeas ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  const toolsSection = (
+    <View style={styles.section}>
+      <SectionHeader icon="construct-outline" hue={TRADE_HUES.tools} title="Your tools" subtitle="Make your own trade or set limits for the agent" />
+      <TouchableOpacity style={styles.toolRow} onPress={() => setShowGrader(true)} accessibilityRole="button">
+        <View style={{ flex: 1 }}>
+          <Text style={styles.panelTitle}>Build or grade a trade</Text>
+          <Text style={styles.panelSub}>Pick the players and the AI says whether to send it, or how to change it.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </TouchableOpacity>
+      <Untouchables />
       {showGuide && (
         <View style={styles.guide}>
           <View style={styles.guideHeader}>
-            <Ionicons name="bulb-outline" size={16} color={colors.primary} />
-            <Text style={styles.guideTitle}>How to read this screen</Text>
-            <TouchableOpacity onPress={dismissGuide} accessibilityLabel="Dismiss guide">
+            <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
+            <Text style={styles.guideTitle}>How this works</Text>
+            <TouchableOpacity onPress={dismissGuide} accessibilityLabel="Close the guide">
               <Ionicons name="close" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
           {TRADE_SCREEN_GUIDE.map((line, i) => (
             <Text key={i} style={styles.guideLine}>• {line}</Text>
           ))}
-          <Text style={styles.guideLine}>• Tap any number (or its ⓘ) to see what it means.</Text>
+          <Text style={styles.guideLine}>• Tap any number on a trade idea to see what it means.</Text>
         </View>
       )}
+    </View>
+  );
 
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.pageHead}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.title} numberOfLines={1}>{myTeam.teamName}</Text>
+          <Text style={styles.subtitle}>Offers to answer, trade ideas from the agent, and tools to make your own.</Text>
+        </View>
+        <TouchableOpacity onPress={() => setShowGuide(g => !g)} style={styles.helpBtn} accessibilityLabel="How this screen works">
+          <Ionicons name="help-circle-outline" size={16} color={colors.textMuted} />
+          <Text style={styles.helpText2}>How this works</Text>
+        </TouchableOpacity>
+      </View>
       {activeLeagueId && <TradeDeadlineBanner leagueId={activeLeagueId} />}
 
-      {activeLeagueId && (
-        <TradeOffers
-          team={myTeam}
-          leagueId={activeLeagueId}
-          onGradeByHand={() => setShowGrader(true)}
-          onAskAI={q => {
-            sendChatMessage(q);
-            navigation.navigate('MainTabs', { screen: 'ChatBot' });
-          }}
-        />
-      )}
-
-      <TouchableOpacity style={styles.graderBtn} onPress={() => setShowGrader(true)}>
-        <Ionicons name="construct-outline" size={18} color={colors.primary} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.panelTitle}>Build or grade a trade</Text>
-          <Text style={styles.panelSub}>
-            Build a trade and the AI tells you whether to send it or how to change it. Got an offer? Grade it here too.
-          </Text>
+      {wide ? (
+        <View style={styles.columns}>
+          <View style={styles.mainCol}>
+            {offersSection}
+            {ideasSection}
+          </View>
+          <View style={styles.sideCol}>{toolsSection}</View>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </TouchableOpacity>
-      <TradeGrader
-        visible={showGrader}
-        team={myTeam}
-        onClose={() => setShowGrader(false)}
-        onAskAI={q => {
-          sendChatMessage(q);
-          navigation.navigate('MainTabs', { screen: 'ChatBot' });
-        }}
-      />
-
-      <Untouchables />
-
-      {tradeScanError && (
-        <Text style={styles.error}>⚠️ {tradeScanError}. Make sure the backend is running, then tap Scan now.</Text>
+      ) : (
+        <>
+          {offersSection}
+          {ideasSection}
+          {toolsSection}
+        </>
       )}
 
-      {!isTradeScanning && tradeIdeas.length === 0 && !tradeScanError && (
-        <Text style={styles.emptyText}>
-          No win-win trades right now. Your lineup may already be well balanced, or try unlocking a player. Check back after the next scan.
-        </Text>
-      )}
-
-      {tradeIdeas.map(idea => (
-        <TradeCard key={idea.id} idea={idea} leagueId={myTeam.leagueId} isNew={newIds.has(idea.id)} />
-      ))}
+      <TradeGrader visible={showGrader} team={myTeam} onClose={() => setShowGrader(false)} onAskAI={askAndOpenChat} />
     </ScrollView>
+  );
+}
+
+function SectionHeader({ icon, hue, title, subtitle, right }: { icon: any; hue: string; title: string; subtitle: string; right?: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.sectionHeader}>
+      <SectionIcon icon={icon} hue={hue} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionSub}>{subtitle}</Text>
+      </View>
+      {right}
+    </View>
   );
 }
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
-  graderBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: c.border },
-  hero: { flexDirection: 'row' as const, gap: 12, backgroundColor: c.surface, borderRadius: radius.lg, padding: 16, marginBottom: 12, ...shadowFor(c) },
-  title: { fontSize: 22, fontWeight: '800' as const, color: c.text },
+  content: { padding: 16, paddingBottom: 40 },
+  pageHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginBottom: 12 },
+  helpBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border },
+  helpText2: { fontSize: 12.5, fontWeight: '700' as const, color: c.textMuted },
+  columns: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 24 },
+  mainCol: { flex: 1, minWidth: 0 },
+  sideCol: { width: 340, flexShrink: 0 },
+  section: { marginTop: 18 },
+  sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, marginBottom: 10 },
+  sectionTitle: { fontSize: 19, fontWeight: '800' as const, color: c.text },
+  sectionSub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
+  toolRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: c.border },
+  emptyBox: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, borderStyle: 'dashed' as const, padding: 16 },
+  showMore: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, paddingVertical: 10 },
+  showMoreText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  title: { fontSize: 26, fontWeight: '900' as const, color: c.text, letterSpacing: -0.4 },
   subtitle: { fontSize: 13, color: c.textMuted, marginTop: 4, lineHeight: 18 },
-  lastScan: { fontSize: 12, color: c.textSubtle, marginTop: 8 },
-  scanBtn: { alignSelf: 'flex-start' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9 },
-  scanBtnText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 13 },
+  scanBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  scanBtnText: { color: c.primary, fontWeight: '700' as const, fontSize: 12.5 },
   guide: { backgroundColor: c.primarySoft, borderRadius: radius.lg, padding: 14, marginBottom: 12, gap: 4 },
   guideHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginBottom: 4 },
   guideTitle: { flex: 1, fontWeight: '800' as const, color: c.text, fontSize: 14 },
@@ -447,9 +505,9 @@ const makeStyles = (c: Palette) => ({
   lockChipOn: { backgroundColor: c.primary, borderColor: c.primary },
   lockChipText: { color: c.text, fontSize: 12, fontWeight: '600' as const },
   error: { color: c.danger, marginBottom: 12, fontSize: 13 },
-  card: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: c.border, ...shadowFor(c) },
+  card: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: c.border },
   cardHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 6 },
-  partnerLabel: { fontSize: 12, fontWeight: '600' as const, color: c.textSubtle, letterSpacing: 0 },
+  partnerLabel: { fontWeight: '600' as const, color: c.textMuted },
   partner: { fontSize: 16, fontWeight: '800' as const, color: c.text },
   newBadge: { backgroundColor: c.danger, color: '#fff', fontSize: 10, fontWeight: '800' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' as const },
   summary: { fontSize: 13, color: c.textMuted, lineHeight: 19, marginBottom: 12 },
