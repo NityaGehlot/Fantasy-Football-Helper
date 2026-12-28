@@ -19,6 +19,7 @@ export const FEATHER_FOR: Record<string, FeatherName> = {
   ban: 'slash',
   bandage: 'plus-square',
   bookmark: 'bookmark',
+  calendar: 'calendar',
   bulb: 'zap',
   cash: 'dollar-sign',
   'chatbubble-ellipses': 'message-circle',

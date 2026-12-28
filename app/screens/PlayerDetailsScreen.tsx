@@ -25,11 +25,12 @@ import { playedPoints, pointRange } from '../backend/utils/pointRange';
 import { defenseFollowed, toggleFavoriteDefense, toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
 import { ownershipMap, type Ownership } from '../services/leagueOwnership';
 import TradeForSheet from '../components/TradeForSheet';
+import PopMenu from '../components/PopMenu';
 import NewsCardRow from '../components/NewsCardRow';
 import InjuryReportCard from '../components/InjuryReportCard';
 
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
-import { display, positionColors, type Palette } from '../theme';
+import { display, positionColors, teamSheen, type Palette } from '../theme';
 import { NFL_TEAM_INFO, teamColor, textOn } from '../services/following';
 import { getPlayerRanks, ordinal, type PlayerRank } from '../services/playerRanks';
 import { gamesSummary } from '../services/gamesPlayed';
@@ -1513,13 +1514,6 @@ export default function PlayerDetailsScreen({ route }: any) {
               </TouchableOpacity>
             );
           })()}
-          <TouchableOpacity
-            style={styles.followBtn}
-            onPress={() => navigation.navigate('ComparePlayer', { player, allWeeksStats })}
-            accessibilityLabel={`Compare ${playerName} with another player`}
-          >
-            <Text style={styles.followText}>Compare</Text>
-          </TouchableOpacity>
           {basePosition === 'DEF' && !!(player?.team || player?.player_id) && (
             <TouchableOpacity
               style={[styles.followBtn, styles.followBtnOn]}
@@ -1628,25 +1622,34 @@ export default function PlayerDetailsScreen({ route }: any) {
               <Text style={styles.seasonPickerText}>{selectedSeason}</Text>
             </View>
           ) : (
-            <TouchableOpacity style={styles.seasonPicker} onPress={() => setShowSeasonDropdown(s => !s)}>
-              <Text style={styles.seasonPickerText}>{selectedSeason} ▾</Text>
-            </TouchableOpacity>
+            // Floats over the page, so opening it doesn't push the cards below down.
+            <PopMenu
+              visible={showSeasonDropdown}
+              onDismiss={() => setShowSeasonDropdown(false)}
+              width={180}
+              title="Season"
+              anchor={
+                <TouchableOpacity
+                  style={styles.seasonPicker}
+                  onPress={() => setShowSeasonDropdown(s => !s)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Season ${selectedSeason}, change season`}
+                >
+                  <Text style={styles.seasonPickerText}>{selectedSeason}</Text>
+                  <Ionicons name="chevron-down" size={14} color={th.textMuted} />
+                </TouchableOpacity>
+              }
+              items={displaySeasons.map((s: any) => ({
+                key: String(s),
+                label: String(s),
+                icon: 'calendar-outline',
+                selected: selectedSeason === s,
+                onPress: () => { setSelectedSeason(s); setShowSeasonDropdown(false); },
+              }))}
+            />
           )}
         </View>
 
-        {showSeasonDropdown && !isRookie && (
-          <View style={styles.seasonDropdown}>
-            {displaySeasons.map((s) => (
-              <TouchableOpacity
-                key={s}
-                style={[styles.seasonOption, selectedSeason === s && styles.seasonOptionActive]}
-                onPress={() => { setSelectedSeason(s); setShowSeasonDropdown(false); }}
-              >
-                <Text style={[styles.seasonOptionText, selectedSeason === s && styles.seasonOptionTextActive]}>{s}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
         </View>
       </View>
     </>
@@ -1655,7 +1658,7 @@ export default function PlayerDetailsScreen({ route }: any) {
     <>
       {/* WEEKLY RANGE: floor / typical / ceiling */}
       {['QB', 'RB', 'WR', 'TE', 'K'].includes(basePosition) && range.games >= 3 && statsSeason === selectedSeason && !loadingPlayerStats && (
-        <View style={styles.section}>
+        <View style={[styles.section, wide && styles.fillCol]}>
           {(() => {
             const tone = range.label === 'safe' ? th.success : range.label === 'boom/bust' ? th.warning : th.primary;
             const toneSoft = range.label === 'safe' ? th.successSoft : range.label === 'boom/bust' ? th.warningSoft : th.primarySoft;
@@ -1731,6 +1734,36 @@ export default function PlayerDetailsScreen({ route }: any) {
         />
       )}
     </>
+  );
+  const lastName = String(playerName || '').split(' ').slice(-1)[0];
+  const part_compare = (
+    // Head-to-head teaser: this player in his team colors against an open slot.
+    <TouchableOpacity
+      style={[styles.section, styles.compareCard, wide && styles.fillCol]}
+      activeOpacity={0.88}
+      onPress={() => navigation.navigate('ComparePlayer', { player, allWeeksStats })}
+      accessibilityRole="button"
+      accessibilityLabel={`Compare ${playerName} with another player`}
+    >
+      <View style={styles.cmpRow}>
+        <View style={[styles.cmpSide, styles.cmpMine, { backgroundColor: bandColor }]}>
+          <Image
+            source={{ uri: basePosition === 'DEF' ? getTeamLogo(displayTeam) : stats?.headshot_url || getHeadshotUrl(player) }}
+            style={styles.cmpHead}
+          />
+          <Text style={[styles.cmpName, { color: onBand }]} numberOfLines={1}>{lastName}</Text>
+        </View>
+        <View style={styles.cmpVs} pointerEvents="none"><Text style={styles.cmpVsText}>VS</Text></View>
+        <View style={[styles.cmpSide, styles.cmpOpen]}>
+          <View style={styles.cmpAdd}><Ionicons name="person-add-outline" size={18} color={th.primary} /></View>
+          <Text style={[styles.cmpName, { color: th.textMuted }]} numberOfLines={1}>Pick one</Text>
+        </View>
+      </View>
+      <View style={styles.cmpCta}>
+        <Text style={styles.cmpCtaText}>Pick a player to compare</Text>
+        <Ionicons name="chevron-forward" size={16} color={th.onPrimary} />
+      </View>
+    </TouchableOpacity>
   );
   const part_week = (
     <>
@@ -2140,7 +2173,7 @@ export default function PlayerDetailsScreen({ route }: any) {
         <ScrollView style={styles.mainCol} contentContainerStyle={styles.mainContent}>
           <View style={styles.pairRow}>
             <View style={styles.pairCol}>{part_range}</View>
-            <View style={styles.pairCol}>{part_injury}</View>
+            <View style={styles.pairCol}>{part_injury}{part_compare}</View>
           </View>
           {part_news}
           {part_log}
@@ -2154,6 +2187,7 @@ export default function PlayerDetailsScreen({ route }: any) {
       {part_header}
       {part_range}
       {part_injury}
+      {part_compare}
       {part_week}
       {part_season}
       {part_def}
@@ -2195,7 +2229,20 @@ const makeStyles = (th: Palette) => ({
   sideContent: { paddingBottom: 32, paddingTop: 4 },
   mainCol: { flex: 1 },
   mainContent: { paddingBottom: 32, paddingTop: 4, paddingHorizontal: 4 },
-  pairRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  pairRow: { flexDirection: 'row', alignItems: 'stretch' },
+  fillCol: { flexGrow: 1 },
+  compareCard: { justifyContent: 'center', gap: 12, padding: 14 },
+  cmpRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cmpSide: { flex: 1, minWidth: 0, flexDirection: 'row', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', gap: 10 },
+  cmpMine: { ...teamSheen, borderWidth: 0 },
+  cmpOpen: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: th.primary, backgroundColor: th.primarySoft },
+  cmpHead: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(255,255,255,0.18)' },
+  cmpAdd: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: th.surface },
+  cmpName: { ...display, fontSize: 22, letterSpacing: 0.6, flexShrink: 1 },
+  cmpVs: { position: 'absolute', left: '50%', marginLeft: -18, width: 36, height: 36, borderRadius: 10, transform: [{ rotate: '-8deg' }], backgroundColor: th.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: th.surface, zIndex: 2 },
+  cmpVsText: { ...display, color: th.onPrimary, fontSize: 18 },
+  cmpCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 999, backgroundColor: th.primary },
+  cmpCtaText: { color: th.onPrimary, fontSize: 14, fontWeight: '800' },
   pairCol: { flex: 1, minWidth: 0 },
   headshotWrap: {
     marginBottom: 10,
@@ -2289,6 +2336,9 @@ const makeStyles = (th: Palette) => ({
     justifyContent: 'center',
   },
   seasonPicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
