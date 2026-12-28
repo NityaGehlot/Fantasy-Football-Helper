@@ -6,7 +6,8 @@ import { RootStackParamList } from '../AppNavigator';
 import { getPlayersFromGithub } from '../services/sleeperAPI';
 
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
-import type { Palette } from '../theme';
+import { teamSheen, display, positionChip, readableOn, shadowFor, type Palette } from '../theme';
+import { NFL_TEAM_INFO, teamColor } from '../services/following';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'DefenseRoster'>;
 type DefenseRosterRouteProp = RouteProp<RootStackParamList, 'DefenseRoster'>;
@@ -45,7 +46,7 @@ const getHeadshotUrl = (player: any) => {
 };
 
 export default function DefenseRosterScreen() {
-  const { colors: th } = useTheme();
+  const { colors: th, isDark } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
   const navigation = useNavigation<NavProp>();
   const route = useRoute<DefenseRosterRouteProp>();
@@ -106,27 +107,31 @@ export default function DefenseRosterScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.headerCard}>
-        <Text style={styles.title}>{team} Defense</Text>
-        <Text style={styles.subtitle}>Grouped by position, ordered by depth chart</Text>
+      {/* Team-color banner, like the Team page */}
+      <View style={[styles.hero, { backgroundColor: teamColor(team, th.primary) }]}>
+        <Text style={[styles.heroCity, { color: readableOn(teamColor(team, th.primary)) }]}>{NFL_TEAM_INFO[team]?.city ?? team}</Text>
+        <Text style={[styles.title, { color: readableOn(teamColor(team, th.primary)) }]}>{NFL_TEAM_INFO[team]?.name ?? team} defense</Text>
+        <Text style={[styles.heroWatermark, { color: readableOn(teamColor(team, th.primary)) }]}>{team}</Text>
       </View>
 
       {loading ? (
-        <Text style={styles.statusText}>Loading Defensive Roster...</Text>
+        <Text style={styles.statusText}>Loading the defense…</Text>
       ) : groupedRoster.length === 0 ? (
-        <Text style={styles.statusText}>No defensive players found</Text>
+        <Text style={styles.statusText}>No defensive players found.</Text>
       ) : (
         groupedRoster.map(([positionKey, playersInGroup]: [string, any[]]) => (
           <View key={positionKey} style={styles.groupBlock}>
-            <Text style={styles.groupTitle}>{positionKey}</Text>
-            {playersInGroup.map((defPlayer: any) => {
+            <View style={styles.groupHead}>
+              <Text style={[styles.groupChip, positionChip(positionKey, isDark)]}>{positionKey}</Text>
+              <Text style={styles.groupCount}>{playersInGroup.length}</Text>
+            </View>
+            {playersInGroup.map((defPlayer: any, i: number) => {
               const depthOrder = Number(defPlayer?.depth_chart_order);
-              const depthLabel = Number.isFinite(depthOrder) ? `Depth ${depthOrder}` : 'Depth N/A';
-
               return (
                 <TouchableOpacity
                   key={String(defPlayer.player_id)}
-                  style={styles.playerRow}
+                  style={[styles.playerRow, i === playersInGroup.length - 1 && { borderBottomWidth: 0 }]}
+                  accessibilityRole="button"
                   onPress={() =>
                     navigation.navigate('PlayerDetails', {
                       player: defPlayer,
@@ -136,10 +141,11 @@ export default function DefenseRosterScreen() {
                     })
                   }
                 >
+                  <Text style={styles.depth}>{Number.isFinite(depthOrder) ? depthOrder : '–'}</Text>
                   <Image source={{ uri: getHeadshotUrl(defPlayer) }} style={styles.playerImage} />
                   <View style={styles.playerMeta}>
-                    <Text style={styles.playerName}>{defPlayer.full_name || 'Unknown Player'}</Text>
-                    <Text style={styles.playerSub}>{depthLabel}</Text>
+                    <Text style={styles.playerName}>{defPlayer.full_name || 'Unknown player'}</Text>
+                    {!!defPlayer?.number && <Text style={styles.playerSub}>#{defPlayer.number}</Text>}
                   </View>
                 </TouchableOpacity>
               );
@@ -152,84 +158,21 @@ export default function DefenseRosterScreen() {
 }
 
 const makeStyles = (th: Palette) => ({
-  container: {
-    flex: 1,
-    backgroundColor: th.surface,
-  },
-
-  content: {
-    padding: 16,
-  },
-
-  headerCard: {
-    padding: 14,
-    borderRadius: 10,
-    backgroundColor: th.background,
-    borderWidth: 1,
-    borderColor: th.border,
-    marginBottom: 14,
-  },
-
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: th.text,
-  },
-
-  subtitle: {
-    marginTop: 4,
-    fontSize: 13,
-    color: th.textMuted,
-  },
-
-  statusText: {
-    fontSize: 16,
-    color: th.textMuted,
-    marginTop: 10,
-  },
-
-  groupBlock: {
-    marginBottom: 14,
-  },
-
-  groupTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: th.textMuted,
-    marginBottom: 8,
-  },
-
-  playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: th.surfaceMuted,
-    borderWidth: 1,
-    borderColor: th.border,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 8,
-  },
-
-  playerImage: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 10,
-  },
-
-  playerMeta: {
-    flex: 1,
-  },
-
-  playerName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: th.text,
-  },
-
-  playerSub: {
-    fontSize: 12,
-    color: th.textMuted,
-    marginTop: 2,
-  },
+  container: { flex: 1, backgroundColor: th.background },
+  content: { padding: 16, gap: 14 },
+  hero: { borderRadius: 26, padding: 20, paddingTop: 22, overflow: 'hidden', ...shadowFor(th), ...teamSheen },
+  heroCity: { fontSize: 13, fontWeight: '700', opacity: 0.85 },
+  title: { ...display, fontSize: 40, lineHeight: 42 },
+  heroWatermark: { ...display, position: 'absolute', right: -6, bottom: -18, fontSize: 110, opacity: 0.14 },
+  statusText: { fontSize: 15, color: th.textMuted, marginTop: 10, textAlign: 'center' },
+  groupBlock: { backgroundColor: th.surface, borderRadius: 22, borderWidth: 1, borderColor: th.border, paddingHorizontal: 14, paddingVertical: 10 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  groupChip: { fontSize: 12, fontWeight: '800', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
+  groupCount: { fontSize: 12, color: th.textSubtle, fontWeight: '700' },
+  playerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: th.border, minHeight: 56 },
+  depth: { ...display, width: 22, fontSize: 22, color: th.textSubtle, textAlign: 'center' },
+  playerImage: { width: 40, height: 40, borderRadius: 20, backgroundColor: th.surfaceMuted },
+  playerMeta: { flex: 1 },
+  playerName: { fontSize: 15, fontWeight: '700', color: th.text },
+  playerSub: { fontSize: 12, color: th.textMuted, marginTop: 2 },
 });

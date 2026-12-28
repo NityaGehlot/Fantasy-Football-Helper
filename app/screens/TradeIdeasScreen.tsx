@@ -18,7 +18,7 @@ import {
   buildTradeMessage, sleeperLeagueUrl, summarizeIdea, tradeSteps, TRADE_METRIC_HELP, TRADE_SCREEN_GUIDE,
   type TradeIdea, type TradeIdeaPlayer,
 } from '../services/tradeFormat';
-import { radius, getPositionColor, type Palette, popupSurface } from '../theme';
+import { display, radius, getPositionColor, type Palette, popupSurface } from '../theme';
 import TradeGrader from '../components/TradeGrader';
 import MessageTradeButton from '../components/MessageTradeButton';
 import TradeOffers from '../components/TradeOffers';
@@ -479,13 +479,13 @@ const makeStyles = (c: Palette) => ({
   sideCol: { width: 340, flexShrink: 0 },
   section: { marginTop: 18 },
   sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, marginBottom: 10 },
-  sectionTitle: { fontSize: 19, fontWeight: '800' as const, color: c.text },
+  sectionTitle: { ...display, fontSize: 28, lineHeight: 30, color: c.text },
   sectionSub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
   toolRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: c.border },
   emptyBox: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, borderStyle: 'dashed' as const, padding: 16 },
   showMore: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, paddingVertical: 10 },
   showMoreText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
-  title: { fontSize: 26, fontWeight: '900' as const, color: c.text, letterSpacing: -0.4 },
+  title: { ...display, fontSize: 40, lineHeight: 42, color: c.text },
   subtitle: { fontSize: 13, color: c.textMuted, marginTop: 4, lineHeight: 18 },
   scanBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
   scanBtnText: { color: c.primary, fontWeight: '700' as const, fontSize: 12.5 },
@@ -535,7 +535,7 @@ const makeStyles = (c: Palette) => ({
   actionSecondary: { backgroundColor: c.primarySoft },
   actionSecondaryText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
   empty: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, padding: 32, gap: 10, backgroundColor: c.background },
-  emptyTitle: { fontSize: 18, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const },
+  emptyTitle: { ...display, fontSize: 28, lineHeight: 30, color: c.text, textAlign: 'center' as const },
   emptyText: { fontSize: 14, color: c.textMuted, textAlign: 'center' as const, lineHeight: 20, marginVertical: 12 },
   sheetBackdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
   sheet: { ...popupSurface(c), maxWidth: 480 },

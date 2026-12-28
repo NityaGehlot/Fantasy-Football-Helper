@@ -16,7 +16,7 @@ import { getLeagueUsers, getRosters } from '../services/sleeperAPI';
 import { ensureDmChat } from '../services/leagueChat';
 import { dmChatId, leagueChatId } from '../services/leagueChatCore';
 import { inviteLink } from '../components/MessageTradeButton';
-import { radius, type Palette } from '../theme';
+import { display, radius, type Palette } from '../theme';
 
 type LeagueTeam = { ownerId: string; teamName: string; displayName: string };
 
@@ -90,7 +90,14 @@ export default function MessagesScreen() {
   };
 
   if (!activeLeagueId) {
-    return <EmptyState icon="chatbubbles-outline" title="No league yet" text="Add your Sleeper league to chat with your league-mates." />;
+    return (
+      <EmptyState
+        icon="chatbubbles-outline"
+        title="No league yet"
+        text="Add your Sleeper league to chat with your league-mates."
+        action={{ label: 'Add a league', onPress: () => navigationRef.isReady() && navigationRef.navigate('MainTabs', { screen: 'Fantasy' } as any) }}
+      />
+    );
   }
   if (!myTeam) {
     return (
@@ -192,7 +199,7 @@ const makeStyles = (c: Palette) => ({
   split: { flex: 1, flexDirection: 'row' as const, backgroundColor: c.background },
   chatColumn: { flex: 1, minWidth: 0, borderRightWidth: 1, borderRightColor: c.border },
   listColumn: { width: 380, flexGrow: 0, backgroundColor: c.background },
-  listTitle: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  listTitle: { ...display, fontSize: 30, lineHeight: 32, color: c.text },
   rowOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.surfaceMuted },

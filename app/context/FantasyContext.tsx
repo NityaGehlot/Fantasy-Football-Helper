@@ -108,6 +108,8 @@ interface FantasyContextType {
   chatPersistenceEnabled: boolean;
   setChatPersistenceEnabled: (enabled: boolean) => Promise<void>;
   sendChatMessage: (text: string) => Promise<void>;
+  // Stops the reply that's being written, so you can send something else
+  stopChatReply: () => void;
   // The AI's start/sit calls and whether they were right
   aiCalls: AiCall[];
   myTeam: MyFantasyTeam | null;
@@ -155,6 +157,9 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
 
   const typingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chatIdCounterRef = useRef(0);
+  // The reply in progress: bumping the generation makes late updates from a stopped reply no-ops.
+  const replyRef = useRef<{ gen: number; abort: AbortController | null; leagueKey: string; messageId: string } | null>(null);
+  const replyGenRef = useRef(0);
 
   const user = auth.currentUser;
   const uid = user?.uid ?? "anon";
@@ -237,18 +242,26 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
       ],
     }));
     setTypingLeague(leagueKey);
+    const gen = ++replyGenRef.current;
+    const abort = typeof AbortController !== "undefined" ? new AbortController() : null;
+    replyRef.current = { gen, abort, leagueKey, messageId: botMessageId };
+    const live = () => replyGenRef.current === gen;
 
     try {
       let streamedUpdates = 0;
       const reply = await streamFantasyChatResponse(
         trimmed,
         textSoFar => {
+          if (!live()) return;
           streamedUpdates += 1;
           updateBotMessage(leagueKey, botMessageId, textSoFar);
         },
         selectedWeek,
-        myTeam
+        myTeam,
+        { signal: abort?.signal }
       );
+      if (!live()) return;
+      replyRef.current = null;
       recordAiCall(trimmed, reply, leagueKey);
       if (streamedUpdates > 0) {
         // Streamed live: text is already on screen.
@@ -258,10 +271,28 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
         revealBotReply(leagueKey, botMessageId, reply);
       }
     } catch (err) {
+      if (!live()) return;
+      replyRef.current = null;
       console.error("Failed to send chat message:", err);
       updateBotMessage(leagueKey, botMessageId, "⚠️ Failed to reach AI.");
       setTypingLeague(null);
     }
+  };
+
+  const stopChatReply = () => {
+    const current = replyRef.current;
+    replyGenRef.current += 1;
+    replyRef.current = null;
+    stopTypingInterval();
+    setTypingLeague(null);
+    if (!current) return;
+    current.abort?.abort();
+    setChatByLeague(prev => ({
+      ...prev,
+      [current.leagueKey]: (prev[current.leagueKey] ?? []).map(msg =>
+        msg.id === current.messageId ? { ...msg, text: msg.text && !msg.text.startsWith("Waking up") ? `${msg.text}\n\n(Stopped)` : "Stopped." } : msg
+      ),
+    }));
   };
 
   // Save a start/sit call ("start A over B") so it can be graded after the games.
@@ -679,6 +710,7 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
         chatPersistenceEnabled,
         setChatPersistenceEnabled,
         sendChatMessage,
+        stopChatReply,
         aiCalls,
         myTeam,
         favoriteTeam,

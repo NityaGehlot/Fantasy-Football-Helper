@@ -20,7 +20,7 @@ import {
 import { ownershipMap, type Ownership } from '../services/leagueOwnership';
 import { getLeague, getLeagueUsers, getNFLState, getPlayersFromGithub, getRosters } from '../services/sleeperAPI';
 import { getWeekProjections, projectedPoints } from '../services/projections';
-import { getPositionColor, radius, type Palette } from '../theme';
+import { display, getPositionColor, radius, type Palette } from '../theme';
 
 export default function FollowingScreen() {
   const { colors } = useTheme();
@@ -207,8 +207,10 @@ export default function FollowingScreen() {
       ) : fav.teams.length === 0 ? (
         <Pressable style={styles.emptyBox} onPress={() => setEditingTeams(true)}>
           <View style={styles.logoStrip}>
-            {['KC', 'DET', 'PHI', 'SF', 'BUF'].map(t => (
-              <Image key={t} source={{ uri: teamLogoUrl(t) }} style={styles.stripLogo} resizeMode="contain" />
+            {['KC', 'DET', 'PHI', 'SF', 'BUF'].map((t, i) => (
+              <View key={t} style={[styles.stripChip, { backgroundColor: NFL_TEAM_INFO[t].color, transform: [{ rotate: `${(i - 2) * 4}deg` }] }]}>
+                <Text style={[styles.stripText, { color: textOn(NFL_TEAM_INFO[t].color) === 'dark' ? '#14161c' : '#fff' }]}>{t}</Text>
+              </View>
             ))}
           </View>
           <Text style={styles.emptyText}>Pick your teams to get their news and injury updates on Home.</Text>
@@ -356,11 +358,11 @@ const makeStyles = (c: Palette) => ({
   columns: { flexDirection: 'row' as const, gap: 20, alignItems: 'flex-start' as const },
   leftCol: { flex: 1, minWidth: 0 },
   rightCol: { flex: 1, minWidth: 0 },
-  card: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: 16, gap: 10 },
+  card: { backgroundColor: c.surface, borderRadius: 22, borderWidth: 1, borderColor: c.border, padding: 16, gap: 10 },
   cardHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 10 },
   titleRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
-  iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-  cardTitle: { fontSize: 18, fontWeight: '800' as const, color: c.text },
+  iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, transform: [{ rotate: '-6deg' }] },
+  cardTitle: { ...display, fontSize: 26, lineHeight: 28, color: c.text },
   groupTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },
   sub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
   count: { fontSize: 13, fontWeight: '800' as const, color: c.textMuted },
@@ -391,9 +393,10 @@ const makeStyles = (c: Palette) => ({
   teamNameCompact: { fontSize: 11.5, letterSpacing: -0.2 },
   teamCityCompact: { fontSize: 9.5 },
   teamCity: { fontSize: 11, color: c.textMuted, textAlign: 'center' as const, maxWidth: '100%' as const },
-  emptyBox: { alignItems: 'center' as const, gap: 8, paddingVertical: 14, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: c.border },
+  emptyBox: { alignItems: 'center' as const, gap: 10, paddingVertical: 18, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: c.border },
   logoStrip: { flexDirection: 'row' as const, gap: 6 },
-  stripLogo: { width: 32, height: 32 },
+  stripChip: { width: 44, height: 44, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
+  stripText: { ...display, fontSize: 18 },
   emptyText: { fontSize: 13, color: c.textMuted, textAlign: 'center' as const, paddingHorizontal: 12 },
   searchBox: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: 14, height: 42, backgroundColor: c.background },
   searchInput: { flex: 1, fontSize: 14, color: c.text, outlineStyle: 'none' as any },

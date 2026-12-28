@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, useWindowD
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '../components/Icon';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { getPositionColor, radius, type Palette } from '../theme';
+import { teamSheen, display, getPositionColor, radius, type Palette } from '../theme';
 import { getPlayersFromGithub } from '../services/sleeperAPI';
 import { teamLogoUrl, textOn } from '../services/following';
 import { ordinal, rankTier, shortName, type MetricGroup, type RankedMetric, type UsageRow } from '../services/teamStats';
@@ -434,11 +434,11 @@ function DepthChart({ groups, wide, onOpen }: { groups: DepthGroup[]; wide: bool
 const makeStyles = (c: Palette) => ({
   page: { flex: 1, backgroundColor: c.background },
   pageContent: { paddingBottom: 40 },
-  band: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 18 },
+  band: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 18, ...teamSheen, borderWidth: 0, borderBottomWidth: 1 },
   bandInner: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 16, maxWidth: 1180, width: '100%' as const, alignSelf: 'center' as const },
   logoWrap: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#ffffff', alignItems: 'center' as const, justifyContent: 'center' as const },
   logo: { width: 52, height: 52 },
-  teamName: { fontSize: 28, fontWeight: '900' as const, letterSpacing: -0.5 },
+  teamName: { ...display, fontSize: 40, lineHeight: 42 },
   recordRow: { flexDirection: 'row' as const, alignItems: 'baseline' as const, gap: 10, marginTop: 2, flexWrap: 'wrap' as const },
   record: { fontSize: 22, fontWeight: '800' as const, fontVariant: ['tabular-nums'] as any },
   standing: { fontSize: 14, fontWeight: '600' as const, opacity: 0.85 },
@@ -471,7 +471,7 @@ const makeStyles = (c: Palette) => ({
   leaders: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
   leader: { flexGrow: 1, flexBasis: 170, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, padding: 12 },
   leaderLabel: { fontSize: 12, color: c.textMuted },
-  leaderValue: { fontSize: 24, fontWeight: '900' as const, color: c.text, marginTop: 2, fontVariant: ['tabular-nums'] as any },
+  leaderValue: { ...display, fontSize: 32, lineHeight: 34, color: c.text, marginTop: 2 },
   leaderName: { fontSize: 13, fontWeight: '700' as const, color: c.text, marginTop: 4 },
   leaderPos: { fontSize: 11, fontWeight: '800' as const, marginTop: 1 },
   splitBar: { flexDirection: 'row' as const, height: 14, borderRadius: 7, overflow: 'hidden' as const, gap: 2 },

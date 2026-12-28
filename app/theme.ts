@@ -53,33 +53,44 @@ export const lightColors: Palette = {
 };
 
 export const darkColors: Palette = {
-  background: '#0e0f13',
-  surface: '#15171c',
-  surfaceMuted: '#1c1f26',
-  sidebar: '#191830',
-  sidebarActive: '#2c2660',
-  surfaceRaised: '#20232b',
-  border: '#2a2d36',
-  text: '#eceef2',
-  textMuted: '#a2a7b2',
-  textSubtle: '#737885',
+  // "Stadium night": deep navy instead of neutral black, like the dark modes of the big
+  // fantasy apps, so the violet accent and team colors glow.
+  background: '#0b1020',
+  surface: '#131a2c',
+  surfaceMuted: '#1a2238',
+  sidebar: '#141a33',
+  sidebarActive: '#2a2763',
+  surfaceRaised: '#202a42',
+  border: '#26304a',
+  text: '#edf0f7',
+  textMuted: '#a3abc0',
+  textSubtle: '#848fab',
   primary: '#9d93ff',
-  primarySoft: '#221d4a',
-  onPrimary: '#0e0f13',
+  primarySoft: '#241f52',
+  onPrimary: '#0b1020',
   success: '#4ade80',
-  successSoft: '#12301d',
+  successSoft: '#0f2e26',
   danger: '#f47c7c',
-  dangerSoft: '#3a1818',
+  dangerSoft: '#3a1a24',
   warning: '#f5b83d',
-  warningSoft: '#33260a',
-  overlay: 'rgba(0, 0, 0, 0.6)',
-  shadowColor: 'rgba(0, 0, 0, 0.35)',
+  warningSoft: '#33280f',
+  overlay: 'rgba(3, 6, 18, 0.65)',
+  shadowColor: 'rgba(0, 0, 0, 0.45)',
 };
 
 // Light palette, for code that hasn't moved to useTheme() yet.
 export const colors = lightColors;
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
+
+// Light sheen and pinstripes over a team-color band (web), so dark team colors like the
+// Bears' navy still stand off the dark page. Native ignores backgroundImage.
+export const teamSheen: any = {
+  backgroundImage:
+    'linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 55%), repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 14px)',
+  borderWidth: 1,
+  borderColor: 'rgba(255,255,255,0.12)',
+};
 
 // Soft, close shadow: lifts a card off the page without a heavy halo
 export const shadowFor = (c: Palette) => ({

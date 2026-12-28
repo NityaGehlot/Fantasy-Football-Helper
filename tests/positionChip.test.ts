@@ -11,7 +11,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 test("position badge text is readable on the page in light and dark mode", () => {
   for (const pos of ["QB", "RB", "WR", "TE", "K", "DEF", "FLEX"]) {
     assert.ok(contrast(positionChip(pos, false).color, "#ffffff") >= 4.5, `${pos} light`);
-    assert.ok(contrast(positionChip(pos, true).color, "#15171c") >= 4.5, `${pos} dark`);
+    assert.ok(contrast(positionChip(pos, true).color, "#131a2c") >= 4.5, `${pos} dark`);
   }
 });
 

@@ -166,3 +166,16 @@ test("chat: still asleep after every retry → clear message", async () => {
   assert.deepEqual(waits, [10000, 20000, 30000, 30000]);
   assert.match(reply, /server is still waking up/i);
 });
+
+test("chat: the Stop signal is passed to the request", async () => {
+  let seenSignal: any = null;
+  const ctrl = new AbortController();
+  const fetchFn: any = async (_url: string, init: any) => {
+    seenSignal = init?.signal;
+    return new Response(JSON.stringify({ reply: "Quick answer" }), { headers: { "content-type": "application/json" } });
+  };
+  await streamFantasyChatResponse("q", () => {}, undefined, null, {
+    fetchFn, baseUrl: "http://localhost:3000", settings: { ...DEFAULT_LOCAL_AI, enabled: false }, signal: ctrl.signal,
+  } as any);
+  assert.equal(seenSignal, ctrl.signal);
+});

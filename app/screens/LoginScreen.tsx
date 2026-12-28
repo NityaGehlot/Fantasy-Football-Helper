@@ -11,6 +11,7 @@ import {
   confirmPasswordReset
 } from "firebase/auth";
 import { auth } from "../services/firebase";
+import { display } from "../theme";
 import {
   friendlyAuthError,
   isValidEmail,
@@ -25,7 +26,7 @@ type View_ = "signin" | "register" | "forgot" | "sent" | "reset" | "done";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 const STRENGTH_LABELS = ["", "Weak", "Okay", "Strong"];
-const STRENGTH_COLORS = ["#353946", "#f87171", "#fbbf24", "#34d399"];
+const STRENGTH_COLORS = ["#2f3a58", "#f87171", "#fbbf24", "#34d399"];
 
 function PasswordField({
   value,
@@ -41,10 +42,10 @@ function PasswordField({
   const [visible, setVisible] = useState(false);
   return (
     <View style={styles.inputWrap}>
-      <Ionicons name="lock-closed-outline" size={16} color="#8b909b" style={styles.inputIcon} />
+      <Ionicons name="lock-closed-outline" size={16} color="#8a94ae" style={styles.inputIcon} />
       <TextInput
         placeholder={placeholder}
-        placeholderTextColor="#8b909b"
+        placeholderTextColor="#8a94ae"
         value={value}
         onChangeText={onChangeText}
         secureTextEntry={!visible}
@@ -66,10 +67,10 @@ function PasswordField({
 function EmailField({ value, onChangeText, onSubmit }: { value: string; onChangeText: (v: string) => void; onSubmit?: () => void }) {
   return (
     <View style={styles.inputWrap}>
-      <Ionicons name="mail-outline" size={16} color="#8b909b" style={styles.inputIcon} />
+      <Ionicons name="mail-outline" size={16} color="#8a94ae" style={styles.inputIcon} />
       <TextInput
         placeholder="Email"
-        placeholderTextColor="#8b909b"
+        placeholderTextColor="#8a94ae"
         value={value}
         onChangeText={onChangeText}
         autoCapitalize="none"
@@ -185,8 +186,8 @@ export default function LoginScreen() {
   const strength = passwordStrength(newPassword);
 
   const titles: Record<View_, [string, string]> = {
-    signin: ["Welcome back", "Sign in to Fantasy Football Helper"],
-    register: ["Create your account", "Track your Sleeper leagues and get AI advice"],
+    signin: ["Welcome back", "Your leagues, lineups and trades in one place."],
+    register: ["Join FF Helper", "Free. Connect your Sleeper leagues in a minute."],
     forgot: ["Reset your password", "Enter your account email and we'll send you a reset link."],
     sent: ["Check your email", ""],
     reset: ["Choose a new password", email ? `For ${email}` : "Pick something you haven't used before."],
@@ -236,7 +237,7 @@ export default function LoginScreen() {
             </View>
 
             <Pressable style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
-              <Ionicons name="logo-google" size={16} color="#e5e7eb" />
+              <Ionicons name="logo-google" size={16} color="#edf0f7" />
               <Text style={styles.googleText}>Continue with Google</Text>
             </Pressable>
 
@@ -292,14 +293,14 @@ export default function LoginScreen() {
               <View style={{ marginBottom: 12 }}>
                 <View style={styles.strengthTrack}>
                   {[1, 2, 3].map(i => (
-                    <View key={i} style={[styles.strengthSeg, { backgroundColor: strength >= i ? STRENGTH_COLORS[strength] : "#2a2d36" }]} />
+                    <View key={i} style={[styles.strengthSeg, { backgroundColor: strength >= i ? STRENGTH_COLORS[strength] : "#26304a" }]} />
                   ))}
                 </View>
                 <Text style={[styles.strengthLabel, { color: STRENGTH_COLORS[strength] }]}>{STRENGTH_LABELS[strength]}</Text>
                 {passwordChecks(newPassword).map(c => (
                   <View key={c.label} style={styles.checkRow}>
-                    <Ionicons name={c.ok ? "checkmark-circle" : "ellipse-outline"} size={14} color={c.ok ? "#34d399" : "#8b909b"} />
-                    <Text style={[styles.checkText, c.ok && { color: "#c9ccd4" }]}>{c.label}</Text>
+                    <Ionicons name={c.ok ? "checkmark-circle" : "ellipse-outline"} size={14} color={c.ok ? "#34d399" : "#8a94ae"} />
+                    <Text style={[styles.checkText, c.ok && { color: "#c9cfdc" }]}>{c.label}</Text>
                   </View>
                 ))}
               </View>
@@ -330,7 +331,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    backgroundColor: "#15171c",
+    backgroundColor: "#0b1020",
+    ...({ backgroundImage: "radial-gradient(900px 500px at 50% -10%, rgba(106,92,242,0.35), transparent 70%), repeating-linear-gradient(90deg, transparent 0 119px, rgba(255,255,255,0.025) 119px 120px)" } as any),
     justifyContent: "center",
     alignItems: "center",
     padding: 16,
@@ -339,38 +341,40 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 400,
     padding: 28,
-    borderRadius: 16,
-    backgroundColor: "#0e0f13",
+    borderRadius: 28,
+    backgroundColor: "rgba(19,26,44,0.92)",
     borderWidth: 1,
-    borderColor: "#2a2d36",
-    boxShadow: "0px 20px 40px rgba(0,0,0,0.4)",
+    borderColor: "#26304a",
+    boxShadow: "0px 30px 60px rgba(0,0,0,0.5)",
+    ...({ backdropFilter: "blur(12px)" } as any),
   },
-  logoImage: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, marginBottom: 14 },
+  logoImage: { alignSelf: "center", width: 72, height: 72, borderRadius: 20, marginBottom: 14, transform: [{ rotate: "-6deg" }] },
   logo: {
     alignSelf: "center",
     width: 52,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: "#2a2d36",
+    borderRadius: 16,
+    transform: [{ rotate: "-6deg" }],
+    backgroundColor: "#241f52",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
   },
-  cardFlat: { padding: 8, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
-  title: { fontSize: 24, fontWeight: "800", color: "#e5e7eb", textAlign: "center", marginTop: 6 },
-  subtitle: { color: "#9ca3af", textAlign: "center", marginTop: 6, marginBottom: 4, lineHeight: 20 },
-  body: { color: "#c9ccd4", textAlign: "center", lineHeight: 21, marginTop: 8 },
-  bold: { fontWeight: "700", color: "#e5e7eb" },
-  tips: { backgroundColor: "#15171c", borderRadius: 10, padding: 12, marginVertical: 16, gap: 4 },
-  tip: { color: "#a2a7b2", fontSize: 13, lineHeight: 19 },
+  cardFlat: { padding: 8, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none", ...({ backdropFilter: "none" } as any) },
+  title: { ...display, fontSize: 40, lineHeight: 42, color: "#edf0f7", textAlign: "center", marginTop: 6 } as any,
+  subtitle: { color: "#a3abc0", textAlign: "center", marginTop: 6, marginBottom: 4, lineHeight: 20 },
+  body: { color: "#c9cfdc", textAlign: "center", lineHeight: 21, marginTop: 8 },
+  bold: { fontWeight: "700", color: "#edf0f7" },
+  tips: { backgroundColor: "#1a2238", borderRadius: 16, padding: 12, marginVertical: 16, gap: 4 },
+  tip: { color: "#a3abc0", fontSize: 13, lineHeight: 19 },
   inputWrap: { position: "relative", marginTop: 12, justifyContent: "center" },
   inputIcon: { position: "absolute", left: 12, zIndex: 1 },
   input: {
-    backgroundColor: "#0e0f13",
+    backgroundColor: "#0b1020",
     borderWidth: 1,
-    borderColor: "#353946",
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: "#2f3a58",
+    borderRadius: 14,
+    paddingVertical: 13,
     paddingLeft: 36,
     paddingRight: 12,
     color: "white",
@@ -382,29 +386,29 @@ const styles = StyleSheet.create({
   primaryBtn: {
     backgroundColor: "#6a5cf2",
     padding: 14,
-    borderRadius: 10,
-    marginTop: 16,
+    borderRadius: 999,
+    marginTop: 18,
     alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
   },
   primaryText: { color: "white", fontWeight: "700", fontSize: 15 },
   dividerRow: { flexDirection: "row", alignItems: "center", marginTop: 18, gap: 10 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#2a2d36" },
-  dividerText: { color: "#8b909b", fontSize: 12 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#26304a" },
+  dividerText: { color: "#8a94ae", fontSize: 12 },
   googleBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: "#5a5f6b",
+    borderColor: "#3a4666",
     padding: 13,
-    borderRadius: 10,
+    borderRadius: 999,
     marginTop: 14,
   },
-  googleText: { color: "#e5e7eb", fontWeight: "600" },
-  switchText: { color: "#9ca3af", textAlign: "center", marginTop: 18, fontSize: 13 },
+  googleText: { color: "#edf0f7", fontWeight: "600" },
+  switchText: { color: "#a3abc0", textAlign: "center", marginTop: 18, fontSize: 13 },
   backRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 18 },
   errorBox: {
     flexDirection: "row",
@@ -422,6 +426,6 @@ const styles = StyleSheet.create({
   strengthSeg: { flex: 1, height: 4, borderRadius: 2 },
   strengthLabel: { fontSize: 12, fontWeight: "700", marginTop: 4, marginBottom: 4 },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
-  checkText: { color: "#8b909b", fontSize: 12 },
+  checkText: { color: "#8a94ae", fontSize: 12 },
   mismatch: { color: "#fbbf24", fontSize: 12, marginTop: 6 },
 });

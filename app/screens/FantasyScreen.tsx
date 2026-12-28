@@ -58,6 +58,7 @@ const FLEX_NAMES: Record<string, string> = { SUPER_FLEX: 'SUPER FLEX', REC_FLEX:
 import { parseLeagueId } from '../services/leagueInput';
 import { fetchIrAdvice, irStatusWord, type IrAdvice } from '../services/irAdvice';
 import LeagueMovesCard from '../components/LeagueMovesCard';
+import StandingsCard from '../components/StandingsCard';
 import { countSpots, rosterSignature, samePlayers } from '../services/rosterSpots';
 import { Menu } from 'react-native-paper';
 
@@ -1341,8 +1342,22 @@ if (!activeLeagueId) {
   const Outer: any = wide ? View : ScrollView;
   const Col: any = wide ? ScrollView : View;
   // LEAGUE ACTIVITY: trades and roster moves by the other managers (left panel on wide windows)
-  const leagueActivity = !!selectedSeasonLeagueId && irEligible && (
-    <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
+  const leagueActivity = (
+    <>
+      <StandingsCard
+        rosters={rosters}
+        users={users}
+        playoffTeams={Number((league as any)?.settings?.playoff_teams) || 0}
+        myOwnerId={myTeam?.ownerId}
+        onOpenTeam={id => {
+          setViewedTeamId(id);
+          setViewMode('team');
+        }}
+      />
+      {!!selectedSeasonLeagueId && irEligible && (
+        <LeagueMovesCard leagueId={selectedSeasonLeagueId} rosterId={irRosterId !== undefined ? Number(irRosterId) : null} />
+      )}
+    </>
   );
 
   // League name (tap to switch leagues). On wide windows it sits at the top of the left column, so
@@ -1787,7 +1802,7 @@ const makeStyles = (c: Palette) => ({
 
   emptyCard: { width: '100%' as const, maxWidth: 420, backgroundColor: c.surface, borderRadius: radius.lg, padding: 22, borderWidth: 1, borderColor: c.border, alignItems: 'center' as const, gap: 10 },
   emptyIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
-  emptyTitle: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  emptyTitle: { ...display, fontSize: 30, lineHeight: 32, color: c.text },
   emptyText: { fontSize: 13, color: c.textMuted, textAlign: 'center' as const, lineHeight: 19 },
   emptyInput: { width: '100%' as const, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceMuted, color: c.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
   primaryBtn: { width: '100%' as const, backgroundColor: c.primary, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center' as const },
@@ -1838,7 +1853,7 @@ const makeStyles = (c: Palette) => ({
   pickerRow: { flexDirection: 'row' as const, gap: 10, marginTop: 8, alignItems: 'flex-end' as const },
   picker: { height: 40, color: c.text, backgroundColor: c.surfaceMuted, borderWidth: 0, borderRadius: radius.sm, paddingHorizontal: 6 },
   resultBox: { flex: 0.9, alignItems: 'flex-end' as const, justifyContent: 'center' as const, minHeight: 40 },
-  resultPoints: { fontSize: 24, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
+  resultPoints: { ...display, fontSize: 34, lineHeight: 36, color: c.text },
   resultText: { fontSize: 12, fontWeight: '700' as const, textAlign: 'right' as const },
 
   alertBox: { backgroundColor: c.warningSoft, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4 },

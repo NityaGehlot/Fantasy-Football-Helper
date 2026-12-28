@@ -69,6 +69,8 @@ type ChatDeps = {
   settings?: LocalAiSettings;
   baseUrl?: string;
   wait?: (ms: number) => Promise<void>;
+  /** Stops the request when the person taps Stop */
+  signal?: AbortSignal;
 };
 
 
@@ -99,6 +101,7 @@ export async function streamFantasyChatResponse(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: userMessage, selectedWeek, myTeam, stream: canStream, localAi: settings.enabled }),
+      signal: deps.signal,
     });
 
   try {

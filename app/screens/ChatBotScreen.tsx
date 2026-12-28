@@ -12,7 +12,7 @@ import { Ionicons, paperIcon } from '../components/Icon';
 import { Menu } from 'react-native-paper';
 import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
-import { radius, shadowFor, type Palette } from "../theme";
+import { display, radius, shadowFor, type Palette } from "../theme";
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
 import LocalAiStatus from "../components/LocalAiStatus";
@@ -39,6 +39,7 @@ export default function ChatBotScreen() {
     chatMessages,
     isChatTyping,
     sendChatMessage,
+    stopChatReply,
     markChatAsRead,
     chatPersistenceEnabled,
     setChatPersistenceEnabled,
@@ -189,11 +190,8 @@ export default function ChatBotScreen() {
             <View style={{ marginBottom: 4 }}>
               <BrandMark size={56} />
             </View>
-            <Text style={styles.welcomeTitle}>Your fantasy assistant</Text>
-            <Text style={styles.welcomeText}>
-              Ask about your lineup, pickups, trades or the draft. Answers use your roster, this week's
-              matchups and the latest injuries.
-            </Text>
+            <Text style={styles.welcomeTitle}>Ask your assistant</Text>
+            <Text style={styles.welcomeText}>Lineups, pickups, trades, the draft. Answers use your roster, matchups and injuries.</Text>
           </View>
         )}
 
@@ -263,14 +261,20 @@ export default function ChatBotScreen() {
           style={styles.input}
           multiline={false}
         />
-        <TouchableOpacity
-          onPress={() => send(input)}
-          style={[styles.sendBtn, (isChatTyping || !input.trim() || hasBlank) && { opacity: 0.5 }]}
-          disabled={isChatTyping || hasBlank}
-          accessibilityLabel="Send"
-        >
-          <Ionicons name="send" size={18} color={colors.onPrimary} />
-        </TouchableOpacity>
+        {isChatTyping ? (
+          <TouchableOpacity onPress={stopChatReply} style={[styles.sendBtn, styles.stopBtn]} accessibilityRole="button" accessibilityLabel="Stop the reply">
+            <View style={styles.stopSquare} />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            onPress={() => send(input)}
+            style={[styles.sendBtn, (!input.trim() || hasBlank) && { opacity: 0.5 }]}
+            disabled={hasBlank}
+            accessibilityLabel="Send"
+          >
+            <Ionicons name="send" size={18} color={colors.onPrimary} />
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -288,7 +292,7 @@ const makeStyles = (c: Palette) => ({
   chat: { flex: 1 },
   welcome: { alignItems: "center" as const, padding: 24, gap: 8 },
   welcomeIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: c.primarySoft, alignItems: "center" as const, justifyContent: "center" as const },
-  welcomeTitle: { fontSize: 20, fontWeight: "700" as const, color: c.text, letterSpacing: -0.2 },
+  welcomeTitle: { ...display, fontSize: 36, lineHeight: 38, color: c.text },
   welcomeText: { fontSize: 14, color: c.textMuted, textAlign: "center" as const, lineHeight: 20, maxWidth: 420 },
   row: { flexDirection: "row" as const, alignItems: "flex-end" as const, marginVertical: 4 },
   rowUser: { justifyContent: "flex-end" as const },
@@ -307,4 +311,6 @@ const makeStyles = (c: Palette) => ({
   inputRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
   input: { flex: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.pill, fontSize: 15, color: c.text },
   sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: c.primary, alignItems: "center" as const, justifyContent: "center" as const },
+  stopBtn: { backgroundColor: c.text },
+  stopSquare: { width: 14, height: 14, borderRadius: 3, backgroundColor: c.background },
 });
