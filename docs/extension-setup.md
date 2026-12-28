@@ -31,6 +31,20 @@ This makes `extension/dist/` (the unpacked extension) and `public/ffhelper-exten
 Then open your league on sleeper.com. Pending trades show in the app's Trades tab within a few
 seconds, labelled "via browser extension".
 
+## Update it (version 1.1 adds sending trades)
+
+Download the zip again from the app, unzip it over the old folder, then click the reload arrow on
+the FF Helper card in `chrome://extensions`. Reload your sleeper.com tab afterwards.
+
+With 1.1, "Send in Sleeper" (trade ideas and graded trades) and "Accept" / "Decline" (offers you
+received) appear in the app on that computer. Each one asks you to confirm, then the extension
+makes that single request from your open sleeper.com tab with the tab's own sign-in, which is
+never saved or sent anywhere else.
+
+**Dry run** (see the exact request without sending anything): in the sleeper.com tab's developer
+console run `localStorage.setItem('ffh_trade_dry_run', '1')`, then press the button in FF Helper.
+Turn it off with `localStorage.removeItem('ffh_trade_dry_run')`.
+
 ## Test the Firestore rules (optional, needs Java)
 
 ```bash

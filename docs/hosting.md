@@ -1,7 +1,8 @@
 # Put the backend online for free
 
-The website (GitHub Pages) works on its own, but league activity, the server-built live
-scoreboard, waiver and trade tools and the chat need the backend. These steps put it on a free
+The website (GitHub Pages) works on its own (league activity and the live scoreboard are built
+in the browser from Sleeper's public data), but player stat lines, waiver and trade tools and the
+chat need the backend. These steps put it on a free
 host. **Nothing here costs money, and you never enter a card.**
 
 - The server runs with no AI (`LLM_PROVIDER=none`). People who want written explanations run a
@@ -33,7 +34,7 @@ host. **Nothing here costs money, and you never enter a card.**
 2. Name: `API_URL`. Value: the address from step 4, with no slash at the end. Save.
 3. Go to **Actions › Deploy to GitHub Pages › Run workflow** (or push to main).
 4. When it finishes, open <https://nityagehlot.github.io/Fantasy-Football-Helper/>. On the
-   Fantasy tab, league activity loads and the live scoreboard comes from the server. In the
+   Fantasy tab, player stat lines load and the live scoreboard comes from the server. In the
    Assistant tab the status shows "Computed answers · Set up AI" until you set up AI on your
    computer.
 

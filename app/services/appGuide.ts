@@ -20,7 +20,7 @@ export const GUIDE: GuideTopic[] = [
     title: 'See trade offers people send you (browser extension)',
     keywords: ['extension', 'chrome', 'offer', 'offers', 'pending', 'browser', 'plugin', 'install', 'connect'],
     answer:
-      "Sleeper only shares trade offers once they're accepted. The FF Helper browser extension (Chrome, Edge or Brave on a computer) notices the pending offers on sleeper.com and brings them to the Trades tab, graded. Set it up from the settings gear (top right) → Browser extension: download it, add it to Chrome, then click Connect this browser.",
+      "Sleeper only shares trade offers once they're accepted. The FF Helper browser extension (Chrome, Edge or Brave on a computer) notices the pending offers on sleeper.com and brings them to the Trades tab, graded. Set it up from the settings gear (top right) → Browser extension: download it, add it to Chrome, then click Connect this browser. With version 1.1 or later and sleeper.com open in the same browser, you can also tap Send in Sleeper on a trade idea, or Accept / Decline on an offer: FF Helper asks you to confirm, then the extension does it in Sleeper for you.",
   },
   {
     id: 'add-league',

@@ -114,6 +114,7 @@ export const TRADE_SCREEN_GUIDE = [
   'Each card shows who you give, who you get, and how both lineups change in points per week.',
   'Lock players you never want to trade with "Untouchable players" — they will be left out of every idea.',
   'Tap "Propose in Sleeper" for the steps and a ready-to-send message for the other manager.',
+  'On a computer with the FF Helper extension (1.1+) and sleeper.com open, "Send in Sleeper" sends it for you after you confirm.',
 ];
 
 export type TradeScan = {

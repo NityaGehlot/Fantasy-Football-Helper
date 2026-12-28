@@ -12,6 +12,7 @@ import { auth } from '../services/firebase';
 import { createPairing, unlinkDevice, watchLinkedDevices, type LinkedDevice } from '../services/extensionLink';
 import { formatCode, PAIRING_TTL_MS } from '../services/pairingCode';
 import { newlyLinked, seenAgo, setupSteps } from '../services/extensionTrades';
+import { extensionVersion, tradeButtonState } from '../services/sleeperTrades';
 import { radius, type Palette } from '../theme';
 
 // Under the site's base path (GitHub Pages serves the app at /Fantasy-Football-Helper/).
@@ -44,7 +45,8 @@ export default function ExtensionScreen() {
   const [now, setNow] = useState(Date.now());
   const [justLinked, setJustLinked] = useState(false);
   // Is the extension installed in this browser? (Its bridge marks the page; web only.)
-  const [installed, setInstalled] = useState(false);
+  const [installedVersion, setInstalledVersion] = useState<string | null>(null);
+  const installed = !!installedVersion;
   const [connecting, setConnecting] = useState(false);
   const [openHelp, setOpenHelp] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -55,7 +57,7 @@ export default function ExtensionScreen() {
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    const check = () => setInstalled(!!(globalThis as any).document?.documentElement?.getAttribute('data-ffh-extension'));
+    const check = () => setInstalledVersion(extensionVersion());
     check();
     const id = setInterval(check, 2000); // notices an install without reloading
     return () => clearInterval(id);
@@ -167,14 +169,23 @@ export default function ExtensionScreen() {
           <Text style={styles.promiseHead}>What it reads</Text>
           <Text style={styles.promiseItem}>Trade offers on sleeper.com, while you have it open</Text>
           <Text style={styles.promiseItem}>Who's in each offer and its status</Text>
+          <Text style={styles.promiseHead}>What it does for you</Text>
+          <Text style={styles.promiseItem}>Sends, accepts or declines a trade only when you confirm it here</Text>
         </View>
         <View style={styles.promiseCol}>
           <Text style={styles.promiseHead}>What it never touches</Text>
-          <Text style={styles.promiseItem}>Your Sleeper password or login</Text>
+          <Text style={styles.promiseItem}>Your Sleeper password</Text>
+          <Text style={styles.promiseItem}>Your Sleeper sign-in: it's used from your Sleeper tab, never saved or sent anywhere</Text>
           <Text style={styles.promiseItem}>Any other website</Text>
-          <Text style={styles.promiseItem}>Sending or accepting trades</Text>
         </View>
       </View>
+
+      {tradeButtonState(installedVersion, false) === 'update' && (
+        <Text style={styles.note}>
+          You have version {installedVersion}. Update to version 1.1 to send and answer trades from FF Helper: download it again
+          below, replace the old folder, then click the reload arrow on FF Helper in chrome://extensions and reload sleeper.com.
+        </Text>
+      )}
 
       <Text style={styles.h2}>Install it</Text>
       {Platform.OS === 'web' ? (
