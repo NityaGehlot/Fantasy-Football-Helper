@@ -203,11 +203,12 @@ export default function HomeScreen() {
       <View style={styles.container}>
         <View style={styles.columns}>
           <ScrollView style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
+            {/* Search, alerts about your players, what you follow, league news, then compare. */}
             <SearchBarAndFilter players={players} onSelect={openPlayer} />
-            {compareCard}
             {dropAlerts}
-            <LeagueNewsCarousel />
             <FavoritesNews players={players} />
+            <LeagueNewsCarousel />
+            {compareCard}
             <ExtensionPromoCard />
           </ScrollView>
           <ScrollView style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
@@ -223,10 +224,10 @@ export default function HomeScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
       <SearchBarAndFilter players={players} onSelect={openPlayer} />
       {dropAlerts}
-      <LeagueNewsCarousel />
       <FavoritesNews players={players} />
-      <ExtensionPromoCard />
+      <LeagueNewsCarousel />
       {compareCard}
+      <ExtensionPromoCard />
       {trendingSection}
       {tradeSheet}
     </ScrollView>
