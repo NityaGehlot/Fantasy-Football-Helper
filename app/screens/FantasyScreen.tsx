@@ -1361,7 +1361,21 @@ if (!activeLeagueId) {
               <Text style={styles.changeTeamText}>Change team</Text>
             </Pressable>
           </View>
-        ) : (
+        ) : null}
+        {/* Always there for your own team this season, not only when a lineup alert shows. */}
+        {myTeam && viewingName && isViewingMyTeam && isCurrentSeason && !!selectedSeasonLeagueId && (
+          <Pressable
+            onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId)).catch(() => undefined)}
+            accessibilityRole="link"
+            accessibilityLabel="Set my lineup in Sleeper (opens Sleeper)"
+            style={({ pressed, hovered }: any) => [styles.sleeperLineupBtn, (pressed || hovered) && { opacity: 0.88 }]}
+          >
+            <Ionicons name="swap-vertical" size={15} color={colors.onPrimary} />
+            <Text style={styles.sleeperLineupText}>Set my lineup in Sleeper</Text>
+            <Ionicons name="open-outline" size={13} color={colors.onPrimary} />
+          </Pressable>
+        )}
+        {myTeam && viewingName ? null : (
           <View style={{ gap: 8 }}>
             <Pressable
               onPress={() => setTeamPickerOpen(true)}
@@ -1743,6 +1757,8 @@ const makeStyles = (c: Palette) => ({
   myTeamName: { fontSize: 17, fontWeight: '700' as const, color: c.text, letterSpacing: -0.2 },
   changeTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
   changeTeamText: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  sleeperLineupBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, backgroundColor: c.primary, borderRadius: radius.pill, paddingVertical: 9, marginTop: 10 },
+  sleeperLineupText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 13 },
   chooseTeamBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: c.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
   chooseTeamText: { color: c.onPrimary, fontWeight: '700' as const, fontSize: 15 },
   pickerOverlay: { flex: 1, backgroundColor: c.overlay, alignItems: 'center' as const, justifyContent: 'center' as const, padding: 20 },

@@ -43,6 +43,7 @@ export type ChatMessage = {
   system?: 'join';
   createdAt: number | null;
   deleted?: boolean;
+  editedAt?: number | null;
 };
 
 export type ChatState = { lastReadAt: number | null; muted: boolean };
@@ -178,6 +179,7 @@ export function listenMessages(chatId: string, cb: (messages: ChatMessage[]) => 
             system: m.system === 'join' ? 'join' : undefined,
             createdAt: millis(m.createdAt),
             deleted: m.deleted === true,
+            editedAt: millis(m.editedAt),
           };
         })
       ),
@@ -199,6 +201,17 @@ export async function sendMessage(chatId: string, uid: string, text: string, tra
     lastMessageFrom: uid,
     lastMessagePreview: clean.slice(0, 120),
   }).catch(() => undefined);
+}
+
+export async function editMessage(chatId: string, messageId: string, text: string): Promise<void> {
+  const clean = cleanText(text);
+  if (!clean) throw new Error('Messages need 1 to 1,000 characters.');
+  await updateDoc(doc(db, 'chats', chatId, 'messages', messageId), { text: clean, editedAt: serverTimestamp() });
+  // Keep the chat list's preview in step when it was the newest message.
+  const newest = await getDocs(query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'desc'), limit(1))).catch(() => null);
+  if (newest?.docs[0]?.id === messageId) {
+    await updateDoc(doc(db, 'chats', chatId), { lastMessagePreview: clean.slice(0, 120) }).catch(() => undefined);
+  }
 }
 
 export async function deleteMessage(chatId: string, messageId: string): Promise<void> {

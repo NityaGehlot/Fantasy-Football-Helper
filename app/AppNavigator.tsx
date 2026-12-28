@@ -228,8 +228,8 @@ function AccountMenu() {
 // screens stay narrow enough that lines don't run on. Phones are always full width.
 // Dashboards and the Messages split view fill the window (up to a very wide monitor).
 const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
-const WIDE_SCREENS = new Set(['Trades']);
-const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'Following', 'LocalAi']);
+const WIDE_SCREENS = new Set(['Following', 'Trades']);
+const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'LocalAi']);
 // The player page uses two columns on laptops, so it gets more room than a plain screen.
 const PROFILE_SCREENS = new Set(['PlayerDetails']);
 

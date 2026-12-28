@@ -67,3 +67,23 @@ test("only chats you can open count toward the unread badge", () => {
   assert.equal(reachableChat({ kind: "dm", members: ["bob", "me"] }, claims, "me"), true);
   assert.equal(reachableChat({ kind: "dm", members: ["gone", "me"] }, claims, "me"), false);
 });
+
+test("edit/delete: only your own, real, not-yet-deleted messages", async () => {
+  const { canChangeMessage } = await import("../app/services/leagueChatCore");
+  assert.equal(canChangeMessage({ from: "me", text: "hi" }, "me"), true);
+  assert.equal(canChangeMessage({ from: "you", text: "hi" }, "me"), false);
+  assert.equal(canChangeMessage({ from: "me", text: "", deleted: true }, "me"), false);
+  assert.equal(canChangeMessage({ from: "me", text: "Alex joined", system: "join" }, "me"), false);
+  assert.equal(canChangeMessage({ from: "me", text: "hi" }, null), false);
+});
+
+test("firestore.rules: editing changes only text + editedAt, on your own live message", () => {
+  const rules = require("fs").readFileSync("firestore.rules", "utf8");
+  const edit = rules.slice(rules.indexOf("// Editing your own message"));
+  assert.ok(rules.includes("// Editing your own message"));
+  assert.match(edit, /resource\.data\.from == request\.auth\.uid/);
+  assert.match(edit, /affectedKeys\(\)\.hasOnly\(\['text', 'editedAt'\]\)/);
+  assert.match(edit, /request\.resource\.data\.editedAt == request\.time/);
+  assert.match(edit, /request\.resource\.data\.text\.size\(\) >= 1 && request\.resource\.data\.text\.size\(\) <= 1000/);
+  assert.match(edit, /resource\.data\.get\('deleted', false\) != true/);
+});

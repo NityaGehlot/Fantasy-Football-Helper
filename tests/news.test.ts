@@ -80,3 +80,18 @@ test("player news fills the pool without repeating ESPN headlines", () => {
   ];
   assert.deepEqual(mergeNewsPools(espn, extra).map(a => a.id), ["e1", "p2"]);
 });
+
+test("date-only news dates count by the reader's calendar days, not midnight UTC", () => {
+  const prevTz = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    const now = Date.parse("2026-12-28T00:34:00Z"); // Sun Dec 27, 7:34pm in New York
+    assert.equal(timeAgo("2026-12-27", now), "Today");
+    assert.equal(timeAgo("2026-12-26", now), "Yesterday");
+    assert.equal(timeAgo("2026-12-24", now), "3d ago");
+    // Dated by UTC late in the US evening: never "in the future"
+    assert.equal(timeAgo("2026-12-28", now), "Today");
+  } finally {
+    process.env.TZ = prevTz;
+  }
+});

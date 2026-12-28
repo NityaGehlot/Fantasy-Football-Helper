@@ -181,6 +181,13 @@ service cloud.firestore {
           && request.resource.data.deleted == true
           && request.resource.data.text == ''
           && !('trade' in request.resource.data);
+        // Editing your own message: new text only (1-1000 characters), stamped with the edit time.
+        allow update: if signedIn() && resource.data.from == request.auth.uid && !('system' in resource.data)
+          && resource.data.get('deleted', false) != true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+          && request.resource.data.editedAt == request.time;
       }
     }
 

@@ -149,6 +149,17 @@ export async function fillMissingImages(feed: LeagueNewsFeed): Promise<LeagueNew
 }
 
 export function timeAgo(iso: string, now = Date.now()): string {
+  // Most news only has a date ("2026-12-27"). Read as an instant that's midnight UTC, i.e. the
+  // previous evening in the US, so count calendar days in the reader's own time zone instead.
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim());
+  if (day) {
+    const then = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+    const today = new Date(now);
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const days = Math.round((todayMidnight.getTime() - then.getTime()) / 86400000);
+    if (days <= 0) return 'Today';
+    return days === 1 ? 'Yesterday' : `${days}d ago`;
+  }
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
   const mins = Math.max(0, Math.round((now - t) / 60000));

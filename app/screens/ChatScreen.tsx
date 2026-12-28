@@ -4,12 +4,17 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { enterKeyAction, insertNewline } from '../services/composerKeys';
+
+// A browser with a real keyboard and mouse: Enter sends there (phones keep Return = new line).
+const IS_COMPUTER =
+  Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 import { Ionicons } from '../components/Icon';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useChat } from '../context/ChatContext';
-import { blockUser, deleteMessage, listenMessages, sendMessage, setMuted, unblockUser, type ChatMessage } from '../services/leagueChat';
-import { MAX_MESSAGE_LENGTH, cleanText, visibleMessages, type TradeCard } from '../services/leagueChatCore';
+import { blockUser, deleteMessage, editMessage, listenMessages, sendMessage, setMuted, unblockUser, type ChatMessage } from '../services/leagueChat';
+import { MAX_MESSAGE_LENGTH, cleanText, visibleMessages, type TradeCard, canChangeMessage } from '../services/leagueChatCore';
 import TradeCardView from '../components/TradeCardView';
 import { radius, type Palette } from '../theme';
 
@@ -36,6 +41,9 @@ export function ChatPane({ chatId, draftTrade, embedded = false }: { chatId: str
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<TradeCard | null>(draftTrade ?? null);
   const [selected, setSelected] = useState<string | null>(null);
+  // Message being edited (its text is in the box), and the one under the mouse.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -87,18 +95,48 @@ myUid ? (
   }, [embedded, navigation, title, muted, isBlocked, otherUid, myUid, chatId, colors]);
 
   const shown = useMemo(() => visibleMessages(messages, blocked), [messages, blocked]);
-  const canSend = !!myClaim && !isBlocked && !sending && (!!cleanText(text) || !!draft);
+  const canSend = !!myClaim && !isBlocked && !sending && (!!cleanText(text) || (!editing && !!draft));
+
+  const startEdit = (m: ChatMessage) => {
+    setEditing(m.id);
+    setText(m.text);
+    setSelected(null);
+    setError(null);
+  };
+  const cancelEdit = () => {
+    setEditing(null);
+    setText('');
+  };
+  const remove = (m: ChatMessage) => {
+    setSelected(null);
+    const ok = Platform.OS !== 'web' || typeof window === 'undefined' || window.confirm('Delete this message? Everyone will see "Message deleted".');
+    if (!ok) return;
+    if (editing === m.id) cancelEdit();
+    deleteMessage(chatId, m.id).catch(() => setError("Couldn't delete that message. Check your connection."));
+  };
 
   const send = async () => {
     if (!myUid || !canSend) return;
     setSending(true);
     setError(null);
     try {
+      if (editing) {
+        await editMessage(chatId, editing, text);
+        setEditing(null);
+        setText('');
+        return;
+      }
       await sendMessage(chatId, myUid, text, draft ?? undefined);
       setText('');
       setDraft(null);
     } catch (e: any) {
-      setError(e?.message?.includes('1,000') ? e.message : "Couldn't send. Check your connection, or this person may have blocked you.");
+      setError(
+        e?.message?.includes('1,000')
+          ? e.message
+          : editing
+            ? "Couldn't save your edit. Check your connection and try again."
+            : "Couldn't send. Check your connection, or this person may have blocked you."
+      );
     } finally {
       setSending(false);
     }
@@ -129,13 +167,21 @@ myUid ? (
         {shown.map(m => {
           if (m.system === 'join') return <Text key={m.id} style={styles.system}>{m.text}</Text>;
           const mine = m.from === myUid;
+          const changeable = canChangeMessage(m, myUid);
+          // Edit/Delete: on hover with a mouse, or after a long press on a phone.
+          const showActions = changeable && ((IS_COMPUTER && hovered === m.id) || selected === m.id);
           return (
-            <View key={m.id} style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
+            <Pressable
+              key={m.id}
+              style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}
+              onHoverIn={() => setHovered(m.id)}
+              onHoverOut={() => setHovered(h => (h === m.id ? null : h))}
+            >
               {!mine && !isDm && <Text style={styles.from}>{nameOf(m.from)}</Text>}
               <Pressable
-                onLongPress={() => mine && !m.deleted && setSelected(selected === m.id ? null : m.id)}
+                onLongPress={() => changeable && setSelected(selected === m.id ? null : m.id)}
                 onPress={() => selected && setSelected(null)}
-                style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+                style={[styles.bubble, mine ? styles.mine : styles.theirs, editing === m.id && styles.editingBubble]}
               >
                 {m.deleted ? (
                   <Text style={[styles.text, styles.deleted]}>Message deleted</Text>
@@ -146,14 +192,26 @@ myUid ? (
                   </>
                 )}
               </Pressable>
-              <Text style={styles.time}>{clock(m.createdAt)}</Text>
-              {selected === m.id && (
-                <Pressable style={styles.deleteBtn} onPress={() => { deleteMessage(chatId, m.id).catch(() => undefined); setSelected(null); }}>
-                  <Ionicons name="trash-outline" size={14} color={colors.danger} />
-                  <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
-                </Pressable>
-              )}
-            </View>
+              <View style={styles.metaRow}>
+                {changeable && (
+                  // Always laid out so the row doesn't jump on hover; hidden and unclickable until shown.
+                  <View style={[styles.actions, !showActions && styles.actionsHidden]} pointerEvents={showActions ? 'auto' : 'none'}>
+                    <Pressable style={styles.actionBtn} onPress={() => startEdit(m)} accessibilityRole="button" accessibilityLabel="Edit message">
+                      <Ionicons name="create-outline" size={14} color={colors.textMuted} />
+                      <Text style={styles.actionText}>Edit</Text>
+                    </Pressable>
+                    <Pressable style={styles.actionBtn} onPress={() => remove(m)} accessibilityRole="button" accessibilityLabel="Delete message">
+                      <Ionicons name="trash-outline" size={14} color={colors.danger} />
+                      <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
+                    </Pressable>
+                  </View>
+                )}
+                <Text style={styles.time}>
+                  {clock(m.createdAt)}
+                  {m.editedAt && !m.deleted ? ' · edited' : ''}
+                </Text>
+              </View>
+            </Pressable>
           );
         })}
       </ScrollView>
@@ -172,19 +230,47 @@ myUid ? (
       ) : isBlocked ? (
         <Text style={styles.notice}>You blocked this person. Unblock them (top right) to chat.</Text>
       ) : (
+        <View>
+        {editing && (
+          <View style={styles.editBar}>
+            <Ionicons name="create-outline" size={15} color={colors.primary} />
+            <Text style={styles.editBarText}>Editing message{IS_COMPUTER ? ' · Enter to save, Esc to cancel' : ''}</Text>
+            <Pressable onPress={cancelEdit} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.editCancel}>Cancel</Text>
+            </Pressable>
+          </View>
+        )}
         <View style={styles.composer}>
           <TextInput
             value={text}
             onChangeText={t => setText(t.slice(0, MAX_MESSAGE_LENGTH))}
-            placeholder={draft ? 'Add a note about the trade' : 'Message'}
+            placeholder={editing ? 'Edit your message' : draft ? 'Add a note about the trade' : 'Message'}
             placeholderTextColor={colors.textSubtle}
             style={styles.input}
             multiline
-            onSubmitEditing={send}
+            onKeyPress={(e: any) => {
+              const ev = e.nativeEvent ?? {};
+              if (ev.key === 'Escape' && editing) {
+                e.preventDefault?.();
+                return cancelEdit();
+              }
+              const action = enterKeyAction(ev, IS_COMPUTER);
+              if (action === 'default') return;
+              e.preventDefault?.();
+              if (action === 'send') return void send();
+              // Cmd/Ctrl+Enter: add a line break at the cursor
+              const el = ev.target as HTMLTextAreaElement | undefined;
+              const start = el?.selectionStart ?? text.length;
+              const end = el?.selectionEnd ?? start;
+              const next = insertNewline(text, start, end);
+              setText(next.text.slice(0, MAX_MESSAGE_LENGTH));
+              requestAnimationFrame(() => el?.setSelectionRange?.(next.cursor, next.cursor));
+            }}
           />
-          <Pressable style={[styles.send, !canSend && { opacity: 0.4 }]} onPress={send} disabled={!canSend} accessibilityLabel="Send">
-            <Ionicons name="send" size={18} color={colors.onPrimary} />
+          <Pressable style={[styles.send, !canSend && { opacity: 0.4 }]} onPress={send} disabled={!canSend} accessibilityLabel={editing ? 'Save edit' : 'Send'}>
+            <Ionicons name={editing ? 'checkmark' : 'send'} size={18} color={colors.onPrimary} />
           </Pressable>
+        </View>
         </View>
       )}
     </KeyboardAvoidingView>
@@ -206,7 +292,15 @@ const makeStyles = (c: Palette) => ({
   text: { fontSize: 15, color: c.text, lineHeight: 20 },
   deleted: { fontStyle: 'italic' as const, color: c.textMuted },
   time: { fontSize: 11, color: c.textSubtle, marginTop: 2, marginHorizontal: 4 },
-  deleteBtn: { flexDirection: 'row' as const, gap: 4, alignItems: 'center' as const, paddingVertical: 4 },
+  metaRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  actions: { flexDirection: 'row' as const, gap: 10 },
+  actionsHidden: { opacity: 0 },
+  actionBtn: { flexDirection: 'row' as const, gap: 3, alignItems: 'center' as const, paddingVertical: 2 },
+  actionText: { fontSize: 12, fontWeight: '700' as const, color: c.textMuted },
+  editingBubble: { opacity: 0.6 },
+  editBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.primarySoft },
+  editBarText: { flex: 1, fontSize: 13, fontWeight: '600' as const, color: c.text },
+  editCancel: { fontSize: 13, fontWeight: '700' as const, color: c.primary },
   draft: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-start' as const, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface },
   error: { color: c.danger, fontSize: 12, paddingHorizontal: 14, paddingTop: 6, backgroundColor: c.surface },
   notice: { textAlign: 'center' as const, color: c.textMuted, padding: 14, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface },

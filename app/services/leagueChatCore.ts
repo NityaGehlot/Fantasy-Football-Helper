@@ -80,3 +80,8 @@ export function reachableChat(chat: { kind: string; members: string[] }, claims:
   const other = chat.members.find(m => m !== myUid);
   return !!other && claims.some(c => c.uid === other);
 }
+
+/** You can edit or delete your own messages, unless already deleted or a join notice. */
+export function canChangeMessage(m: { from: string; text: string; deleted?: boolean; system?: string }, myUid: string | null): boolean {
+  return !!myUid && m.from === myUid && !m.deleted && !m.system;
+}

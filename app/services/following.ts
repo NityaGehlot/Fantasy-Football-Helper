@@ -72,3 +72,81 @@ export function groupFollowing(
   ];
   return groups.filter(g => g.players.length > 0);
 }
+
+// ---------- Team names and colors (for the team picker) ----------
+
+/** City, nickname and main color for each NFL team. */
+export const NFL_TEAM_INFO: Record<string, { city: string; name: string; color: string }> = {
+  ARI: { city: 'Arizona', name: 'Cardinals', color: '#97233F' },
+  ATL: { city: 'Atlanta', name: 'Falcons', color: '#A71930' },
+  BAL: { city: 'Baltimore', name: 'Ravens', color: '#241773' },
+  BUF: { city: 'Buffalo', name: 'Bills', color: '#00338D' },
+  CAR: { city: 'Carolina', name: 'Panthers', color: '#0085CA' },
+  CHI: { city: 'Chicago', name: 'Bears', color: '#0B162A' },
+  CIN: { city: 'Cincinnati', name: 'Bengals', color: '#FB4F14' },
+  CLE: { city: 'Cleveland', name: 'Browns', color: '#311D00' },
+  DAL: { city: 'Dallas', name: 'Cowboys', color: '#003594' },
+  DEN: { city: 'Denver', name: 'Broncos', color: '#FB4F14' },
+  DET: { city: 'Detroit', name: 'Lions', color: '#0076B6' },
+  GB: { city: 'Green Bay', name: 'Packers', color: '#203731' },
+  HOU: { city: 'Houston', name: 'Texans', color: '#03202F' },
+  IND: { city: 'Indianapolis', name: 'Colts', color: '#002C5F' },
+  JAX: { city: 'Jacksonville', name: 'Jaguars', color: '#006778' },
+  KC: { city: 'Kansas City', name: 'Chiefs', color: '#E31837' },
+  LAC: { city: 'Los Angeles', name: 'Chargers', color: '#0080C6' },
+  LAR: { city: 'Los Angeles', name: 'Rams', color: '#003594' },
+  LV: { city: 'Las Vegas', name: 'Raiders', color: '#000000' },
+  MIA: { city: 'Miami', name: 'Dolphins', color: '#008E97' },
+  MIN: { city: 'Minnesota', name: 'Vikings', color: '#4F2683' },
+  NE: { city: 'New England', name: 'Patriots', color: '#002244' },
+  NO: { city: 'New Orleans', name: 'Saints', color: '#D3BC8D' },
+  NYG: { city: 'New York', name: 'Giants', color: '#0B2265' },
+  NYJ: { city: 'New York', name: 'Jets', color: '#125740' },
+  PHI: { city: 'Philadelphia', name: 'Eagles', color: '#004C54' },
+  PIT: { city: 'Pittsburgh', name: 'Steelers', color: '#FFB612' },
+  SEA: { city: 'Seattle', name: 'Seahawks', color: '#002244' },
+  SF: { city: 'San Francisco', name: '49ers', color: '#AA0000' },
+  TB: { city: 'Tampa Bay', name: 'Buccaneers', color: '#D50A0A' },
+  TEN: { city: 'Tennessee', name: 'Titans', color: '#4B92DB' },
+  WAS: { city: 'Washington', name: 'Commanders', color: '#5A1414' },
+};
+
+export const teamLogoUrl = (team: string) => `https://static.www.nfl.com/t_q-best/league/api/clubs/logos/${team.trim().toUpperCase()}`;
+
+// ---------- Search players to follow ----------
+
+export type FollowSearchResult = { id: string; name: string; position: string; team: string };
+
+/** Fantasy-relevant players (and team defenses) whose name matches `query`, best-known first. */
+export function searchPlayersToFollow(players: Record<string, any>, query: string, limit = 8): FollowSearchResult[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const positions = new Set<string>(FOLLOW_POSITIONS);
+  const hits: { r: FollowSearchResult; score: number; rank: number }[] = [];
+  for (const [id, p] of Object.entries(players)) {
+    const pos = positionOf(p);
+    if (!positions.has(pos)) continue;
+    const team = String(p?.team ?? '').toUpperCase();
+    if (!team) continue;
+    const info = pos === 'DEF' ? NFL_TEAM_INFO[team] : undefined;
+    const name =
+      pos === 'DEF'
+        ? info ? `${info.city} ${info.name}` : `${team} DEF`
+        : String(p?.full_name || [p?.first_name, p?.last_name].filter(Boolean).join(' '));
+    if (!name) continue;
+    const lower = name.toLowerCase();
+    const words = lower.split(/\s+/);
+    let score = -1;
+    if (lower === q || words.some(w => w === q)) score = 0; // a whole name or word ("smith")
+    else if (lower.startsWith(q) || words.some(w => w.startsWith(q))) score = 1; // a prefix ("smi")
+    else if (pos === 'DEF' && team.toLowerCase() === q) score = 0;
+    else if (lower.includes(q)) score = 2;
+    if (score < 0) continue;
+    const rank = Number(p?.search_rank);
+    hits.push({ r: { id, name, position: pos, team }, score, rank: Number.isFinite(rank) ? rank : 9_999_999 });
+  }
+  return hits
+    .sort((a, b) => a.score - b.score || a.rank - b.rank || a.r.name.localeCompare(b.r.name))
+    .slice(0, limit)
+    .map(h => h.r);
+}
