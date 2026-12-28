@@ -62,8 +62,9 @@ function ThemedApp() {
   return (
     <PaperProvider theme={paperTheme}>
       {process.env.EXPO_PUBLIC_PREVIEW === '1' && <PreviewBar />}
-      <WakeBanner />
+      {/* The server starts waking at launch either way; the banner only matters once signed in. */}
       <AuthGate>
+        <WakeBanner />
         <AppNavigator />
       </AuthGate>
     </PaperProvider>

@@ -1,4 +1,4 @@
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image, useWindowDimensions } from "react-native";
 import { useEffect, useState } from "react";
 import { Ionicons } from '../components/Icon';
 import {
@@ -185,7 +185,7 @@ export default function LoginScreen() {
   const strength = passwordStrength(newPassword);
 
   const titles: Record<View_, [string, string]> = {
-    signin: ["Welcome back", "Sign in to manage your fantasy team"],
+    signin: ["Welcome back", "Sign in to Fantasy Football Helper"],
     register: ["Create your account", "Track your Sleeper leagues and get AI advice"],
     forgot: ["Reset your password", "Enter your account email and we'll send you a reset link."],
     sent: ["Check your email", ""],
@@ -193,10 +193,12 @@ export default function LoginScreen() {
     done: ["Password updated", "You can now sign in with your new password."],
   };
   const [title, subtitle] = titles[view];
+  // On a phone the card frame only eats width: the page itself is the card.
+  const narrow = useWindowDimensions().width < 480;
 
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <View style={styles.card}>
+      <View style={[styles.card, narrow && styles.cardFlat]}>
         {view === "signin" || view === "register" ? (
           <Image source={require("../../assets/brand/ext-128.png")} style={styles.logoImage} accessibilityLabel="FF Helper logo" />
         ) : (
@@ -204,7 +206,6 @@ export default function LoginScreen() {
             <Ionicons name={view === "sent" ? "mail-open-outline" : view === "done" ? "checkmark-circle-outline" : "key-outline"} size={26} color="#b7afff" />
           </View>
         )}
-        <Text style={styles.brand}>Fantasy Football Helper</Text>
         <Text style={styles.title}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
 
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
     borderColor: "#2a2d36",
     boxShadow: "0px 20px 40px rgba(0,0,0,0.4)",
   },
-  logoImage: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, marginBottom: 10 },
+  logoImage: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, marginBottom: 14 },
   logo: {
     alignSelf: "center",
     width: 52,
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  brand: { color: "#8b909b", textAlign: "center", fontSize: 12, fontWeight: "700", letterSpacing: 0 },
+  cardFlat: { padding: 8, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
   title: { fontSize: 24, fontWeight: "800", color: "#e5e7eb", textAlign: "center", marginTop: 6 },
   subtitle: { color: "#9ca3af", textAlign: "center", marginTop: 6, marginBottom: 4, lineHeight: 20 },
   body: { color: "#c9ccd4", textAlign: "center", lineHeight: 21, marginTop: 8 },
