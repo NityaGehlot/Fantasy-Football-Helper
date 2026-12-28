@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ordinal, rankTeams, rankTier, teamProfile, rankProfile, usageRows, teamLeaders, fantasySplit, depthGroups, gameLog,
+  ordinal, rankTeams, rankTier, teamProfile, rankProfile, usageRows, teamLeaders, fantasySplit, depthGroups, gameLog, shortName,
 } from "../app/services/teamStats";
 
 test("ordinal suffixes", () => {
@@ -134,4 +134,10 @@ test("game log: a played week with no sacks or takeaways shows 0, not blank", ()
   assert.equal(log[0].sacks, 0);
   assert.equal(log[0].takeaways, 0);
   assert.equal(log[0].result, "L");
+});
+
+test('shortName keeps the last name and suffix, shortens the first name', () => {
+  assert.equal(shortName('Luther Burden III'), 'L. Burden III');
+  assert.equal(shortName('Caleb Williams'), 'C. Williams');
+  assert.equal(shortName('Tyson'), 'Tyson');
 });

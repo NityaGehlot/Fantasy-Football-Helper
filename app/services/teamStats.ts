@@ -210,3 +210,11 @@ export function sumWeeks(weeks: any[][], team: string): { players: any[]; teamTo
   }
   return { players: [...byPlayer.values()], teamTotals };
 }
+
+// "Luther Burden III" -> "L. Burden III", for narrow tables.
+export function shortName(name: string): string {
+  const parts = String(name || '').trim().split(/\s+/);
+  if (parts.length < 2) return name;
+  return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+}
+

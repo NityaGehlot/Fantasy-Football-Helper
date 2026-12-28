@@ -10,7 +10,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { getPositionColor, radius, type Palette } from '../theme';
 import { getPlayersFromGithub } from '../services/sleeperAPI';
 import { teamLogoUrl, textOn } from '../services/following';
-import { ordinal, rankTier, type MetricGroup, type RankedMetric, type UsageRow } from '../services/teamStats';
+import { ordinal, rankTier, shortName, type MetricGroup, type RankedMetric, type UsageRow } from '../services/teamStats';
 import {
   getTeamDepth, getTeamOverview, getTeamPlayers, type TeamOverview, type TeamPlayers, type UsageScope,
 } from '../services/teamPageData';
@@ -308,6 +308,11 @@ const TABLES: { title: string; positions: string[]; cols: string; sortKey?: stri
 
 function UsageTables({ usage, onOpen }: { usage: TeamPlayers; onOpen: (id: string) => void }) {
   const styles = useThemedStyles(makeStyles);
+  // On a phone: short names, narrower number columns, and a table that scrolls sideways
+  // instead of cutting off its last columns.
+  const narrow = useWindowDimensions().width < 600;
+  const thS = narrow ? [styles.th, styles.thNarrow] : styles.th;
+  const tdS = narrow ? [styles.td, styles.tdNarrow] : styles.td;
   const tables = useMemo(
     () =>
       TABLES.map(t => {
@@ -327,26 +332,30 @@ function UsageTables({ usage, onOpen }: { usage: TeamPlayers; onOpen: (id: strin
           <View key={t.title} style={styles.section}>
             <Text style={styles.sectionTitle}>{t.title}</Text>
             <View style={styles.table}>
+              <ScrollView horizontal={narrow} scrollEnabled={narrow} showsHorizontalScrollIndicator={false} contentContainerStyle={narrow ? undefined : { flexGrow: 1 }}>
+              <View style={{ flexGrow: 1 }}>
               <View style={styles.tableHead}>
-                <Text style={[styles.th, styles.nameCol]}>Player</Text>
+                <Text style={[styles.th, styles.nameCol, narrow && styles.nameColNarrow]}>Player</Text>
                 <View style={styles.numCols}>
-                  <Text style={styles.th} accessibilityLabel="Games played">GP</Text>
-                  {cols.map(c => <Text key={c.label} style={styles.th} accessibilityLabel={c.title}>{c.label}</Text>)}
-                  {showPts && <Text style={[styles.th, styles.ptsCol]} accessibilityLabel="PPR fantasy points">Pts</Text>}
+                  <Text style={thS} accessibilityLabel="Games played">GP</Text>
+                  {cols.map(c => <Text key={c.label} style={thS} accessibilityLabel={c.title}>{c.label}</Text>)}
+                  {showPts && <Text style={[thS, styles.ptsCol]} accessibilityLabel="PPR fantasy points">Pts</Text>}
                 </View>
               </View>
               {t.rows.map(r => (
-                <Pressable key={r.id} style={styles.tr} onPress={() => onOpen(r.id)} accessibilityRole="button">
-                  <View style={[styles.nameCol, styles.nameCell]}>
-                    <Text style={styles.playerName} numberOfLines={1}>{r.name}</Text>
+                <Pressable key={r.id} style={styles.tr} onPress={() => onOpen(r.id)} accessibilityRole="button" accessibilityLabel={r.name}>
+                  <View style={[styles.nameCol, narrow && styles.nameColNarrow, styles.nameCell]}>
+                    <Text style={styles.playerName} numberOfLines={1}>{narrow ? shortName(r.name) : r.name}</Text>
                   </View>
                   <View style={styles.numCols}>
-                    <Text style={styles.td}>{r.gp}</Text>
-                    {cols.map(c => <Text key={c.label} style={styles.td}>{c.get(r)}</Text>)}
-                    {showPts && <Text style={[styles.td, styles.ptsCol, styles.ptsVal]}>{r.points.toFixed(1)}</Text>}
+                    <Text style={tdS}>{r.gp}</Text>
+                    {cols.map(c => <Text key={c.label} style={tdS}>{c.get(r)}</Text>)}
+                    {showPts && <Text style={[tdS, styles.ptsCol, styles.ptsVal]}>{r.points.toFixed(1)}</Text>}
                   </View>
                 </Pressable>
               ))}
+              </View>
+              </ScrollView>
             </View>
           </View>
         );
@@ -483,6 +492,9 @@ const makeStyles = (c: Palette) => ({
   tr: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border },
   td: { width: 52, textAlign: 'right' as const, fontSize: 13, color: c.text, fontVariant: ['tabular-nums'] as any },
   nameCol: { flex: 1, minWidth: 110, textAlign: 'left' as const },
+  nameColNarrow: { flex: 0, width: 112, minWidth: 112 },
+  thNarrow: { width: 42 },
+  tdNarrow: { width: 42 },
   nameCell: { paddingRight: 8 },
   playerName: { fontSize: 13.5, fontWeight: '700' as const, color: c.text },
   numCols: { flexDirection: 'row' as const, alignItems: 'center' as const },
