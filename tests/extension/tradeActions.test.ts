@@ -66,3 +66,9 @@ test('versions and messages', () => {
   assert.match(tradeResultText({ ok: false, error: 'signed_out' }, 'propose', 'X'), /Reload your Sleeper tab/);
   assert.match(tradeResultText({ ok: false, error: 'sleeper_error', message: 'Trade deadline passed' }, 'propose', 'X'), /Trade deadline passed/);
 });
+
+import { TRADE_PAGE_TIMEOUT_MS, TRADE_RELAY_TIMEOUT_MS, TRADE_APP_TIMEOUT_MS } from "../../extension/src/tradeActions";
+test('each hop gives up before the one waiting on it, so a late answer is never mistaken for none', () => {
+  assert.ok(TRADE_PAGE_TIMEOUT_MS < TRADE_RELAY_TIMEOUT_MS);
+  assert.ok(TRADE_RELAY_TIMEOUT_MS < TRADE_APP_TIMEOUT_MS);
+});

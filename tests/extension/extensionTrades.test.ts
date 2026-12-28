@@ -51,3 +51,14 @@ test("a browser counts as just linked when it's new or its link time changed", (
   assert.equal(newlyLinked(before, [{ id: "e1", linkedAt: 100 }, { id: "e2", linkedAt: 5 }]), true);
   assert.equal(newlyLinked(before, []), false);
 });
+
+import { offerExtras } from "../../app/services/extensionTrades";
+test('offer extras list picks and FAAB on each side', () => {
+  const x = offerExtras(
+    [{ season: '2027', round: 1, owner_id: 2, previous_owner_id: 1 }, { season: '2027', round: 3, owner_id: 1, previous_owner_id: 2 }],
+    [{ sender: 1, receiver: 2, amount: 15 }, { sender: 2, receiver: 1, amount: 5 }],
+    1
+  );
+  assert.deepEqual(x, { give: ['2027 1st round pick', '$15 FAAB'], get: ['2027 3rd round pick', '$5 FAAB'] });
+  assert.deepEqual(offerExtras(undefined, undefined, 1), { give: [], get: [] });
+});

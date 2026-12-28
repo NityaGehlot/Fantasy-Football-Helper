@@ -58,3 +58,10 @@ test('request ids are unique', () => {
   assert.notEqual(newRequestId(), newRequestId());
   assert.ok(newRequestId().length <= 64);
 });
+
+test('accept/decline confirm names draft picks and FAAB too', () => {
+  assert.equal(
+    confirmTradeText('accept', 'T', ['Travis Kelce'], ['CeeDee Lamb'], { give: ['2027 1st round pick', '$15 FAAB'], get: [] }),
+    'Accept this trade from T?\n\nYou give: Travis Kelce, 2027 1st round pick, $15 FAAB\nYou get: CeeDee Lamb'
+  );
+});

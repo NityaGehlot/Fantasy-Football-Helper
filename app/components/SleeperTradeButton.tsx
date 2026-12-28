@@ -29,13 +29,15 @@ type Props = {
   /** accept / reject only */
   transactionId?: string;
   leg?: number;
+  /** Draft picks / FAAB that also move, named in the confirm */
+  extras?: { give: string[]; get: string[] };
   onDone?: (r: TradeResult) => void;
 };
 
 const LABEL: Record<TradeAction['kind'], string> = { propose: 'Send in Sleeper', accept: 'Accept', reject: 'Decline' };
 const ICON: Record<TradeAction['kind'], string> = { propose: 'paper-plane', accept: 'checkmark', reject: 'close' };
 
-export default function SleeperTradeButton({ kind, leagueId, partner, myRosterId, give, get, transactionId, leg, onDone }: Props) {
+export default function SleeperTradeButton({ kind, leagueId, partner, myRosterId, give, get, transactionId, leg, extras, onDone }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<any>();
@@ -75,7 +77,7 @@ export default function SleeperTradeButton({ kind, leagueId, partner, myRosterId
         // Couldn't refresh rosters: Sleeper itself refuses a trade whose players moved.
       }
     }
-    const ok = (globalThis as any).confirm?.(confirmTradeText(kind, partner.teamName, give.map(p => p.name), get.map(p => p.name)));
+    const ok = (globalThis as any).confirm?.(confirmTradeText(kind, partner.teamName, give.map(p => p.name), get.map(p => p.name), extras));
     if (!ok) return;
     // Sleeper answers an offer for the current week ("leg") unless we were told it.
     let week = Number(leg) || 0;

@@ -11,6 +11,7 @@ import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLeagueTeams, gradeTradeOffer, type LeagueTeamRoster, type PendingOffer, type TradeGrade } from '../services/tradeGrader';
 import TradeGradeCard from './TradeGradeCard';
+import { offerExtras } from '../services/extensionTrades';
 import type { TradeIdeaPlayer } from '../services/tradeFormat';
 import { getPositionColor, radius, shadowFor, type Palette, popupSurface } from '../theme';
 
@@ -135,7 +136,12 @@ export default function TradeGrader({
                         partnerName={o.partnerName}
                         onAskAI={q => { onAskAI(q); close(); }}
                         onOpenedChat={close}
-                        sleeper={{ leagueId: team.leagueId, myRosterId: team.rosterId, transactionId: o.direction === 'received' ? o.transactionId : undefined }}
+                        sleeper={{
+                          leagueId: team.leagueId,
+                          myRosterId: team.rosterId,
+                          transactionId: o.direction === 'received' ? o.transactionId : undefined,
+                          extras: offerExtras(o.draftPicks, o.waiverBudget, team.rosterId),
+                        }}
                       />
                     </View>
                   ))}

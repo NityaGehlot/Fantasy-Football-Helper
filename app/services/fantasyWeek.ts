@@ -40,13 +40,26 @@ export async function loadFantasyCore(leagueId: string, week: number, deps: Deps
   return { league, users, rosters, players, matchups: matchups ?? [] };
 }
 
-/** The week's stat rows. They come through the FF Helper server, which can take a minute to wake. */
-export async function loadWeekStats(week: number, season: number | undefined, deps: Deps = defaultDeps) {
+/**
+ * The week's stat rows. They come through the FF Helper server, which can take a minute to wake;
+ * after `timeoutMs` (default 2 minutes) we stop waiting so the page never spins forever.
+ */
+export async function loadWeekStats(week: number, season: number | undefined, deps: Deps = defaultDeps, timeoutMs = 120_000) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return { stats: (await deps.getPlayerStatsByWeek(week, season)) ?? [], statsError: false };
+    const rows = await Promise.race([
+      deps.getPlayerStatsByWeek(week, season),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Week stats timed out")), timeoutMs);
+      }),
+    ]);
+    if (!Array.isArray(rows)) throw new Error("Week stats weren't a list");
+    return { stats: rows, statsError: false };
   } catch (err) {
     console.warn("Week stats unavailable:", err);
     return { stats: [] as any[], statsError: true };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

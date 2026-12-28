@@ -4,9 +4,9 @@
 // Only accepts messages from this same page that have our tag and shape.
 
 import { isRelayMessage } from './messages';
-import { TRADE_EXEC_RESULT_TAG, TRADE_EXEC_TAG, type TradeResult } from './tradeActions';
+import { TRADE_EXEC_RESULT_TAG, TRADE_EXEC_TAG, TRADE_RELAY_TIMEOUT_MS, type TradeResult } from './tradeActions';
 
-const EXEC_TIMEOUT_MS = 20_000;
+const EXEC_TIMEOUT_MS = TRADE_RELAY_TIMEOUT_MS;
 
 window.addEventListener('message', event => {
   if (event.source !== window || event.origin !== location.origin || !isRelayMessage(event.data)) return;

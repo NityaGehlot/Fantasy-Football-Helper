@@ -8,7 +8,7 @@ import { Ionicons } from './Icon';
 import { useNavigation } from '@react-navigation/native';
 import { auth } from '../services/firebase';
 import { watchExtensionTrades, watchLinkedDevices } from '../services/extensionLink';
-import { draftPickLines, offerSourceLabel, type ExtensionTrade } from '../services/extensionTrades';
+import { offerExtras, offerSourceLabel, type ExtensionTrade } from '../services/extensionTrades';
 import { toTransaction } from '../../extension/src/capture';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -97,7 +97,7 @@ export default function TradeOffers({
         <View style={{ gap: 12 }}>
           {[...received, ...sent].map(o => {
             const label = offerSourceLabel(o, seen, Date.now());
-            const picks = draftPickLines(o.draftPicks, team.rosterId);
+            const picks = offerExtras(o.draftPicks, o.waiverBudget, team.rosterId);
             return (
               <View key={o.transactionId} style={{ gap: 6 }}>
                 <Text style={styles.from}>
@@ -106,7 +106,7 @@ export default function TradeOffers({
                 {!!label && <Text style={styles.source}>{label}</Text>}
                 {picks.get.length + picks.give.length > 0 && (
                   <Text style={styles.sub}>
-                    {[...picks.get.map(p => `You get: ${p}`), ...picks.give.map(p => `You give: ${p}`)].join(' · ')} (picks aren't graded)
+                    {[...picks.get.map(p => `You get: ${p}`), ...picks.give.map(p => `You give: ${p}`)].join(' · ')} (picks and FAAB aren't graded)
                   </Text>
                 )}
                 <TradeGradeCard
@@ -117,6 +117,7 @@ export default function TradeOffers({
                     leagueId,
                     myRosterId: team.rosterId,
                     transactionId: o.direction === 'received' ? o.transactionId : undefined,
+                    extras: picks,
                     onDone: () => setNonce(n => n + 1),
                   }}
                 />

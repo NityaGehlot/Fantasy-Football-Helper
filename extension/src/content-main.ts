@@ -9,7 +9,7 @@
 import { findTrades, leagueIdFromUrl } from './capture';
 import { RELAY_TAG, type RelayMessage } from './messages';
 import {
-  authFromFetchArgs, graphqlRequest, isTradeAction, resultFromSleeper, SLEEPER_GRAPHQL,
+  authFromFetchArgs, graphqlRequest, isTradeAction, resultFromSleeper, SLEEPER_GRAPHQL, TRADE_PAGE_TIMEOUT_MS,
   TRADE_EXEC_RESULT_TAG, TRADE_EXEC_TAG, type TradeAction, type TradeResult,
 } from './tradeActions';
 
@@ -116,17 +116,22 @@ async function runTrade(action: TradeAction): Promise<TradeResult> {
     // ignore
   }
   if (dryRun) return { ok: false, error: 'dry_run', message: JSON.stringify(body) };
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TRADE_PAGE_TIMEOUT_MS);
   try {
     const res = await origFetch(SLEEPER_GRAPHQL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: sleeperAuth },
       body: JSON.stringify(body),
       credentials: 'include',
+      signal: abort.signal,
     });
     const json = await res.json().catch(() => null);
     return resultFromSleeper(res.status, json, action.kind);
   } catch {
-    return { ok: false, error: 'network' };
+    return { ok: false, error: abort.signal.aborted ? 'timeout' : 'network' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

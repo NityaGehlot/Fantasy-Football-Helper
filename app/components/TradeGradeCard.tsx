@@ -13,7 +13,15 @@ import SleeperTradeButton from './SleeperTradeButton';
 import type { TradeIdea } from '../services/tradeFormat';
 
 /** Where this trade lives in Sleeper, so it can be sent or answered from here (extension 1.1+). */
-export type SleeperTarget = { leagueId: string; myRosterId: number; transactionId?: string; leg?: number; onDone?: () => void };
+export type SleeperTarget = {
+  leagueId: string;
+  myRosterId: number;
+  transactionId?: string;
+  leg?: number;
+  /** Draft picks / FAAB in a received offer (Accept/Decline names them in the confirm) */
+  extras?: { give: string[]; get: string[] };
+  onDone?: () => void;
+};
 
 export default function TradeGradeCard({
   r,
@@ -63,6 +71,7 @@ export default function TradeGradeCard({
             get={r.idea.get}
             transactionId={sleeper.transactionId}
             leg={sleeper.leg}
+            extras={sleeper.extras}
             onDone={res => res.ok && sleeper.onDone?.()}
           />
         ))}

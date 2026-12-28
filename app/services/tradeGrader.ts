@@ -33,6 +33,7 @@ export type PendingOffer = {
   // Where it was found: Sleeper's public API, or the FF Helper browser extension
   source?: 'sleeper' | 'extension';
   draftPicks?: unknown[];
+  waiverBudget?: unknown[];
 };
 
 async function post<T>(path: string, body: unknown): Promise<T> {

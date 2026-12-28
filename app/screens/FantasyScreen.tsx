@@ -314,11 +314,17 @@ useEffect(() => {
   // The week's stats come through the FF Helper server, which can take a minute to wake: the
   // page shows as soon as Sleeper's data is in, and stat lines fill in when they arrive.
   const loadStats = async () => {
+    // Clear the old rows so another season's stat lines never show while these load.
+    setPlayerStats2025(null);
     setStatsLoading(true);
-    const { stats } = await loadWeekStats(selectedWeek, statsSeason);
-    if (cancelled) return;
-    setPlayerStats2025(toStatRows(stats));
-    setStatsLoading(false);
+    try {
+      const { stats } = await loadWeekStats(selectedWeek, statsSeason);
+      if (!cancelled) setPlayerStats2025(toStatRows(stats));
+    } catch (err) {
+      console.warn("Week stats unavailable:", err);
+    } finally {
+      if (!cancelled) setStatsLoading(false);
+    }
   };
   loadStats();
   load();

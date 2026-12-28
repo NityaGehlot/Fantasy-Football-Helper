@@ -54,3 +54,10 @@ test("week stats load on their own", async () => {
   assert.deepEqual(await loadWeekStats(16, 2026, deps), { stats: [{ player_id: "p1" }], statsError: false });
   assert.deepEqual(await loadWeekStats(16, 2026, { ...deps, getPlayerStatsByWeek: fail }), { stats: [], statsError: true });
 });
+
+test("week stats never leave the page waiting: odd answers and silent servers end the wait", async () => {
+  const odd = async () => ({ error: "asleep" }) as any;
+  assert.deepEqual(await loadWeekStats(16, 2026, { ...deps, getPlayerStatsByWeek: odd }), { stats: [], statsError: true });
+  const never = () => new Promise<any[]>(() => {});
+  assert.deepEqual(await loadWeekStats(16, 2026, { ...deps, getPlayerStatsByWeek: never }, 50), { stats: [], statsError: true });
+});

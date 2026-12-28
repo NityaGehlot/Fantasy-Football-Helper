@@ -11,6 +11,11 @@ export const TRADE_EXEC_RESULT_TAG = 'ffh-trade-exec-result-v1';
 export const MIN_TRADE_VERSION = '1.1.0';
 export const SLEEPER_GRAPHQL = 'https://sleeper.com/graphql';
 export const TRADE_MAX_AGE_MS = 60_000;
+// The Sleeper request is cut off first, so the page always answers (sent, failed or "timeout")
+// before the relay, the background worker and the app stop waiting for it.
+export const TRADE_PAGE_TIMEOUT_MS = 15_000;
+export const TRADE_RELAY_TIMEOUT_MS = 20_000;
+export const TRADE_APP_TIMEOUT_MS = 30_000;
 const MAX_PER_SIDE = 10;
 
 export type TradeAction =

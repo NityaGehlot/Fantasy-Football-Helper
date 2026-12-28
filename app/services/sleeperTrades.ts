@@ -4,7 +4,7 @@
 // builds the request, double-checks the rosters and waits for the answer.
 
 import {
-  MIN_TRADE_VERSION, TRADE_REQ_TAG, TRADE_RESULT_TAG, versionAtLeast,
+  MIN_TRADE_VERSION, TRADE_APP_TIMEOUT_MS, TRADE_REQ_TAG, TRADE_RESULT_TAG, versionAtLeast,
   type TradeAction, type TradeResult,
 } from '../../extension/src/tradeActions';
 
@@ -32,7 +32,16 @@ export const canTradeInSleeper = (doc: DocLike | undefined = defaultDoc()) => ve
 const list = (names: string[]) => (names.length ? names.join(', ') : 'nothing');
 
 /** The confirmation shown before anything is sent. */
-export function confirmTradeText(kind: TradeAction['kind'], partner: string, giveNames: string[], getNames: string[]): string {
+export function confirmTradeText(
+  kind: TradeAction['kind'],
+  partner: string,
+  giveNames: string[],
+  getNames: string[],
+  // Draft picks / FAAB that also move (received offers), so the confirm names everything.
+  extras: { give: string[]; get: string[] } = { give: [], get: [] }
+): string {
+  giveNames = [...giveNames, ...extras.give];
+  getNames = [...getNames, ...extras.get];
   const head = kind === 'propose' ? `Send this trade to ${partner}?` : kind === 'accept' ? `Accept this trade from ${partner}?` : `Decline this trade from ${partner}?`;
   return `${head}\n\nYou give: ${list(giveNames)}\nYou get: ${list(getNames)}`;
 }
@@ -58,7 +67,7 @@ export function rosterCheck(
 export const newRequestId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Hand the action to the extension and wait for its answer (default 30 s). */
-export function runTradeAction(action: TradeAction, win: WindowLike = globalThis as any, timeoutMs = 30_000): Promise<TradeResult> {
+export function runTradeAction(action: TradeAction, win: WindowLike = globalThis as any, timeoutMs = TRADE_APP_TIMEOUT_MS): Promise<TradeResult> {
   const version = extensionVersion(win.document);
   if (!version) return Promise.resolve({ ok: false, error: 'no_extension' });
   if (!versionAtLeast(version, MIN_TRADE_VERSION)) return Promise.resolve({ ok: false, error: 'old_extension' });

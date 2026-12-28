@@ -10,7 +10,7 @@ import { normalizeCode } from '../../app/services/pairingCode';
 import type { CapturedTrade } from './capture';
 import { shouldWrite } from './writeGate';
 import { isAppPage } from './messages';
-import { isTradeAction, type TradeAction, type TradeResult } from './tradeActions';
+import { isTradeAction, TRADE_RELAY_TIMEOUT_MS, type TradeAction, type TradeResult } from './tradeActions';
 import { createTradeGate, pickSleeperTab } from './tradeRouter';
 
 const VERSION = chrome.runtime.getManifest().version;
@@ -149,7 +149,8 @@ async function status(): Promise<Status> {
 
 // A trade action the person confirmed in the FF Helper app: run it in their open Sleeper tab.
 const tradeGate = createTradeGate();
-const TRADE_TIMEOUT_MS = 20_000;
+// A little longer than the relay, so the relay's own answer (even "timeout") arrives first.
+const TRADE_TIMEOUT_MS = TRADE_RELAY_TIMEOUT_MS + 2_000;
 
 async function runTrade(action: unknown): Promise<TradeResult> {
   if (!isTradeAction(action, Date.now())) return { ok: false, error: 'invalid' };

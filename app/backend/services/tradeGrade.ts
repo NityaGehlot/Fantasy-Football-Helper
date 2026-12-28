@@ -230,6 +230,7 @@ export type PendingTrade = {
   // Where it was found: Sleeper's public API, or the FF Helper browser extension
   source: "sleeper" | "extension";
   draftPicks: unknown[];
+  waiverBudget: unknown[];
 };
 
 /**
@@ -254,6 +255,7 @@ export function pendingTradesFor(transactions: any[], rosterId: number, ownerId?
         give: drops.filter(([, r]) => Number(r) === Number(rosterId)).map(([id]) => id),
         source: extensionIds.has(String(t.transaction_id ?? "")) ? "extension" : "sleeper",
         draftPicks: Array.isArray(t?.draft_picks) ? t.draft_picks : [],
+        waiverBudget: Array.isArray(t?.waiver_budget) ? t.waiver_budget : [],
       } as PendingTrade;
     });
 }

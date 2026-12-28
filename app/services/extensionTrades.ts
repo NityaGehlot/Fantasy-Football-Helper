@@ -45,6 +45,17 @@ export function draftPickLines(picks: unknown[] | undefined, myRosterId: number)
   return out;
 }
 
+/** Draft picks and FAAB on each side of an offer, so a confirm can name everything that moves. */
+export function offerExtras(picks: unknown[] | undefined, budget: unknown[] | undefined, myRosterId: number): { get: string[]; give: string[] } {
+  const out = draftPickLines(picks, myRosterId);
+  for (const b of (budget ?? []) as any[]) {
+    const line = `$${Number(b?.amount) || 0} FAAB`;
+    if (Number(b?.receiver) === Number(myRosterId)) out.get.push(line);
+    else if (Number(b?.sender) === Number(myRosterId)) out.give.push(line);
+  }
+  return out;
+}
+
 /** Did a browser link since `before` (id -> linkedAt) was taken? New browser, or the same one re-linked. */
 export function newlyLinked(before: Map<string, number>, after: { id: string; linkedAt: number }[]): boolean {
   return after.some(d => before.get(d.id) !== d.linkedAt);
