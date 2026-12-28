@@ -37,7 +37,7 @@ import LiveScoreboard from '../components/LiveScoreboard';
 import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
-import { Ionicons, paperIcon } from '../components/Icon';
+import { Ionicons } from '../components/Icon';
 import { SheetHeader, useSheetLayout } from '../components/Sheet';
 import { display, radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -60,7 +60,7 @@ import { fetchIrAdvice, irStatusWord, type IrAdvice } from '../services/irAdvice
 import LeagueMovesCard from '../components/LeagueMovesCard';
 import StandingsCard from '../components/StandingsCard';
 import { countSpots, rosterSignature, samePlayers } from '../services/rosterSpots';
-import { Menu } from 'react-native-paper';
+import PopMenu, { initialsOf } from '../components/PopMenu';
 
 const MAX_FANTASY_WEEK_VISIBLE = 18;
 const OFFSEASON_DEFAULT_WEEK = 17;
@@ -1065,6 +1065,7 @@ if (!activeLeagueId) {
           showCurrentStatus={weekStatus !== 'completed'}
           onBye={byeForSelectedWeek(player)}
           projected={live && live.game.state !== 'post' && live.game.state !== 'bye' && live.id !== '0' ? live.projectedFinal : undefined}
+          yetToPlay={live?.game.state === 'pre'}
         />
         {/* Laptops: the button appears on the card while the mouse is over it. Phones and tablets
             (no hover): it stays under the card. */}
@@ -1366,9 +1367,10 @@ if (!activeLeagueId) {
       <View style={styles.headerRow}>
       <View style={{ flex: 1, minWidth: 0 }}>
         {/* Tap the league name to switch leagues */}
-        <Menu
+        <PopMenu
           visible={leagueMenuOpen}
           onDismiss={() => setLeagueMenuOpen(false)}
+          title="Your leagues"
           anchor={
             <TouchableOpacity
               style={styles.leagueSwitch}
@@ -1381,28 +1383,24 @@ if (!activeLeagueId) {
               <Ionicons name="chevron-down" size={20} color={colors.text} />
             </TouchableOpacity>
           }
-        >
-          {leagues.map(l => (
-            <Menu.Item
-              key={l.leagueId}
-              title={l.name}
-              leadingIcon={paperIcon('trophy-outline')}
-              trailingIcon={l.leagueId === activeLeagueId ? paperIcon('checkmark') : undefined}
-              onPress={() => {
-                setLeagueMenuOpen(false);
-                if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
-              }}
-            />
-          ))}
-          <Menu.Item
-            title="Add or manage leagues"
-            leadingIcon={paperIcon('add')}
-            onPress={() => {
+          items={leagues.map(l => ({
+            key: l.leagueId,
+            label: l.name,
+            badgeText: initialsOf(l.name),
+            selected: l.leagueId === activeLeagueId,
+            onPress: () => {
+              setLeagueMenuOpen(false);
+              if (l.leagueId !== activeLeagueId) setActiveLeagueId(l.leagueId);
+            },
+          }))}
+          footer={{
+            label: 'Add or manage leagues',
+            onPress: () => {
               setLeagueMenuOpen(false);
               setShowLeaguesModal(true);
-            }}
-          />
-        </Menu>
+            },
+          }}
+        />
       </View>
       {/* Keeps room for the floating refresh button below */}
       <View style={styles.iconBtnSpacer} />

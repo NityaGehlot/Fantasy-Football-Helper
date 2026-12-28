@@ -31,6 +31,8 @@ interface Props {
   hideBadge?: boolean;
   // Projected points for the game (shown under the score while it's not final)
   projected?: number;
+  // His game this week hasn't started: the position badge lights up
+  yetToPlay?: boolean;
 }
 
 // Flex slots are labeled the way Sleeper labels them.
@@ -42,7 +44,7 @@ const FLEX_LABELS: Record<string, string> = {
   IDP_FLEX: 'IDP',
 };
 
-export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected, hideBadge = false }: Props) {
+export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected, hideBadge = false, yetToPlay = false }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const status = usePlayerStatus();
@@ -87,6 +89,8 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
       label={badgeLabel}
       style={compact ? styles.badgeCompact : styles.badge}
       textStyle={compact ? styles.badgeTextCompact : styles.badgeText}
+      lit={yetToPlay}
+      litPosition={String(player.position || slot)}
     />
   );
 

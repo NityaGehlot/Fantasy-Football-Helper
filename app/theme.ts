@@ -146,7 +146,7 @@ export const positionColors: Record<string, string> = {
 export const getPositionColor = (pos: string) => positionColors[String(pos).toUpperCase()] ?? '#aaaaaa';
 
 // Mix a hex color toward black (amount < 0) or white (amount > 0)
-function shade(hex: string, amount: number): string {
+export function shade(hex: string, amount: number): string {
   const m = String(hex).replace('#', '');
   const full = m.length === 3 ? m.split('').map(c => c + c).join('') : m.slice(0, 6);
   const target = amount < 0 ? 0 : 255;
@@ -164,6 +164,20 @@ export function positionChip(pos: string, isDark: boolean): { backgroundColor: s
   return isDark
     ? { backgroundColor: `${hue}33`, color: shade(hue, 0.45) }
     : { backgroundColor: `${hue}24`, color: shade(hue, -0.38) };
+}
+
+/** "Yet to play" badge: the full position color, lifted a little so it reads as lit, with readable text. */
+export function litChip(pos: string): { backgroundColor: string; color: string } {
+  const backgroundColor = shade(getPositionColor(pos), 0.15);
+  // Whichever of white or deep navy reads better on it
+  const lum = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const L = lum(backgroundColor);
+  const onWhite = 1.05 / (L + 0.05);
+  const onNavy = (L + 0.05) / (lum('#0b1020') + 0.05);
+  return { backgroundColor, color: onWhite >= onNavy ? '#ffffff' : '#0b1020' };
 }
 
 /** The panel every pop-up uses: rounded, a hairline edge and a deep soft shadow so it floats above the page. */

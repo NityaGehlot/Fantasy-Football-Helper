@@ -17,7 +17,7 @@ test("every Ionicons name used in the app draws as a thin Feather icon (or is fi
   const { GLYPHS } = await import("../app/components/appGlyphs");
   const { CUSTOM_FOR } = await import("../app/components/appGlyphs");
   const files = execSync("grep -rl Ionicons app --include=*.tsx --include=*.ts").toString().trim().split("\n");
-  const notIcons = new Set(["text", "push", "star", "logo-google", "radio"]); // "radio" is an accessibilityRole
+  const notIcons = new Set(["text", "push", "star", "logo-google", "radio", "menu"]); // "radio" and "menu" are accessibilityRoles
   const missing = new Set<string>();
   for (const f of files) {
     if (/Icon\.tsx$|iconMap\.ts$|AppIcons\.tsx$/.test(f)) continue;

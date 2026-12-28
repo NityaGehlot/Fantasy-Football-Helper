@@ -8,8 +8,8 @@ import {
   ScrollView,
   Keyboard
 } from "react-native";
-import { Ionicons, paperIcon } from '../components/Icon';
-import { Menu } from 'react-native-paper';
+import { Ionicons } from '../components/Icon';
+import PopMenu from '../components/PopMenu';
 import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { display, radius, shadowFor, type Palette } from "../theme";
@@ -155,27 +155,32 @@ export default function ChatBotScreen() {
         <View style={styles.controls}>
           <LocalAiStatus />
           <AiRecord />
-          <Menu
+          <PopMenu
             visible={menuOpen}
             onDismiss={() => setMenuOpen(false)}
+            width={290}
             anchor={
               <TouchableOpacity style={styles.optionBtn} onPress={() => setMenuOpen(true)} accessibilityLabel="Chat options">
                 <Ionicons name="ellipsis-horizontal" size={16} color={colors.textMuted} />
               </TouchableOpacity>
             }
-          >
-            <Menu.Item
-              title={chatPersistenceEnabled ? "Stop saving chat history" : "Save chat history on this device"}
-              leadingIcon={paperIcon("bookmark-outline")}
-              onPress={() => { setMenuOpen(false); setChatPersistenceEnabled(!chatPersistenceEnabled); }}
-            />
-            <Menu.Item
-              title="Clear this chat"
-              leadingIcon={paperIcon("trash-outline")}
-              disabled={isChatTyping}
-              onPress={() => { setMenuOpen(false); clearChatHistory(); }}
-            />
-          </Menu>
+            items={[
+              {
+                key: 'saveHistory',
+                label: chatPersistenceEnabled ? 'Stop saving chat history' : 'Save chat on this device',
+                icon: 'bookmark-outline',
+                onPress: () => { setMenuOpen(false); setChatPersistenceEnabled(!chatPersistenceEnabled); },
+              },
+              {
+                key: 'clear',
+                label: 'Clear this chat',
+                icon: 'trash-outline',
+                danger: true,
+                disabled: isChatTyping,
+                onPress: () => { setMenuOpen(false); clearChatHistory(); },
+              },
+            ]}
+          />
         </View>
       </View>
 
