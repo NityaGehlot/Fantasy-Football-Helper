@@ -10,6 +10,8 @@ import { normalizeCode } from '../../app/services/pairingCode';
 import type { CapturedTrade } from './capture';
 import { shouldWrite } from './writeGate';
 import { isAppPage } from './messages';
+import { isTradeAction, type TradeAction, type TradeResult } from './tradeActions';
+import { createTradeGate, pickSleeperTab } from './tradeRouter';
 
 const VERSION = chrome.runtime.getManifest().version;
 const app = initializeApp(firebaseConfig);
@@ -145,7 +147,36 @@ async function status(): Promise<Status> {
   };
 }
 
+// A trade action the person confirmed in the FF Helper app: run it in their open Sleeper tab.
+const tradeGate = createTradeGate();
+const TRADE_TIMEOUT_MS = 20_000;
+
+async function runTrade(action: unknown): Promise<TradeResult> {
+  if (!isTradeAction(action, Date.now())) return { ok: false, error: 'invalid' };
+  const a = action as TradeAction;
+  if (!tradeGate.start(a.requestId)) return { ok: false, error: 'busy' };
+  try {
+    const tabs = await chrome.tabs.query({ url: 'https://sleeper.com/*' });
+    const tabId = pickSleeperTab(tabs);
+    if (tabId == null) return { ok: false, error: 'no_sleeper_tab' };
+    const timeout = new Promise<TradeResult>(r => setTimeout(() => r({ ok: false, error: 'timeout' }), TRADE_TIMEOUT_MS));
+    const run = chrome.tabs
+      .sendMessage(tabId, { type: 'exec-trade', action: a })
+      .then((r: any) => (r && typeof r.ok === 'boolean' ? (r as TradeResult) : ({ ok: false, error: 'network' } as TradeResult)))
+      // The tab was opened before the extension was installed/updated: no relay script in it.
+      .catch(() => ({ ok: false, error: 'signed_out' }) as TradeResult);
+    return await Promise.race([run, timeout]);
+  } finally {
+    tradeGate.finish(a.requestId);
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type === 'trade') {
+    if (sender.id !== chrome.runtime.id || !isAppPage(sender.url)) return;
+    runTrade(msg.action).then(reply);
+    return true;
+  }
   // Trades only come from our own content script on sleeper.com.
   if (msg?.type === 'trades') {
     if (sender.id !== chrome.runtime.id || !sender.url?.startsWith('https://sleeper.com/')) return;

@@ -1,10 +1,17 @@
 // extension/src/content-main.ts
 // Runs inside sleeper.com's page. Reads (never changes) the responses Sleeper's website already
-// fetched, picks out trades, and hands only those to the relay script. It never reads cookies,
-// headers, storage or your login, and never makes requests of its own.
+// fetched, picks out trades, and hands only those to the relay script.
+// Sending trades: when you confirm a send, accept or decline in FF Helper, this script makes that
+// one request to Sleeper with the sign-in Sleeper's own page uses. That sign-in is kept only in
+// this tab's memory: it is never stored, and never posted to the extension, FF Helper or anyone.
+// It never reads cookies or storage (except FF Helper's own dry-run switch).
 
 import { findTrades, leagueIdFromUrl } from './capture';
 import { RELAY_TAG, type RelayMessage } from './messages';
+import {
+  authFromFetchArgs, graphqlRequest, isTradeAction, resultFromSleeper, SLEEPER_GRAPHQL,
+  TRADE_EXEC_RESULT_TAG, TRADE_EXEC_TAG, type TradeAction, type TradeResult,
+} from './tradeActions';
 
 const MAX_BYTES = 5_000_000;
 let reportedSeen = false;
@@ -41,8 +48,29 @@ function post(trades: RelayMessage['trades'], url: string) {
   window.postMessage(msg, location.origin);
 }
 
+// The sign-in Sleeper's page sends, and the trade mutations it sends: this tab's memory only.
+let sleeperAuth: string | null = null;
+const seenOps: Partial<Record<TradeAction['kind'], string>> = {};
+const OP_KIND: Record<string, TradeAction['kind']> = { propose_trade: 'propose', accept_trade: 'accept', reject_trade: 'reject' };
+
+function noteRequest(input: unknown, init: unknown) {
+  try {
+    const a = authFromFetchArgs(input, init);
+    if (a) sleeperAuth = a;
+    const body = (init as any)?.body;
+    if (typeof body === 'string' && body.length < 50_000 && /_trade/.test(body)) {
+      const j = JSON.parse(body);
+      const kind = OP_KIND[String(j?.operationName)];
+      if (kind && typeof j.query === 'string' && j.query.length < 5_000) seenOps[kind] = j.query;
+    }
+  } catch {
+    // ignore
+  }
+}
+
 const origFetch = window.fetch;
 window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>) {
+  noteRequest(args[0], args[1]);
   const res = await origFetch.apply(this, args);
   try {
     if (isSleeper(res.url)) res.clone().text().then(t => handle(res.url, t), () => undefined);
@@ -54,6 +82,11 @@ window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>)
 
 // One load listener per XHR object; it reads whichever URL that object last opened.
 const xhrUrl = new WeakMap<XMLHttpRequest, string>();
+const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+XMLHttpRequest.prototype.setRequestHeader = function (this: XMLHttpRequest, name: string, value: string) {
+  if (String(name).toLowerCase() === 'authorization') noteRequest(xhrUrl.get(this) ?? '', { headers: { authorization: value } });
+  return origSetHeader.call(this, name, value);
+};
 const origOpen = XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: any[]) {
   if (!xhrUrl.has(this)) {
@@ -71,3 +104,37 @@ XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, 
   xhrUrl.set(this, String(url));
   return (origOpen as any).call(this, method, url, ...rest);
 } as typeof XMLHttpRequest.prototype.open;
+
+// A trade action you confirmed in FF Helper, passed in by the relay script.
+async function runTrade(action: TradeAction): Promise<TradeResult> {
+  if (!sleeperAuth) return { ok: false, error: 'signed_out' };
+  const body = graphqlRequest(action, seenOps);
+  let dryRun = false;
+  try {
+    dryRun = localStorage.getItem('ffh_trade_dry_run') === '1';
+  } catch {
+    // ignore
+  }
+  if (dryRun) return { ok: false, error: 'dry_run', message: JSON.stringify(body) };
+  try {
+    const res = await origFetch(SLEEPER_GRAPHQL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: sleeperAuth },
+      body: JSON.stringify(body),
+      credentials: 'include',
+    });
+    const json = await res.json().catch(() => null);
+    return resultFromSleeper(res.status, json, action.kind);
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+window.addEventListener('message', async event => {
+  const d = event.data as any;
+  if (event.source !== window || event.origin !== location.origin || d?.tag !== TRADE_EXEC_TAG) return;
+  const action = d.action;
+  const requestId = typeof action?.requestId === 'string' ? action.requestId : '';
+  const result: TradeResult = isTradeAction(action, Date.now()) ? await runTrade(action) : { ok: false, error: 'invalid' };
+  window.postMessage({ tag: TRADE_EXEC_RESULT_TAG, requestId, result }, location.origin);
+});

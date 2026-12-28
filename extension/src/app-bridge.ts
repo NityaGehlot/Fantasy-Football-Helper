@@ -2,8 +2,10 @@
 // Runs on the FF Helper web app's own pages (not Sleeper). Tells the app the extension is
 // installed, and lets the app's "Connect this browser" button link it without typing a code.
 // The person always confirms which account to link, so another page can't link it silently.
+// Also passes trade actions the person confirmed in the app to the background worker.
 
 import { INSTALLED_ATTR, isPairRequest, pairConfirmText, PAIR_RESULT_TAG } from './messages';
+import { TRADE_REQ_TAG, TRADE_RESULT_TAG } from './tradeActions';
 
 document.documentElement.setAttribute(INSTALLED_ATTR, chrome.runtime.getManifest().version);
 
@@ -27,4 +29,18 @@ window.addEventListener('message', async event => {
   } catch {
     reply({ ok: false, error: 'network' });
   }
+});
+
+window.addEventListener('message', async event => {
+  const d = event.data as any;
+  if (event.source !== window || event.origin !== location.origin || d?.tag !== TRADE_REQ_TAG) return;
+  const requestId = String(d.action?.requestId ?? '');
+  let result: unknown;
+  try {
+    result = await chrome.runtime.sendMessage({ type: 'trade', action: d.action });
+  } catch {
+    result = null;
+  }
+  const ok = result && typeof (result as any).ok === 'boolean';
+  window.postMessage({ tag: TRADE_RESULT_TAG, requestId, result: ok ? result : { ok: false, error: 'network' } }, location.origin);
 });
