@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { enterKeyAction, insertNewline } from '../services/composerKeys';
+import { createStickyHover } from '../services/stickyHover';
 
 // A browser with a real keyboard and mouse: Enter sends there (phones keep Return = new line).
 const IS_COMPUTER =
@@ -44,6 +45,8 @@ export function ChatPane({ chatId, draftTrade, embedded = false }: { chatId: str
   // Message being edited (its text is in the box), and the one under the mouse.
   const [editing, setEditing] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const hover = useMemo(() => createStickyHover(setHovered), []);
+  useEffect(() => () => hover.dispose(), [hover]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -174,8 +177,8 @@ myUid ? (
             <Pressable
               key={m.id}
               style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}
-              onHoverIn={() => setHovered(m.id)}
-              onHoverOut={() => setHovered(h => (h === m.id ? null : h))}
+              onHoverIn={() => hover.enter(m.id)}
+              onHoverOut={() => hover.leave(m.id)}
             >
               {!mine && !isDm && <Text style={styles.from}>{nameOf(m.from)}</Text>}
               <Pressable
@@ -196,11 +199,11 @@ myUid ? (
                 {changeable && (
                   // Always laid out so the row doesn't jump on hover; hidden and unclickable until shown.
                   <View style={[styles.actions, !showActions && styles.actionsHidden]} pointerEvents={showActions ? 'auto' : 'none'}>
-                    <Pressable style={styles.actionBtn} onPress={() => startEdit(m)} accessibilityRole="button" accessibilityLabel="Edit message">
+                    <Pressable style={styles.actionBtn} onPress={() => startEdit(m)} accessibilityRole="button" accessibilityLabel="Edit message" hitSlop={6} onHoverIn={() => hover.enter(m.id, 'button')} onHoverOut={() => hover.leave(m.id, 'button')}>
                       <Ionicons name="create-outline" size={14} color={colors.textMuted} />
                       <Text style={styles.actionText}>Edit</Text>
                     </Pressable>
-                    <Pressable style={styles.actionBtn} onPress={() => remove(m)} accessibilityRole="button" accessibilityLabel="Delete message">
+                    <Pressable style={styles.actionBtn} onPress={() => remove(m)} accessibilityRole="button" accessibilityLabel="Delete message" hitSlop={6} onHoverIn={() => hover.enter(m.id, 'button')} onHoverOut={() => hover.leave(m.id, 'button')}>
                       <Ionicons name="trash-outline" size={14} color={colors.danger} />
                       <Text style={[styles.actionText, { color: colors.danger }]}>Delete</Text>
                     </Pressable>
@@ -295,7 +298,7 @@ const makeStyles = (c: Palette) => ({
   metaRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   actions: { flexDirection: 'row' as const, gap: 10 },
   actionsHidden: { opacity: 0 },
-  actionBtn: { flexDirection: 'row' as const, gap: 3, alignItems: 'center' as const, paddingVertical: 2 },
+  actionBtn: { flexDirection: 'row' as const, gap: 4, alignItems: 'center' as const, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 999 },
   actionText: { fontSize: 12, fontWeight: '700' as const, color: c.textMuted },
   editingBubble: { opacity: 0.6 },
   editBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.primarySoft },

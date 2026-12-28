@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -31,6 +31,7 @@ import { loadFantasyWeek } from '../services/fantasyWeek';
 import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type WeekStatus } from '../services/nflApi';
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
 import { sleeperTeamUrl, shouldOfferSleeperSwap } from '../services/externalLinks';
+import { createStickyHover } from '../services/stickyHover';
 import { fetchLiveScoreboard, livePlayerMap, LIVE_REFRESH_MS, type LiveScoreboard as LiveBoard } from '../services/liveMatchup';
 import LiveScoreboard from '../components/LiveScoreboard';
 import EmptyState from '../components/EmptyState';
@@ -103,6 +104,9 @@ export default function FantasyScreen() {
   const { width: windowWidth } = useWindowDimensions();
   // Which roster row the mouse is over (laptops): injured starters show a "Change in Sleeper" button there
   const [hoverRow, setHoverRow] = useState<string | null>(null);
+  // Waits a moment before hiding, so the "Change in Sleeper" button can be reached and clicked.
+  const rowHover = useMemo(() => createStickyHover(setHoverRow), []);
+  useEffect(() => () => rowHover.dispose(), [rowHover]);
   const canHover = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover)').matches;
   const [league, setLeague] = useState<any>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -1027,8 +1031,8 @@ if (!activeLeagueId) {
         key={player.player_id}
         style={({ pressed }) => [styles.playerRow, { flex: 1, opacity: pressed ? 0.7 : 1 }]}
         onPress={() => navigation.navigate('PlayerDetails', { player, stats, week: selectedWeek, fantasyPoints: pts })}
-        onHoverIn={offerSwap ? () => setHoverRow(String(player.player_id)) : undefined}
-        onHoverOut={offerSwap ? () => setHoverRow(h => (h === String(player.player_id) ? null : h)) : undefined}
+        onHoverIn={offerSwap ? () => rowHover.enter(String(player.player_id)) : undefined}
+        onHoverOut={offerSwap ? () => rowHover.leave(String(player.player_id)) : undefined}
       >
         <PlayerCard
           player={player}
@@ -1047,16 +1051,19 @@ if (!activeLeagueId) {
         {/* Laptops: the button appears on the card while the mouse is over it. Phones and tablets
             (no hover): it stays under the card. */}
         {offerSwap && (!canHover || hoverRow === String(player.player_id)) && (
-          <TouchableOpacity
-            style={[styles.openAsk, canHover ? styles.swapBtnHover : styles.swapBtn]}
+          <Pressable
+            style={({ pressed }) => [styles.openAsk, canHover ? styles.swapBtnHover : styles.swapBtn, pressed && { opacity: 0.7 }]}
             onPress={() => Linking.openURL(sleeperTeamUrl(selectedSeasonLeagueId!)).catch(() => undefined)}
+            onHoverIn={() => rowHover.enter(String(player.player_id), 'button')}
+            onHoverOut={() => rowHover.leave(String(player.player_id), 'button')}
+            hitSlop={6}
             accessibilityRole="link"
             accessibilityLabel={`Change ${player.full_name ?? 'this player'} in your Sleeper lineup`}
           >
             <Ionicons name="swap-horizontal" size={12} color={colors.primary} />
             <Text style={styles.openAskText}>Change in Sleeper</Text>
             <Ionicons name="open-outline" size={11} color={colors.primary} />
-          </TouchableOpacity>
+          </Pressable>
         )}
       </Pressable>
     );
