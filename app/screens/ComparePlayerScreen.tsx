@@ -22,7 +22,8 @@ import SearchBarAndFilter from '../components/SearchBarAndFilter';
 import { getPlayerStatsByWeek } from "../services/nflApi";
 
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
-import type { Palette } from '../theme';
+import { getPositionColor, radius, type Palette } from '../theme';
+import { Ionicons } from '../components/Icon';
 
 type NavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -510,118 +511,56 @@ export default function ComparePlayerScreen({ route }: any) {
     return true;
   });
 
-  return (
-    <ScrollView style={styles.container}>
+  const renderSlot = (slot: 'one' | 'two', p: any, onRemove: () => void) => {
+    const active = activeSlot === slot;
+    const hue = p ? getPositionColor(p.position) : th.primary;
+    return (
+      <TouchableOpacity
+        style={[styles.playerCard, !p && styles.playerCardEmpty, active && styles.playerCardActive]}
+        activeOpacity={0.85}
+        onPress={() => setActiveSlot(slot)}
+        accessibilityRole="button"
+        accessibilityLabel={p ? `Change ${p.full_name}` : `Add the ${slot === 'one' ? 'first' : 'second'} player`}
+      >
+        {p ? (
+          <>
+            <Image source={{ uri: getHeadshot(p) }} style={[styles.headshot, { borderColor: hue }]} />
+            <Text style={styles.playerName} numberOfLines={1}>{p.full_name}</Text>
+            <View style={styles.playerMeta}>
+              <View style={[styles.posPill, { backgroundColor: hue }]}><Text style={styles.posPillText}>{p.position}</Text></View>
+              <Text style={styles.playerInfo}>{p.team || 'Free agent'}</Text>
+            </View>
+            <TouchableOpacity style={styles.removeBtn} onPress={onRemove} accessibilityLabel={`Remove ${p.full_name}`}>
+              <Ionicons name="close" size={15} color={th.textMuted} />
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <View style={styles.emptyCircle}>
+              <Ionicons name="person-add-outline" size={26} color={th.primary} />
+            </View>
+            <Text style={styles.playerName}>{active ? 'Search below' : 'Add a player'}</Text>
+            <Text style={styles.playerInfo}>{active ? 'Type a name to pick' : 'Tap to search'}</Text>
+          </>
+        )}
+      </TouchableOpacity>
+    );
+  };
+  const nameOne = playerOne?.full_name ?? '';
+  const nameTwo = selectedPlayer?.full_name ?? '';
 
-      {/* Header */}
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
 
       <View style={styles.header}>
-
-        <Text style={styles.title}>
-          Compare Players
-        </Text>
-
-        <Text style={styles.subtitle}>
-          Compare season or weekly statistics side-by-side.
-        </Text>
-
-        <Text style={styles.hint}>
-          Select a box to add or change a player
-        </Text>
-
+        <Text style={styles.subtitle}>Pick two players from the same position to see their stats side by side.</Text>
       </View>
 
-      {/* Player Cards */}
-
+      {/* Head-to-head slots, same look as the Compare panel on Home */}
       <View style={styles.playerRow}>
-
-        <TouchableOpacity
-          style={styles.playerCard}
-          activeOpacity={0.8}
-          onPress={() => {
-            setActiveSlot('one');
-          }}
-        >
-          {playerOne ? (
-            <>
-              <Image
-                source={{ uri: getHeadshot(playerOne) }}
-                style={styles.headshot}
-              />
-
-              <Text style={styles.playerName}>{playerOne.full_name}</Text>
-
-              <Text style={styles.playerInfo}>{playerOne.position} • {playerOne.team}</Text>
-
-              <TouchableOpacity
-                style={styles.removeBtn}
-                onPress={() => {
-                  setPlayerOne(null);
-                  setPlayerOneStats(null);
-                  // if removing the currently active slot, clear it
-                  if (activeSlot === 'one') setActiveSlot(null);
-                }}
-              >
-                <Text style={styles.removeText}>✕</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <View style={styles.emptyCircle}>
-                <Text style={styles.emptyCircleText}>?</Text>
-              </View>
-
-              <Text style={styles.playerName}>Select Player</Text>
-
-              <Text style={styles.playerInfo}>Tap to search</Text>
-            </>
-          )}
-
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.playerCard}
-          activeOpacity={0.8}
-          onPress={() => {
-            setActiveSlot('two');
-          }}
-        >
-          {selectedPlayer ? (
-            <>
-              <Image
-                source={{ uri: getHeadshot(selectedPlayer) }}
-                style={styles.headshot}
-              />
-
-              <Text style={styles.playerName}>{selectedPlayer.full_name}</Text>
-
-              <Text style={styles.playerInfo}>{selectedPlayer.position} • {selectedPlayer.team}</Text>
-
-              <TouchableOpacity
-                style={styles.removeBtn}
-                onPress={() => {
-                  setSelectedPlayer(null);
-                  setPlayerTwoStats(null);
-                  if (activeSlot === 'two') setActiveSlot(null);
-                }}
-              >
-                <Text style={styles.removeText}>✕</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <View style={styles.emptyCircle}>
-                <Text style={styles.emptyCircleText}>?</Text>
-              </View>
-
-              <Text style={styles.playerName}>Select Player</Text>
-
-              <Text style={styles.playerInfo}>Tap to search</Text>
-            </>
-          )}
-
-        </TouchableOpacity>
-
+        {renderSlot('one', playerOne, () => { setPlayerOne(null); setPlayerOneStats(null); if (activeSlot === 'one') setActiveSlot(null); })}
+        <View style={styles.vs} pointerEvents="none"><Text style={styles.vsText}>vs</Text></View>
+        {renderSlot('two', selectedPlayer, () => { setSelectedPlayer(null); setPlayerTwoStats(null); if (activeSlot === 'two') setActiveSlot(null); })}
       </View>
 
       {/* Comparing starts automatically once both players are picked */}
@@ -633,39 +572,31 @@ export default function ComparePlayerScreen({ route }: any) {
         ) : comparing ? (
           <Text style={{ color: th.textMuted, fontWeight: '700' }}>Comparing…</Text>
         ) : !playerOne || !selectedPlayer ? (
-          <Text style={{ color: th.textMuted, fontWeight: '600' }}>Pick two players and the comparison appears below.</Text>
+          <Text style={{ color: th.textMuted, fontSize: 13 }}>{!playerOne && !selectedPlayer ? 'Tap a box to add the first player.' : 'Now add the second player.'}</Text>
         ) : null}
       </View>
 
-      {/* Stat scope selector + Week toggle */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 10 }}>
-        <TouchableOpacity
-          style={[styles.toggleButton, statScope === 'regular' && viewMode !== 'week' && styles.toggleActive]}
-          onPress={() => { setStatScope('regular'); setViewMode('season'); }}
-        >
-          <Text style={[styles.toggleText, statScope === 'regular' && viewMode !== 'week' && styles.toggleTextActive]}>Regular Season</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.toggleButton, statScope === 'post' && viewMode !== 'week' && styles.toggleActive]}
-          onPress={() => { setStatScope('post'); setViewMode('season'); }}
-        >
-          <Text style={[styles.toggleText, statScope === 'post' && viewMode !== 'week' && styles.toggleTextActive]}>Post Season</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.toggleButton, statScope === 'all' && viewMode !== 'week' && styles.toggleActive]}
-          onPress={() => { setStatScope('all'); setViewMode('season'); }}
-        >
-          <Text style={[styles.toggleText, statScope === 'all' && viewMode !== 'week' && styles.toggleTextActive]}>Whole Season</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.toggleButton, viewMode === 'week' && styles.toggleActive]}
-          onPress={() => { setViewMode('week'); }}
-        >
-          <Text style={[styles.toggleText, viewMode === 'week' && styles.toggleTextActive]}>By Week</Text>
-        </TouchableOpacity>
+      {/* Which games to count */}
+      <View style={styles.segmentWrap}>
+      <View style={styles.segment}>
+        {([
+          ['regular', 'Regular'],
+          ['post', 'Playoffs'],
+          ['all', 'Both'],
+          ['week', 'One week'],
+        ] as const).map(([k, label]) => {
+          const on = k === 'week' ? viewMode === 'week' : viewMode !== 'week' && statScope === k;
+          return (
+            <TouchableOpacity
+              key={k}
+              style={[styles.segmentBtn, on && styles.segmentBtnOn]}
+              onPress={() => { if (k === 'week') setViewMode('week'); else { setStatScope(k); setViewMode('season'); } }}
+            >
+              <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={1}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
       </View>
 
       {/* Search */}
@@ -755,8 +686,11 @@ export default function ComparePlayerScreen({ route }: any) {
             </View>
           ) : (playerOneStats && playerTwoStats) ? (
 
-            <View>
-              <Text style={{ textAlign: 'center', color: th.textMuted, paddingVertical: 12 }}>Stats list</Text>
+            <View style={styles.statList}>
+              <View style={styles.colHead}>
+                <Text style={[styles.colHeadName, { textAlign: 'left' }]} numberOfLines={1}>{nameOne}</Text>
+                <Text style={[styles.colHeadName, { textAlign: 'right' }]} numberOfLines={1}>{nameTwo}</Text>
+              </View>
 
               {/* Games + per-position stat comparison rows */}
               {(() => {
@@ -895,21 +829,6 @@ export default function ComparePlayerScreen({ route }: any) {
 
       )}
 
-      {!selectedPlayer && (
-
-        <View style={styles.emptyState}>
-
-          <Text style={styles.emptyTitle}>
-            Search for another player
-          </Text>
-
-          <Text style={styles.emptySubtitle}>
-            Start typing above to compare statistics.
-          </Text>
-
-        </View>
-
-      )}
 
     </ScrollView>
   );
@@ -917,17 +836,26 @@ export default function ComparePlayerScreen({ route }: any) {
 }
 
 const makeStyles = (th: Palette) => ({
+  playerCardEmpty: { borderStyle: 'dashed', borderColor: th.primary, backgroundColor: th.surface },
+  playerCardActive: { borderStyle: 'solid', borderColor: th.primary, backgroundColor: th.primarySoft },
+  playerMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  posPill: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  posPillText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  vs: { position: 'absolute', left: '50%', marginLeft: -17, width: 34, height: 34, borderRadius: 17, backgroundColor: th.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: th.background, zIndex: 2 },
+  vsText: { color: th.onPrimary, fontWeight: '900', fontSize: 12 },
+  segmentWrap: { paddingHorizontal: 16, marginTop: 12, alignItems: 'center' },
+  segment: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: th.surfaceMuted, alignSelf: 'center', maxWidth: 520, width: '100%' },
+  segmentBtn: { flex: 1, paddingVertical: 8, paddingHorizontal: 6, borderRadius: radius.pill, alignItems: 'center' },
+  segmentBtnOn: { backgroundColor: th.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  segmentText: { fontSize: 13, fontWeight: '700', color: th.textMuted },
+  segmentTextOn: { color: th.text },
+  statList: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: th.border, backgroundColor: th.surface },
+  colHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, backgroundColor: th.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: th.border },
+  colHeadName: { flex: 1, fontSize: 14, fontWeight: '800', color: th.text },
 
-  container: {
-    flex: 1,
-    backgroundColor: th.surface,
-  },
+  container: { flex: 1, backgroundColor: th.background },
 
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 12,
-  },
+  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
 
   title: {
     fontSize: 30,
@@ -935,46 +863,15 @@ const makeStyles = (th: Palette) => ({
     color: th.text,
   },
 
-  subtitle: {
-    marginTop: 6,
-    fontSize: 15,
-    color: th.textMuted,
-  },
+  subtitle: { fontSize: 14, color: th.textMuted, lineHeight: 20 },
 
-  playerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 15,
-    marginTop: 10,
-  },
+  playerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 12, gap: 10 },
 
-  playerCard: {
-    width: "48%",
-    backgroundColor: th.surfaceMuted,
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 12,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: th.border,
-  },
+  playerCard: { flex: 1, minWidth: 0, backgroundColor: th.surface, borderRadius: radius.lg, paddingVertical: 18, paddingHorizontal: 12, alignItems: 'center', borderWidth: 1.5, borderColor: th.border },
 
-  headshot: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    marginBottom: 12,
-  },
+  headshot: { width: 72, height: 72, borderRadius: 36, marginBottom: 10, borderWidth: 2, backgroundColor: th.surfaceMuted },
 
-  emptyCircle: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: th.surfaceMuted,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
+  emptyCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: th.primarySoft, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
 
   emptyCircleText: {
     fontSize: 38,
@@ -982,18 +879,9 @@ const makeStyles = (th: Palette) => ({
     color: th.textSubtle,
   },
 
-  playerName: {
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    color: th.text,
-  },
+  playerName: { fontSize: 16, fontWeight: '800', textAlign: 'center', color: th.text, maxWidth: '100%' },
 
-  playerInfo: {
-    marginTop: 4,
-    color: th.textMuted,
-    fontSize: 14,
-  },
+  playerInfo: { color: th.textMuted, fontSize: 13, marginTop: 2 },
 
   searchSection: {
     paddingHorizontal: 20,
@@ -1053,12 +941,7 @@ const makeStyles = (th: Palette) => ({
     gap: 10,
   },
 
-  toggleButton: {
-    backgroundColor: th.surfaceMuted,
-    paddingVertical: 10,
-    paddingHorizontal: 22,
-    borderRadius: 20,
-  },
+  toggleButton: { backgroundColor: th.surfaceMuted, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 20 },
 
   toggleActive: {
     backgroundColor: th.primary,
@@ -1128,11 +1011,7 @@ const makeStyles = (th: Palette) => ({
     color: "#ffffff",
   },
 
-  statsContainer: {
-    paddingHorizontal: 15,
-    marginTop: 24,
-    paddingBottom: 30,
-  },
+  statsContainer: { paddingHorizontal: 16, marginTop: 16, paddingBottom: 24 },
 
   statsLoading: {
     height: 220,
@@ -1151,41 +1030,15 @@ const makeStyles = (th: Palette) => ({
     fontSize: 13,
   },
 
-  statCard: {
-    backgroundColor: th.surfaceMuted,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: th.border,
-  },
+  statCard: { backgroundColor: th.surface, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: th.border },
 
-  statTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 12,
-    color: th.text,
-  },
+  statTitle: { fontSize: 12, fontWeight: '700', marginBottom: 6, color: th.textMuted, textAlign: 'center' },
 
-  compareRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
+  compareRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
 
-  valueBox: {
-    width: "48%",
-    borderRadius: 12,
-    padding: 12,
-    alignItems: "center",
-    overflow: "hidden",
-  },
+  valueBox: { flex: 1, borderRadius: 8, paddingVertical: 6, alignItems: 'center', overflow: 'hidden' },
 
-  valueText: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: th.text,
-    marginBottom: 10,
-  },
+  valueText: { fontSize: 17, fontWeight: '800', color: th.text, fontVariant: ['tabular-nums'] },
 
   progressBar: {
     height: 8,
@@ -1220,19 +1073,7 @@ const makeStyles = (th: Palette) => ({
     color: th.textMuted,
   },
 
-  removeBtn: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: th.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: th.border,
-  },
+  removeBtn: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: th.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
 
   removeText: {
     color: th.textMuted,
