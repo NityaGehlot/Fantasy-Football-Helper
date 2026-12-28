@@ -39,6 +39,7 @@ import { getLeague } from '../services/sleeperAPI';
 import { Ionicons } from '../components/Icon';
 import { fetchWaiverAdvice, type WaiverAdvice } from '../services/waiverAdvice';
 import ExpertTakes from '../components/ExpertTakes';
+import { teamsMissingGames, fillRowFromSleeper } from '../services/weekFill';
 
 type NewsArticle = {
   title: string;
@@ -414,6 +415,26 @@ export default function PlayerDetailsScreen({ route }: any) {
             postseasonPlayed[w] = rows.some((row: any) => normalizeTeam(row?.team) === playerTeam);
           }
         });
+        // A week file saved before the week's late games ended lists those players with zeros.
+        // Fill those weeks from Sleeper (the same numbers the Fantasy screen shows).
+        const isDefPage = String(player.position || player.position_for_FFHelper || '').toUpperCase().trim() === 'DEF';
+        const unfinished: number[] = [];
+        results.forEach((data, index) => {
+          const w = index + 1;
+          const row = statsMap[w];
+          if (isDefPage || w > 18 || !row || hasMeaningfulStats(row)) return;
+          const rows = Array.isArray(data) ? data : (Object.values(data ?? {}).flat() as any[]);
+          if (teamsMissingGames(rows).has(normalizeTeam(row.team || playerTeam))) unfinished.push(w);
+        });
+        if (unfinished.length && /^\d+$/.test(String(player.player_id))) {
+          try {
+            const res = await fetch(`https://api.sleeper.com/stats/nfl/player/${player.player_id}?season_type=regular&season=${selectedSeason}&grouping=week`);
+            const byWeek = res.ok ? await res.json() : {};
+            for (const w of unfinished) statsMap[w] = fillRowFromSleeper(statsMap[w], byWeek?.[String(w)]?.stats);
+          } catch (err) {
+            console.warn('Sleeper weekly stats unavailable:', err);
+          }
+        }
         // Attach team defense rows (if present) to the stats map so we can show team DEF per-week.
         // Important: do not create an empty statsMap[w] entry when only the team DEF row exists
         // for an individual player — that causes games to be counted for players with no data

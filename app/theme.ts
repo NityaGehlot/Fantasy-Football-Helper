@@ -160,10 +160,10 @@ export const popupSurface = (c: Palette) => ({
   width: '100%' as const,
   maxHeight: '90%' as const,
   backgroundColor: c.surfaceRaised,
-  borderRadius: 20,
+  borderRadius: 26,
   padding: 20,
   borderWidth: 1,
   borderColor: c.border,
-  boxShadow: '0px 24px 48px rgba(10, 12, 20, 0.22), 0px 2px 6px rgba(10, 12, 20, 0.08)',
+  boxShadow: '0px 30px 60px rgba(10, 12, 20, 0.28), 0px 2px 8px rgba(10, 12, 20, 0.10)',
   elevation: 12,
 });

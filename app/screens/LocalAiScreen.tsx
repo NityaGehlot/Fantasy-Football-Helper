@@ -16,7 +16,7 @@ import {
   type LocalAiSettings,
 } from '../services/localAi';
 import { detectSystem, LOCAL_AI_STEPS, type LocalAiSystem } from '../services/localAiSteps';
-import { radius, type Palette } from '../theme';
+import { radius, type Palette, display } from '../theme';
 
 const SYSTEMS: { id: LocalAiSystem; label: string }[] = [
   { id: 'mac', label: 'Mac' },
@@ -82,8 +82,8 @@ export default function LocalAiScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.h1}>Use AI on your computer</Text>
       <Text style={styles.lede}>
-        The chat can write its advice with a free AI model that runs on your own computer (Ollama). It costs nothing, and
-        your questions stay on your computer. Without it, the chat still answers with the app's computed picks.
+        A free AI model (Ollama) on your own computer can write the chat's advice. Free and private. Without it, the chat
+        still answers with the app's computed picks.
       </Text>
       <Text style={styles.note}>You need a Mac, Windows or Linux computer with 8 GB of memory or more, and about 5 GB of free space.</Text>
 
@@ -209,9 +209,9 @@ export default function LocalAiScreen() {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   content: { padding: 16, paddingBottom: 40, width: '100%' as const, maxWidth: 680, alignSelf: 'center' as const, gap: 12 },
-  h1: { fontSize: 26, lineHeight: 31, fontWeight: '800' as const, color: c.text, letterSpacing: -0.4 },
+  h1: { ...display, fontSize: 46, lineHeight: 46, color: c.text },
   lede: { fontSize: 15, lineHeight: 22, color: c.textMuted },
-  h2: { fontSize: 18, fontWeight: '800' as const, color: c.text, marginTop: 14 },
+  h2: { ...display, fontSize: 28, lineHeight: 30, color: c.text, marginTop: 14 },
   note: { fontSize: 13, lineHeight: 19, color: c.textMuted },
   warnBanner: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const, padding: 12, borderRadius: radius.md, backgroundColor: c.warningSoft },
   warnText: { flex: 1, fontSize: 14, lineHeight: 20, color: c.text },
@@ -233,7 +233,7 @@ const makeStyles = (c: Palette) => ({
   tabTextActive: { color: c.text, fontWeight: '800' as const },
   steps: { gap: 14 },
   step: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
-  stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.primarySoft, color: c.primary, fontWeight: '800' as const, fontSize: 12, textAlign: 'center' as const, lineHeight: 22 },
+  stepNum: { ...display, width: 30, color: c.primary, fontSize: 32, lineHeight: 30, textAlign: 'center' as const },
   stepText: { flex: 1, fontSize: 14, lineHeight: 21, color: c.text },
   commandRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: c.surfaceMuted, borderRadius: radius.md, padding: 10 },
   command: { flex: 1, fontSize: 13, lineHeight: 19, color: c.text, fontFamily: Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: undefined }) },

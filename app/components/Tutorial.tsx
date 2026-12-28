@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { useSheetLayout } from './Sheet';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { auth } from '../services/firebase';
@@ -14,7 +15,7 @@ import LeaguesModal from './LeaguesModal';
 import LeagueIdHelp from './LeagueIdHelp';
 import BrandMark from './BrandMark';
 import { navigationRef } from '../navigationRef';
-import { radius, shadowFor, type Palette, popupSurface } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface, display } from '../theme';
 
 export default function Tutorial() {
   const { colors } = useTheme();
@@ -51,11 +52,12 @@ export default function Tutorial() {
     if (addLeague) setShowLeagues(true);
   };
 
+  const sheetLayout = useSheetLayout();
   return (
     <>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={() => done()}>
-        <View style={styles.backdrop}>
-          <View style={styles.sheet}>
+        <View style={[styles.backdrop, sheetLayout.backdrop]}>
+          <View style={[styles.sheet, sheetLayout.sheet]}>
             <View style={styles.progress}>
               {TUTORIAL_STEPS.map((_, i) => (
                 <View key={i} style={[styles.dot, i <= step && { backgroundColor: colors.primary }]} />
@@ -121,16 +123,16 @@ const makeStyles = (c: Palette) => ({
   backdrop: { flex: 1, backgroundColor: c.overlay, justifyContent: 'center' as const, alignItems: 'center' as const, padding: 16 },
   sheet: { ...popupSurface(c), maxWidth: 440 },
   progress: { flexDirection: 'row' as const, gap: 5, justifyContent: 'center' as const, marginBottom: 16 },
-  dot: { width: 22, height: 4, borderRadius: 2, backgroundColor: c.border },
-  icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
+  dot: { width: 22, height: 5, borderRadius: 3, backgroundColor: c.border },
+  icon: { width: 68, height: 68, borderRadius: 22, transform: [{ rotate: '-6deg' }], backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
   inlineBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   inlineBtnText: { color: c.primary, fontWeight: '800' as const, fontSize: 13 },
-  title: { fontSize: 20, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const },
+  title: { ...display, fontSize: 36, lineHeight: 38, color: c.text, textAlign: 'center' as const },
   body: { fontSize: 14, color: c.textMuted, lineHeight: 21, textAlign: 'center' as const },
   buttons: { flexDirection: 'row' as const, gap: 10, marginTop: 18 },
-  primary: { flex: 1, backgroundColor: c.primary, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' as const },
+  primary: { flex: 1, backgroundColor: c.primary, borderRadius: radius.pill, paddingVertical: 13, alignItems: 'center' as const },
   primaryText: { color: c.onPrimary, fontWeight: '800' as const, fontSize: 15 },
-  secondary: { flex: 1, backgroundColor: c.surfaceMuted, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' as const },
+  secondary: { flex: 1, backgroundColor: c.surfaceMuted, borderRadius: radius.pill, paddingVertical: 13, alignItems: 'center' as const },
   secondaryText: { color: c.text, fontWeight: '700' as const, fontSize: 15 },
   count: { textAlign: 'center' as const, color: c.textSubtle, fontSize: 12, marginTop: 10 },
 });

@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { sleeperLeagueUrl } from '../services/externalLinks';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { fetchLineupCheck, keyReason, shownPoints, SLEEPER_SWAP_STEPS, type LineupCheck } from '../services/lineupCheck';
@@ -43,17 +44,12 @@ export default function LineupCheckSheet({
 
   const gain = check ? Math.round((check.bestPoints - check.currentPoints) * 100) / 100 : 0;
 
+  const sheetLayout = useSheetLayout();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-          <View style={styles.header}>
-            <Ionicons name="clipboard" size={18} color={colors.primary} />
-            <Text style={styles.title}>Lineup check{check ? ` · week ${check.week}` : ''}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </Pressable>
-          </View>
+      <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={onClose}>
+        <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+          <SheetHeader title={`Lineup check${check ? ` · Wk ${check.week}` : ''}`} icon="clipboard" onClose={onClose} />
 
           {loading ? (
             <ActivityIndicator style={{ padding: 30 }} />

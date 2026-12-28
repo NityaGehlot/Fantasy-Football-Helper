@@ -5,8 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer, NavigatorScreenParams, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { Ionicons, paperIcon } from './components/Icon';
 import AppIcon, { type AppIconName } from './components/AppIcons';
-import { Menu, Divider } from 'react-native-paper';
-import { Image, Pressable, View, Text, useWindowDimensions } from 'react-native';
+import { Image, Modal, Pressable, View, Text, useWindowDimensions } from 'react-native';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { accountDisplay } from './services/accountDisplay';
 import { disableWebPush } from './services/webPush';
@@ -22,7 +21,8 @@ import ExtensionScreen from "./screens/ExtensionScreen";
 import LocalAiScreen from "./screens/LocalAiScreen";
 import FollowingScreen from "./screens/FollowingScreen";
 import TeamScreen from "./screens/TeamScreen";
-import LeaguesModal from './components/LeaguesModal';
+import SettingsPanel from './components/SettingsPanel';
+import { CloseChip, Grabber, useSheetLayout } from './components/Sheet';
 import BrandMark from './components/BrandMark';
 import HeaderIconButton from './components/HeaderIconButton';
 import NotificationBell from './components/NotificationBell';
@@ -39,7 +39,7 @@ import ChatScreen from './screens/ChatScreen';
 import { FantasyProvider, useFantasy } from './context/FantasyContext';
 import { useTheme, useThemedStyles, type ThemeMode } from './context/ThemeContext';
 import { auth } from './services/firebase';
-import { CONTENT_MAX_WIDTH, type Palette } from './theme';
+import { CONTENT_MAX_WIDTH, display, popupSurface, type Palette } from './theme';
 
 export type TabParamList = {
   Home: undefined;
@@ -88,86 +88,6 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const APPEARANCE: { mode: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { mode: 'light', label: 'Light', icon: 'sunny-outline' },
-  { mode: 'dark', label: 'Dark', icon: 'moon-outline' },
-  { mode: 'system', label: 'Match device', icon: 'desktop-outline' },
-];
-
-/**
- * Top-right settings menu (gear): leagues, browser extension, appearance, app tour
- */
-function SettingsMenu() {
-  const { colors, mode, setMode } = useTheme();
-  const [visible, setVisible] = useState(false);
-  const [showLeagues, setShowLeagues] = useState(false);
-  const closeMenu = () => setVisible(false);
-
-  return (
-    <>
-      <Menu
-        visible={visible}
-        onDismiss={closeMenu}
-        anchor={
-          <HeaderIconButton icon="settings-outline" label="Settings" onPress={() => setVisible(true)} />
-        }
-      >
-        <Menu.Item
-          leadingIcon={paperIcon('trophy-outline')}
-          onPress={() => {
-            closeMenu();
-            setShowLeagues(true);
-          }}
-          title="Leagues"
-        />
-        <Menu.Item
-          leadingIcon={paperIcon('desktop-outline')}
-          onPress={() => {
-            closeMenu();
-            if (navigationRef.isReady()) navigationRef.navigate('LocalAi');
-          }}
-          title="Use AI on your computer"
-        />
-        <Menu.Item
-          leadingIcon={paperIcon('extension-puzzle-outline')}
-          onPress={() => {
-            closeMenu();
-            if (navigationRef.isReady()) navigationRef.navigate('Extension');
-          }}
-          title="Browser extension"
-        />
-        <Divider />
-        <Text style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2, fontSize: 12, fontWeight: '600', color: colors.textMuted }}>
-          Appearance
-        </Text>
-        {APPEARANCE.map(a => (
-          <Menu.Item
-            key={a.mode}
-            leadingIcon={paperIcon(a.icon)}
-            trailingIcon={mode === a.mode ? paperIcon('checkmark') : undefined}
-            onPress={() => {
-              setMode(a.mode);
-              closeMenu();
-            }}
-            title={a.label}
-          />
-        ))}
-        <Divider />
-        <Menu.Item
-          leadingIcon={paperIcon('compass')}
-          onPress={() => {
-            closeMenu();
-            openTutorial();
-          }}
-          title="App tour"
-        />
-      </Menu>
-
-      <LeaguesModal visible={showLeagues} onClose={() => setShowLeagues(false)} />
-    </>
-  );
-}
-
 /** The signed-in account, kept current (photo and email can arrive after first render). */
 function useCurrentUser() {
   const [user, setUser] = useState(auth.currentUser);
@@ -176,8 +96,8 @@ function useCurrentUser() {
 }
 
 /**
- * Top-right profile button: your Google photo (or your initial); shows who you're signed in as
- * and Log Out.
+ * Top-right profile button: your Google photo (or your initial). Opens a small card with who
+ * you're signed in as and Log out.
  */
 function AccountMenu() {
   const { colors } = useTheme();
@@ -186,44 +106,68 @@ function AccountMenu() {
   const user = useCurrentUser();
   const { photoURL, initial, email } = accountDisplay(user);
   const showPhoto = !!photoURL && !photoFailed;
+  const { phone, backdrop, sheet } = useSheetLayout();
+  const close = () => setVisible(false);
+  const avatar = (size: number) =>
+    showPhoto ? (
+      <Image
+        source={{ uri: photoURL! }}
+        onError={() => setPhotoFailed(true)}
+        // Google's photo links refuse some referrers
+        {...({ referrerPolicy: 'no-referrer' } as any)}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }}
+        accessibilityLabel="Your profile picture"
+      />
+    ) : (
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.onPrimary, ...display, fontSize: size * 0.55 }}>{initial}</Text>
+      </View>
+    );
 
   return (
-    <Menu
-      visible={visible}
-      onDismiss={() => setVisible(false)}
-      anchor={
-        <Pressable onPress={() => setVisible(true)} style={{ marginLeft: 6, marginRight: 14 }} accessibilityLabel="Account">
-          {showPhoto ? (
-            <Image
-              source={{ uri: photoURL! }}
-              onError={() => setPhotoFailed(true)}
-              // Google's photo links refuse some referrers
-              {...({ referrerPolicy: 'no-referrer' } as any)}
-              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.border }}
-              accessibilityLabel="Your profile picture"
-            />
-          ) : (
-            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 14 }}>{initial}</Text>
+    <>
+      <Pressable onPress={() => setVisible(true)} style={{ marginLeft: 6, marginRight: 14 }} accessibilityLabel="Account">
+        {avatar(30)}
+      </Pressable>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+        <Pressable
+          style={[{ flex: 1, backgroundColor: colors.overlay }, phone ? backdrop : { alignItems: 'flex-end', justifyContent: 'flex-start', paddingTop: 64, paddingRight: 16 }]}
+          onPress={close}
+        >
+          <Pressable style={[popupSurface(colors), { padding: 16, gap: 14 }, phone ? sheet : [sheet, { width: 300, maxWidth: 300 }]]} onPress={e => e.stopPropagation?.()}>
+            {phone && <Grabber />}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ padding: 3, borderRadius: 32, borderWidth: 2, borderColor: colors.primary }}>{avatar(50)}</View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ ...display, fontSize: 26, lineHeight: 28, color: colors.text }}>Signed in</Text>
+                <Text style={{ fontSize: 13, color: colors.textMuted }} numberOfLines={1}>{email || 'Unknown account'}</Text>
+              </View>
+              <CloseChip onPress={close} />
             </View>
-          )}
+            <Pressable
+              onPress={async () => {
+                close();
+                // Stop this browser's push for the account first, so the next person here doesn't get it.
+                await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
+                signOut(auth);
+              }}
+              accessibilityRole="button"
+              style={({ pressed, hovered }: any) => ({
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12,
+                borderRadius: 999, backgroundColor: pressed || hovered ? colors.danger : colors.dangerSoft,
+              })}
+            >
+              {({ pressed, hovered }: any) => (
+                <>
+                  <Ionicons name="exit-outline" size={18} color={pressed || hovered ? colors.onPrimary : colors.danger} />
+                  <Text style={{ fontWeight: '800', fontSize: 14, color: pressed || hovered ? colors.onPrimary : colors.danger }}>Log out</Text>
+                </>
+              )}
+            </Pressable>
+          </Pressable>
         </Pressable>
-      }
-    >
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, maxWidth: 280 }}>
-        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textMuted }}>Signed in as</Text>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 2 }} numberOfLines={1}>
-          {email || 'Unknown account'}
-        </Text>
-      </View>
-      <Divider />
-      <Menu.Item leadingIcon={paperIcon('exit-outline')} onPress={async () => {
-        setVisible(false);
-        // Stop this browser's push for the account first, so the next person here doesn't get it.
-        await disableWebPush(auth.currentUser?.uid ?? null).catch(() => undefined);
-        signOut(auth);
-      }} title="Log Out" />
-    </Menu>
+      </Modal>
+    </>
   );
 }
 
@@ -398,7 +342,7 @@ function TabNavigator() {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <HelpAssistant />
             <NotificationBell />
-            <SettingsMenu />
+            <SettingsPanel />
             <AccountMenu />
           </View>
         ),

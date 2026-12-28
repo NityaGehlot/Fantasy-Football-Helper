@@ -67,7 +67,13 @@ export async function getWeekRows(week: number, season: number): Promise<any[]> 
       fetchRows(offenseUrl(week, season), season, "offense"),
       fetchRows(defenseUrl(week, season), season, "defense").catch(() => null),
     ]);
-    if (offense) return [...offense, ...(defense ?? [])];
+    if (offense) {
+      // A file saved before the week's late games ended lists those teams with zeros: fill them from Sleeper.
+      const missing = teamsMissingGames(offense);
+      if (!missing.size) return [...offense, ...(defense ?? [])];
+      const fromSleeper = await sleeperWeekRows(week, season).catch(() => [] as any[]);
+      return [...fillUnfinishedGames(offense, fromSleeper, missing), ...(defense ?? [])];
+    }
     // nfl-data publishes a week's offense file after the week is over, so the week in progress
     // (and a just-finished one) would show no stats at all. Fill it from Sleeper's stat lines.
     const fromSleeper = await sleeperWeekRows(week, season).catch(err => {
@@ -77,6 +83,34 @@ export async function getWeekRows(week: number, season: number): Promise<any[]> 
     // Sleeper's team defense rows replace nfl-data's placeholder ones (all zeros until published).
     const sleeperDefs = new Set(fromSleeper.filter(r => r.position === "DEF").map(r => r.player_id));
     return [...fromSleeper, ...(defense ?? []).filter(r => !sleeperDefs.has(String(r.player_id)))];
+  });
+}
+
+/** Teams in a week file whose game isn't in it yet: every row for the team says game_played false. */
+export function teamsMissingGames(rows: any[]): Set<string> {
+  const seen = new Set<string>();
+  const played = new Set<string>();
+  for (const r of rows ?? []) {
+    if (String(r?.player_id ?? "").startsWith("DEF_")) continue;
+    const team = String(r?.team ?? "").toUpperCase();
+    if (!team) continue;
+    seen.add(team);
+    if (r?.game_played === true || String(r?.game_played).toLowerCase() === "true") played.add(team);
+  }
+  return new Set([...seen].filter(t => !played.has(t)));
+}
+
+/** Rows of the missing teams take Sleeper's stats (keeping the file's injury fields). */
+export function fillUnfinishedGames(offense: any[], sleeperRows: any[], missing: Set<string>): any[] {
+  const byId = new Map(sleeperRows.filter(r => r.position !== "DEF").map(r => [String(r.player_id), r]));
+  const keep = ["injury_status", "practice_status", "primary_injury", "secondary_injury", "practice_primary_injury", "practice_secondary_injury", "headshot_url", "opponent_team"];
+  return offense.map(row => {
+    if (!missing.has(String(row?.team ?? "").toUpperCase())) return row;
+    const live = byId.get(String(row.player_id));
+    if (!live) return row;
+    const out: any = { ...row, ...live };
+    for (const k of keep) if (row[k]) out[k] = row[k];
+    return out;
   });
 }
 

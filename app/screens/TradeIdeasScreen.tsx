@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import EmptyState from '../components/EmptyState';
 import { navigationRef } from '../navigationRef';
 import { Ionicons } from '../components/Icon';
+import { SheetHeader, useSheetLayout } from '../components/Sheet';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import {
@@ -105,16 +106,12 @@ function ProposeSheet({ idea, leagueId, onClose }: { idea: TradeIdea; leagueId: 
     }
   };
 
+  const sheetLayout = useSheetLayout();
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.sheetBackdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Send this trade in Sleeper</Text>
-            <TouchableOpacity onPress={onClose} accessibilityLabel="Close">
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
+      <View style={[styles.sheetBackdrop, sheetLayout.backdrop]}>
+        <View style={[styles.sheet, sheetLayout.sheet]}>
+          <SheetHeader title="Send in Sleeper" icon="paper-plane-outline" onClose={onClose} />
           <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ paddingBottom: 6 }}>
             <Text style={styles.sectionLabel}>1. SUGGESTED MESSAGE</Text>
             <Text style={styles.sheetHint}>

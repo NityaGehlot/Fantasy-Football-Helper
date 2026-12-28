@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { Pressable, View, Text, TextInput, Modal, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { parseLeagueId } from '../services/leagueInput';
@@ -44,19 +45,12 @@ export default function LeaguesModal({ visible, onClose }: { visible: boolean; o
     }
   };
 
+  const layout = useSheetLayout();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sheetTitle}>Your leagues</Text>
-              <Text style={styles.sheetSub}>Switch leagues or add another Sleeper league.</Text>
-            </View>
-            <Pressable onPress={onClose} accessibilityLabel="Close" hitSlop={8}>
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </Pressable>
-          </View>
+      <View style={[styles.backdrop, layout.backdrop]}>
+        <View style={[styles.sheet, layout.sheet]}>
+          <SheetHeader title="Leagues" icon="trophy-outline" onClose={onClose} />
 
           <ScrollView style={{ maxHeight: 300 }}>
             {leagues.length === 0 && <Text style={styles.empty}>No leagues yet. Add one below.</Text>}

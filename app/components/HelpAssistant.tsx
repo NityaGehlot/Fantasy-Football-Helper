@@ -5,6 +5,7 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import HeaderIconButton from './HeaderIconButton';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { askAppHelp } from '../services/appHelp';
@@ -37,32 +38,27 @@ export default function HelpAssistant() {
     setBusy(false);
   };
 
+  const sheetLayout = useSheetLayout();
   return (
     <>
       <HeaderIconButton icon="help-circle-outline" label="Help: how to use the app" onPress={() => setOpen(true)} />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-            <View style={styles.header}>
-              <Ionicons name="compass" size={20} color={colors.primary} />
-              <Text style={styles.title}>App help</Text>
-              <Pressable
-                onPress={() => {
-                  setOpen(false);
-                  openTutorial();
-                }}
-                hitSlop={6}
-              >
-                <Text style={styles.tour}>Take the tour</Text>
-              </Pressable>
-              <Pressable onPress={() => setOpen(false)} hitSlop={8} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={colors.textMuted} />
-              </Pressable>
-            </View>
+        <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={() => setOpen(false)}>
+          <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+            <SheetHeader
+              title="App help"
+              icon="compass"
+              onClose={() => setOpen(false)}
+              right={
+                <Pressable onPress={() => { setOpen(false); openTutorial(); }} hitSlop={6}>
+                  <Text style={styles.tour}>Tour</Text>
+                </Pressable>
+              }
+            />
             <ScrollView ref={scroll} style={{ maxHeight: 400 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
               {msgs.length === 0 && (
                 <View style={{ gap: 6 }}>
-                  <Text style={styles.intro}>Ask how anything in the app works, or pick a question:</Text>
+                  <Text style={styles.intro}>Ask anything, or tap a question:</Text>
                   {STARTERS.map(s => (
                     <Pressable key={s} style={styles.starter} onPress={() => ask(s)}>
                       <Text style={styles.starterText}>{s}</Text>

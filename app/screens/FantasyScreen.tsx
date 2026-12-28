@@ -38,6 +38,7 @@ import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
 import { Ionicons, paperIcon } from '../components/Icon';
+import { SheetHeader, useSheetLayout } from '../components/Sheet';
 import { display, radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useFantasy, type MyFantasyTeam } from "../context/FantasyContext";
@@ -100,6 +101,7 @@ const isFantasyOffseason = (seasonType?: string) => {
 
 export default function FantasyScreen() {
   const { colors } = useTheme();
+  const sheetLayout = useSheetLayout();
   const styles = useThemedStyles(makeStyles);
   const { width: windowWidth } = useWindowDimensions();
   // Which roster row the mouse is over (laptops): injured starters show a "Change in Sleeper" button there
@@ -1454,17 +1456,9 @@ if (!activeLeagueId) {
 
         {/* The list of every team in the league: pick yours */}
         <Modal visible={teamPickerOpen} transparent animationType="fade" onRequestClose={() => setTeamPickerOpen(false)}>
-          <Pressable style={styles.pickerOverlay} onPress={() => setTeamPickerOpen(false)} accessibilityLabel="Close">
-            <Pressable style={styles.pickerSheet} onPress={() => {}}>
-              <View style={styles.pickerHead}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.pickerTitle}>Choose your team</Text>
-                  <Text style={styles.hint}>{league?.name ?? 'This league'} · {users.length} teams</Text>
-                </View>
-                <Pressable onPress={() => setTeamPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close" style={({ hovered }: any) => [styles.pickerClose, hovered && { backgroundColor: colors.surfaceMuted }]}>
-                  <Ionicons name="close" size={20} color={colors.textMuted} />
-                </Pressable>
-              </View>
+          <Pressable style={[styles.pickerOverlay, sheetLayout.backdrop]} onPress={() => setTeamPickerOpen(false)} accessibilityLabel="Close">
+            <Pressable style={[styles.pickerSheet, sheetLayout.sheet]} onPress={() => {}}>
+              <SheetHeader title="Choose your team" subtitle={`${league?.name ?? 'This league'} · ${users.length} teams`} onClose={() => setTeamPickerOpen(false)} />
               <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ paddingBottom: 6 }}>
                 {users.map((u: any) => {
                   const mine = myTeam?.ownerId === u.user_id;

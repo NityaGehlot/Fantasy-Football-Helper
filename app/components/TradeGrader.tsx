@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import PosBadge from './PosBadge';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -96,16 +97,12 @@ export default function TradeGrader({
     </Pressable>
   );
 
+  const sheetLayout = useSheetLayout();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Build or grade a trade</Text>
-            <Pressable onPress={close} hitSlop={8} accessibilityLabel="Close">
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </Pressable>
-          </View>
+      <View style={[styles.backdrop, sheetLayout.backdrop]}>
+        <View style={[styles.sheet, sheetLayout.sheet]}>
+          <SheetHeader title="Build or grade a trade" icon="swap-horizontal" onClose={close} />
 
           {loading ? (
             <ActivityIndicator style={{ padding: 30 }} />

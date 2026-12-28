@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import PosBadge from './PosBadge';
 import type { FantasyTeamPlayer, MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -63,28 +64,17 @@ export default function StartSitPicker({
     </Pressable>
   );
 
+  const sheetLayout = useSheetLayout();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-          <View style={styles.header}>
-            {first && (
-              <Pressable onPress={() => setFirst(null)} hitSlop={8} accessibilityLabel="Back">
-                <Ionicons name="arrow-back" size={20} color={colors.text} />
-              </Pressable>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{first ? `Start ${first.fullName} or…` : 'Who are you deciding on?'}</Text>
-              <Text style={styles.subtitle}>
-                {first
-                  ? `Only players who can play his spot (${describeSlots(first.position, team?.rosterPositions)}) are listed first.`
-                  : 'Pick a player from your team.'}
-              </Text>
-            </View>
-            <Pressable onPress={close} hitSlop={8} accessibilityLabel="Close">
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </Pressable>
-          </View>
+      <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={close}>
+        <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+          <SheetHeader
+            title={first ? `Start ${first.fullName} or…` : 'Start or sit'}
+            subtitle={first ? `Players who can fill his spot (${describeSlots(first.position, team?.rosterPositions)}) come first.` : 'Pick a player.'}
+            onBack={first ? () => setFirst(null) : undefined}
+            onClose={close}
+          />
 
           {!team ? (
             <Text style={styles.empty}>Choose your team on the Fantasy tab first.</Text>

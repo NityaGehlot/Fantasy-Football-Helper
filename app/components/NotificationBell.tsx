@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import HeaderIconButton from './HeaderIconButton';
 import { useNotifications } from '../context/NotificationContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -52,6 +53,7 @@ export default function NotificationBell() {
   const shown = leagueFilter ? notifications.filter(n => n.leagueId === leagueFilter) : notifications;
   const pushLabel = Platform.OS === 'web' ? 'Browser notifications' : 'Phone notifications';
 
+  const sheetLayout = useSheetLayout();
   return (
     <>
       <HeaderIconButton
@@ -66,19 +68,18 @@ export default function NotificationBell() {
       />
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-            <View style={styles.header}>
-              <Text style={styles.title}>Notifications</Text>
-              {notifications.length > 0 && (
+        <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={close}>
+          <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+            <SheetHeader
+              title="Notifications"
+              icon="notifications-outline"
+              onClose={close}
+              right={notifications.length > 0 ? (
                 <Pressable onPress={clearAll} hitSlop={8}>
                   <Text style={styles.clear}>Clear all</Text>
                 </Pressable>
-              )}
-              <Pressable onPress={close} hitSlop={8} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={colors.textMuted} />
-              </Pressable>
-            </View>
+              ) : undefined}
+            />
 
             {watched.length > 0 && (
               <Text style={styles.watching}>

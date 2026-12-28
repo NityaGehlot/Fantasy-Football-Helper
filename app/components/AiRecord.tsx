@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { summarizeRecord } from '../services/aiRecord';
@@ -18,6 +19,7 @@ export default function AiRecord() {
   const r = summarizeRecord(aiCalls);
   const label = r.right + r.wrong + r.push > 0 ? `AI record ${r.right}-${r.wrong}${r.push ? `-${r.push}` : ''}${r.pct !== null ? ` · ${r.pct}%` : ''}` : aiCalls.length ? `AI record: ${r.pending} pending` : 'AI record';
 
+  const sheetLayout = useSheetLayout();
   return (
     <>
       <Pressable style={styles.pill} onPress={() => setOpen(true)} accessibilityLabel="The AI's start/sit record">
@@ -25,18 +27,13 @@ export default function AiRecord() {
         <Text style={styles.pillText}>{label}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-            <View style={styles.header}>
-              <Text style={styles.title}>The AI's start/sit record</Text>
-              <Pressable onPress={() => setOpen(false)} hitSlop={8} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={colors.textMuted} />
-              </Pressable>
-            </View>
-            <Text style={styles.sub}>
-              Each time you ask "start A or B?", the pick is saved. After that week's games (stats arrive Tuesdays) it's
-              graded: right if the player it picked scored more PPR points.
-            </Text>
+        <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={() => setOpen(false)}>
+          <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+            <SheetHeader
+              title="AI start/sit record"
+              subtitle="Every start/sit pick is graded after that week's games: right if its pick scored more PPR points."
+              onClose={() => setOpen(false)}
+            />
             <View style={styles.summary}>
               {[['Right', r.right, colors.success], ['Wrong', r.wrong, colors.danger], ['Pending', r.pending, colors.textMuted]].map(([l, n, c]) => (
                 <View key={String(l)} style={styles.box}>

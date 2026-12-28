@@ -13,7 +13,7 @@ import { createPairing, unlinkDevice, watchLinkedDevices, type LinkedDevice } fr
 import { formatCode, PAIRING_TTL_MS } from '../services/pairingCode';
 import { newlyLinked, seenAgo, setupSteps } from '../services/extensionTrades';
 import { extensionVersion, tradeButtonState } from '../services/sleeperTrades';
-import { radius, type Palette } from '../theme';
+import { radius, type Palette, display, shadowFor } from '../theme';
 
 // Under the site's base path (GitHub Pages serves the app at /Fantasy-Football-Helper/).
 const ZIP_PATH = `${process.env.EXPO_BASE_URL ?? ''}/ffhelper-extension.zip`;
@@ -158,22 +158,22 @@ export default function ExtensionScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.h1}>Your Sleeper trade offers, graded in FF Helper</Text>
+      <Text style={styles.h1}>Grade your Sleeper offers</Text>
       <Text style={styles.lede}>
-        Sleeper doesn't share offers until they're accepted. This browser extension notices the offers Sleeper's website
-        shows you and sends just the trade details here, so the Trades tab can grade them and suggest counters.
+        Sleeper hides offers until they're accepted. This extension passes the ones sleeper.com shows you to the Trades tab,
+        which grades them and suggests counters.
       </Text>
 
       <View style={styles.promise}>
         <View style={styles.promiseCol}>
-          <Text style={styles.promiseHead}>What it reads</Text>
+          <Text style={styles.promiseHead}>Reads</Text>
           <Text style={styles.promiseItem}>Trade offers on sleeper.com, while you have it open</Text>
           <Text style={styles.promiseItem}>Who's in each offer and its status</Text>
-          <Text style={styles.promiseHead}>What it does for you</Text>
+          <Text style={styles.promiseHead}>Does</Text>
           <Text style={styles.promiseItem}>Sends, accepts or declines a trade only when you confirm it here</Text>
         </View>
         <View style={styles.promiseCol}>
-          <Text style={styles.promiseHead}>What it never touches</Text>
+          <Text style={styles.promiseHead}>Never touches</Text>
           <Text style={styles.promiseItem}>Your Sleeper password</Text>
           <Text style={styles.promiseItem}>Your Sleeper sign-in: it's used from your Sleeper tab, never saved or sent anywhere</Text>
           <Text style={styles.promiseItem}>Any other website</Text>
@@ -298,11 +298,11 @@ export default function ExtensionScreen() {
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
   content: { padding: 16, paddingBottom: 40, width: '100%' as const, maxWidth: 640, alignSelf: 'center' as const, gap: 12 },
-  h1: { fontSize: 26, lineHeight: 31, fontWeight: '800' as const, color: c.text, letterSpacing: -0.4 },
+  h1: { ...display, fontSize: 46, lineHeight: 46, color: c.text },
   lede: { fontSize: 15, lineHeight: 22, color: c.textMuted },
-  h2: { fontSize: 18, fontWeight: '800' as const, color: c.text, marginTop: 14 },
+  h2: { ...display, fontSize: 28, lineHeight: 30, color: c.text, marginTop: 14 },
   promise: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
-  promiseCol: { flexGrow: 1, flexBasis: 220, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: 12, gap: 4 },
+  promiseCol: { flexGrow: 1, flexBasis: 220, backgroundColor: c.surface, borderRadius: 20, padding: 14, gap: 4, ...shadowFor(c) },
   promiseHead: { fontSize: 13, fontWeight: '800' as const, color: c.text, marginBottom: 2 },
   promiseItem: { fontSize: 13, lineHeight: 19, color: c.textMuted },
   primaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 11 },
@@ -311,7 +311,7 @@ const makeStyles = (c: Palette) => ({
   error: { fontSize: 13, color: c.danger },
   steps: { gap: 8 },
   step: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
-  stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.primarySoft, color: c.primary, fontWeight: '800' as const, fontSize: 12, textAlign: 'center' as const, lineHeight: 22 },
+  stepNum: { ...display, width: 30, color: c.primary, fontSize: 32, lineHeight: 30, textAlign: 'center' as const },
   copyBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
   copyText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
   stepTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text, marginBottom: 2 },

@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import SleeperTradeButton from './SleeperTradeButton';
 import type { MyFantasyTeam } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -51,17 +52,12 @@ export default function TradeForSheet({
 
   const idea = ideas?.[pick];
 
+  const sheetLayout = useSheetLayout();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={e => e.stopPropagation?.()}>
-          <View style={styles.header}>
-            <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
-            <Text style={styles.title} numberOfLines={2}>Trade for {player?.name}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </Pressable>
-          </View>
+      <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={onClose}>
+        <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={e => e.stopPropagation?.()}>
+          <SheetHeader title={`Trade for ${player?.name ?? ''}`} icon="swap-horizontal" onClose={onClose} />
           {error ? (
             <Text style={styles.error}>{error}</Text>
           ) : ideas === null ? (

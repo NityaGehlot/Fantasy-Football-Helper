@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView } from 'react-native';
 import { Ionicons } from './Icon';
+import { SheetHeader, useSheetLayout } from './Sheet';
 import PlayerCard from './PlayerCard';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { getPositionColor, radius, type Palette, popupSurface } from '../theme';
@@ -85,6 +86,7 @@ export default function SearchBarAndFilter({ players, onSelect }: Props) {
     setSearchQuery('');
   };
 
+  const sheetLayout = useSheetLayout();
   return (
     <View style={styles.wrap}>
       <View style={styles.searchRow}>
@@ -189,14 +191,9 @@ export default function SearchBarAndFilter({ players, onSelect }: Props) {
       )}
 
       <Modal visible={showTeams} animationType="fade" transparent onRequestClose={() => setShowTeams(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setShowTeams(false)}>
-          <Pressable style={styles.sheet} onPress={() => undefined}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Filter by team</Text>
-              <TouchableOpacity onPress={() => setShowTeams(false)} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
+        <Pressable style={[styles.backdrop, sheetLayout.backdrop]} onPress={() => setShowTeams(false)}>
+          <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={() => undefined}>
+            <SheetHeader title="Filter by team" onClose={() => setShowTeams(false)} />
             <View style={styles.teamGrid}>
               {NFL_TEAMS.map(team => {
                 const on = filterTeams.includes(team);
