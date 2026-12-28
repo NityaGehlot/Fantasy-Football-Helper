@@ -130,6 +130,13 @@ export function resultFromSleeper(status: number, json: unknown, kind: TradeActi
   return id ? { ok: true, transactionId: id } : { ok: true };
 }
 
+/** Accept/decline with the week the offer was made, when the Sleeper tab saw it. */
+export function withOfferLeg(a: TradeAction, legs: Map<string, number>): TradeAction {
+  if (a.kind === 'propose') return a;
+  const leg = legs.get(a.transactionId);
+  return leg ? { ...a, leg } : a;
+}
+
 /** "1.10.0" ≥ "1.9.0". */
 export function versionAtLeast(v: string | null | undefined, min: string): boolean {
   if (!v) return false;

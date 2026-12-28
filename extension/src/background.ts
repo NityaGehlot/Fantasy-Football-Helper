@@ -117,9 +117,10 @@ async function saveTrades(trades: CapturedTrade[]) {
     for (const t of trades) {
       if (!t.leagueId || !shouldWrite(lastWrite, t, now)) continue;
       const first = !lastWrite.has(t.transactionId);
+      const { leg: _leg, ...fields } = t; // the week stays in the extension (Firestore rules list the fields)
       await setDoc(
         doc(db, 'users', link.uid, 'pendingTrades', t.transactionId),
-        { ...t, seenAt: now, source: 'extension', ...(first ? { capturedAt: now } : {}) },
+        { ...fields, seenAt: now, source: 'extension', ...(first ? { capturedAt: now } : {}) },
         { merge: true }
       );
       lastWrite.set(t.transactionId, { at: now, status: t.status });

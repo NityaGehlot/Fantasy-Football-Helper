@@ -78,3 +78,11 @@ test('each way a Sleeper tab can be not ready gets its own fix', () => {
   assert.match(tradeResultText({ ok: false, error: 'no_sign_in' } as any, 'reject', 'X'), /hasn't seen your Sleeper sign-in/);
   assert.match(tradeResultText({ ok: false, error: 'signed_out' }, 'reject', 'X'), /Sleeper says you're signed out/);
 });
+
+import { withOfferLeg } from "../../extension/src/tradeActions";
+test("accept/decline use the week the offer was made when the Sleeper tab saw it", () => {
+  const legs = new Map([["1180000000000000000", 14]]);
+  assert.equal((withOfferLeg(accept as any, legs) as any).leg, 14);
+  assert.equal((withOfferLeg({ ...accept, transactionId: "1180000000000000001" } as any, legs) as any).leg, 16); // unknown: keep
+  assert.deepEqual(withOfferLeg(propose as any, legs), propose);
+});

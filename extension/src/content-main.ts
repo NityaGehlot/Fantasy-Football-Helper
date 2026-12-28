@@ -9,11 +9,13 @@
 import { findTrades, leagueIdFromUrl } from './capture';
 import { RELAY_TAG, type RelayMessage } from './messages';
 import {
-  authFromFetchArgs, graphqlRequest, isTradeAction, resultFromSleeper, SLEEPER_GRAPHQL, TRADE_PAGE_TIMEOUT_MS,
+  authFromFetchArgs, graphqlRequest, isTradeAction, withOfferLeg, resultFromSleeper, SLEEPER_GRAPHQL, TRADE_PAGE_TIMEOUT_MS,
   TRADE_EXEC_RESULT_TAG, TRADE_EXEC_TAG, type TradeAction, type TradeResult,
 } from './tradeActions';
 
 const MAX_BYTES = 5_000_000;
+// Offer id -> the week Sleeper filed it under, from the trades this tab has loaded (memory only).
+const offerLegs = new Map<string, number>();
 let reportedSeen = false;
 
 const isSleeper = (url: string) => {
@@ -36,6 +38,7 @@ function handle(url: string, body: unknown) {
       json = JSON.parse(body);
     }
     const trades = findTrades(json, leagueIdFromUrl(location.href));
+    for (const t of trades) if (t.leg) offerLegs.set(t.transactionId, t.leg);
     if (trades.length || !reportedSeen) post(trades, url);
   } catch {
     // not JSON, or anything unexpected: ignore, never break Sleeper
@@ -116,7 +119,8 @@ XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, 
 } as typeof XMLHttpRequest.prototype.open;
 
 // A trade action you confirmed in FF Helper, passed in by the relay script.
-async function runTrade(action: TradeAction): Promise<TradeResult> {
+async function runTrade(requested: TradeAction): Promise<TradeResult> {
+  const action = withOfferLeg(requested, offerLegs);
   const body = graphqlRequest(action, seenOps);
   let dryRun = false;
   try {
@@ -132,6 +136,7 @@ async function runTrade(action: TradeAction): Promise<TradeResult> {
       sleeperRequestsSeen: seen.sleeperRequests,
       graphqlRequestsSeen: seen.graphqlRequests,
       usingSleepersOwnQuery: !!seenOps[action.kind],
+      offerWeekFromSleeper: action.kind === 'propose' ? null : offerLegs.get(action.transactionId) ?? null,
       request: body,
     };
     return { ok: false, error: 'dry_run', message: JSON.stringify(report, null, 1) };

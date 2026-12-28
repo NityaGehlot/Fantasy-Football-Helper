@@ -14,6 +14,9 @@ export type CapturedTrade = {
   draftPicks: unknown[];
   waiverBudget: unknown[];
   created: number | null;
+  // The week Sleeper filed the offer under; accepting or declining needs it. Kept in the
+  // extension only (not saved to Firestore).
+  leg?: number | null;
 };
 
 const MAX_DEPTH = 12;
@@ -41,6 +44,7 @@ function toCaptured(o: Record<string, any>, pageLeagueId: string | null): Captur
     draftPicks: Array.isArray(o.draft_picks) ? o.draft_picks : [],
     waiverBudget: Array.isArray(o.waiver_budget) ? o.waiver_budget : [],
     created: Number.isFinite(Number(o.created)) ? Number(o.created) : null,
+    leg: Number.isInteger(Number(o.leg)) && Number(o.leg) > 0 ? Number(o.leg) : null,
   };
 }
 

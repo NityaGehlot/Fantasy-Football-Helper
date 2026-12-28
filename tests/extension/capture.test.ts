@@ -15,7 +15,8 @@ test("finds a pending trade in a GraphQL response and keeps only trade fields", 
   assert.equal(found[0].leagueId, "123");
   assert.equal(found[0].status, "proposed");
   assert.deepEqual(found[0].rosterIds, [1, 4]);
-  assert.ok(!("metadata" in found[0]) && !("leg" in found[0]));
+  assert.ok(!("metadata" in found[0]));
+  assert.equal(found[0].leg, 10); // kept for accept/decline; background.ts strips it before Firestore
 });
 
 test("ignores waivers, strings and duplicates", () => {
@@ -47,4 +48,11 @@ test("converts back to Sleeper's transaction shape", () => {
   assert.deepEqual(tx.roster_ids, [1, 4]);
   assert.equal(tx.transaction_id, "9");
   assert.equal(tx.type, "trade");
+});
+
+test("the week an offer was made (Sleeper's leg) is kept", () => {
+  const [t] = findTrades({ data: [{ type: "trade", transaction_id: "9", roster_ids: [1, 2], status: "proposed", leg: 14 }] });
+  assert.equal(t.leg, 14);
+  const [u] = findTrades({ data: [{ type: "trade", transaction_id: "8", roster_ids: [1, 2], status: "proposed" }] });
+  assert.equal(u.leg, null);
 });
