@@ -120,7 +120,8 @@ export default function FantasyScreen() {
   const [viewedTeamId, setViewedTeamId] = useState<string | null>(null);
   const [teamPickerOpen, setTeamPickerOpen] = useState(false);
   const [highlightStarters, setHighlightStarters] = useState(false);
-  const [viewMode, setViewMode] = useState<'team' | 'both'>('team');
+  // Matchup is what you see first; Roster is one tap away.
+  const [viewMode, setViewMode] = useState<'team' | 'both'>('both');
   const [weekMatchups, setWeekMatchups] = useState<any[]>([]);
   const [leagueInput, setLeagueInput] = useState("");
   const [addingLeague, setAddingLeague] = useState(false);
@@ -1740,7 +1741,7 @@ if (!activeLeagueId) {
       <Col style={wide ? styles.mainPanel : undefined} {...(wide ? { contentContainerStyle: styles.mainContent } : {})}>
       {/* VIEW MODE */}
       <View style={styles.segment}>
-        {([['team', 'Roster'], ['both', 'Matchup']] as const).map(([mode, label]) => (
+        {([['both', 'Matchup'], ['team', 'Roster']] as const).map(([mode, label]) => (
           <TouchableOpacity
             key={mode}
             style={[styles.segmentBtn, viewMode === mode && styles.segmentBtnOn]}
@@ -1766,7 +1767,8 @@ if (!activeLeagueId) {
       )}
       {myTeam && viewedRoster && (
         viewMode === 'team' ? renderRoster(mySide) :
-        !oppSide ? <Text style={styles.hint}>No opponent found for this week.</Text> :
+        // Bye or no matchup this week: show the roster under a note instead of an empty screen.
+        !oppSide ? <>{<Text style={styles.hint}>No opponent this week.</Text>}{renderRoster(mySide)}</> :
         renderSideBySide(mySide, oppSide)
       )}
 
