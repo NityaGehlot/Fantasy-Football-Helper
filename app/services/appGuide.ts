@@ -197,28 +197,41 @@ export function matchGuide(question: string, limit = 3): GuideTopic[] {
 }
 
 // The first-run tutorial: a short walk through the app.
-export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string; logo?: boolean }[] = [
+/** Where a tour step takes you: a bottom tab, or the browser-extension page. */
+export type TourStop = 'Home' | 'Fantasy' | 'Trades' | 'ChatBot' | 'Extension';
+export const TOUR_STOP_LABEL: Record<TourStop, string> = {
+  Home: 'Home',
+  Fantasy: 'Fantasy tab',
+  Trades: 'Trades tab',
+  ChatBot: 'Assistant tab',
+  Extension: 'Browser extension',
+};
+
+export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string; logo?: boolean; go: TourStop }[] = [
   {
     icon: 'american-football',
     logo: true,
     title: 'Welcome to Fantasy Football Helper',
     body: 'Your Sleeper league, with smarter advice: live win odds, lineup checks, injury and IR help, a trade agent and an AI assistant that explains its picks. Here is a quick tour.',
+    go: 'Home',
   },
-  { icon: 'trophy', title: 'Add your league', body: GUIDE.find(g => g.id === 'add-league')!.answer, topic: 'add-league' },
-  { icon: 'star', title: 'Pick your team', body: GUIDE.find(g => g.id === 'my-team')!.answer, topic: 'my-team' },
-  { icon: 'stats-chart', title: 'Fantasy tab: live scores and alerts', body: `${GUIDE.find(g => g.id === 'win-odds')!.answer} ${GUIDE.find(g => g.id === 'lineup-alerts')!.answer}` },
-  { icon: 'sparkles', title: 'Assistant: start/sit and more', body: GUIDE.find(g => g.id === 'start-sit')!.answer },
-  { icon: 'swap-horizontal', title: 'Trades', body: GUIDE.find(g => g.id === 'trades')!.answer },
-  { icon: 'notifications', title: 'Notifications', body: GUIDE.find(g => g.id === 'notifications')!.answer },
+  { icon: 'trophy', title: 'Add your league', body: GUIDE.find(g => g.id === 'add-league')!.answer, topic: 'add-league', go: 'Home' },
+  { icon: 'star', title: 'Pick your team', body: GUIDE.find(g => g.id === 'my-team')!.answer, topic: 'my-team', go: 'Fantasy' },
+  { icon: 'stats-chart', title: 'Fantasy tab: live scores and alerts', body: `${GUIDE.find(g => g.id === 'win-odds')!.answer} ${GUIDE.find(g => g.id === 'lineup-alerts')!.answer}`, go: 'Fantasy' },
+  { icon: 'sparkles', title: 'Assistant: start/sit and more', body: GUIDE.find(g => g.id === 'start-sit')!.answer, go: 'ChatBot' },
+  { icon: 'swap-horizontal', title: 'Trades', body: GUIDE.find(g => g.id === 'trades')!.answer, go: 'Trades' },
+  { icon: 'notifications', title: 'Notifications', body: GUIDE.find(g => g.id === 'notifications')!.answer, go: 'Home' },
   {
     icon: 'extension-puzzle',
     title: 'See offers people send you',
     body: "Sleeper only shares trade offers once they're accepted. Add the FF Helper browser extension on your computer and pending offers show up in the Trades tab, graded. Set it up now, or later from the settings gear (top right) → Browser extension.",
     topic: 'extension',
+    go: 'Extension',
   },
   {
     icon: 'help-circle',
     title: "You're ready",
     body: 'Tap the ? in the top bar any time to ask how something works, or to replay this tour. Start by adding your league.',
+    go: 'Home',
   },
 ];

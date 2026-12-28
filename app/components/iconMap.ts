@@ -58,6 +58,7 @@ export const FEATHER_FOR: Record<string, FeatherName> = {
   'information-circle': 'info',
   key: 'key',
   link: 'link',
+  location: 'map-pin',
   list: 'list',
   'lock-closed': 'lock',
   'lock-open': 'unlock',
