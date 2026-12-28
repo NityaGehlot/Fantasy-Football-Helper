@@ -22,7 +22,9 @@ import SearchBarAndFilter from '../components/SearchBarAndFilter';
 import { getPlayerStatsByWeek } from "../services/nflApi";
 
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
-import { getPositionColor, radius, type Palette } from '../theme';
+import { display, getPositionColor, numeric, radius, shade, teamSheen, type Palette } from '../theme';
+import { teamColor, textOn } from '../services/following';
+import { buildTape, tapeVerdict, type TapeRow } from '../services/compareTape';
 import { Ionicons } from '../components/Icon';
 
 type NavigationProp = NativeStackNavigationProp<
@@ -31,7 +33,7 @@ type NavigationProp = NativeStackNavigationProp<
 >;
 
 export default function ComparePlayerScreen({ route }: any) {
-  const { colors: th } = useTheme();
+  const { colors: th, isDark } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
   const navigation = useNavigation<NavigationProp>();
   const player = route?.params?.player ?? null;
@@ -410,37 +412,6 @@ export default function ComparePlayerScreen({ route }: any) {
 
  
 
-  function compareColor(
-    one: number,
-    two: number,
-    lowerIsBetter = false
-  ) {
-    // Theme colors so the numbers stay readable in dark mode too.
-    const better = th.successSoft, worse = th.dangerSoft, even = th.surfaceMuted;
-    if (one === two)
-      return [even, even];
-
-    if (lowerIsBetter) {
-      return one < two
-        ? [better, worse]
-        : [worse, better];
-    }
-
-    return one > two
-      ? [better, worse]
-      : [worse, better];
-  }
-
-  function formatNumber(value: any) {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return '0';
-    if (Number.isInteger(n)) return String(n);
-    // If value is precise to a single tenth (e.g. x.5), show one decimal
-    const tenth = Math.round(n * 10) / 10;
-    if (Math.abs(n - tenth) < 1e-9) return tenth.toFixed(1);
-    return (Math.round(n * 100) / 100).toFixed(2);
-  }
-
   function statRows(position: string) {
     switch (position) {
       case "QB":
@@ -511,27 +482,41 @@ export default function ComparePlayerScreen({ route }: any) {
     return true;
   });
 
+  // Each player's team color; a second player on a same-colored team switches to the accent.
+  const jerseyOne = teamColor(playerOne?.team, getPositionColor(playerOne?.position));
+  const jerseyTwoRaw = teamColor(selectedPlayer?.team, getPositionColor(selectedPlayer?.position));
+  const jerseyTwo = jerseyTwoRaw.toLowerCase() === jerseyOne.toLowerCase() ? th.primary : jerseyTwoRaw;
+  // Bars sit on the dark navy card in dark mode: lift dark team colors so they read.
+  const barOf = (c: string) => (isDark ? shade(c, 0.3) : c);
+
   const renderSlot = (slot: 'one' | 'two', p: any, onRemove: () => void) => {
     const active = activeSlot === slot;
-    const hue = p ? getPositionColor(p.position) : th.primary;
+    const jersey = slot === 'one' ? jerseyOne : jerseyTwo;
+    const ink = textOn(jersey) === 'light' ? '#ffffff' : '#0b1020';
+    const inkSoft = ink === '#ffffff' ? 'rgba(255,255,255,0.78)' : 'rgba(11,16,32,0.72)';
     return (
       <TouchableOpacity
-        style={[styles.playerCard, !p && styles.playerCardEmpty, active && styles.playerCardActive]}
-        activeOpacity={0.85}
+        style={[
+          styles.playerCard,
+          p ? [styles.jersey, { backgroundColor: jersey }] : styles.playerCardEmpty,
+          active && (p ? styles.jerseyActive : styles.playerCardActive),
+        ]}
+        activeOpacity={0.88}
         onPress={() => setActiveSlot(slot)}
         accessibilityRole="button"
         accessibilityLabel={p ? `Change ${p.full_name}` : `Add the ${slot === 'one' ? 'first' : 'second'} player`}
       >
         {p ? (
           <>
-            <Image source={{ uri: getHeadshot(p) }} style={[styles.headshot, { borderColor: hue }]} />
-            <Text style={styles.playerName} numberOfLines={1}>{p.full_name}</Text>
+            <Text style={[styles.jerseyTeam, { color: ink }]} aria-hidden>{p.team || 'FA'}</Text>
+            <Image source={{ uri: getHeadshot(p) }} style={styles.headshot} />
+            <Text style={[styles.playerName, styles.jerseyName, { color: ink }]} numberOfLines={1}>{p.full_name}</Text>
             <View style={styles.playerMeta}>
-              <View style={[styles.posPill, { backgroundColor: hue }]}><Text style={styles.posPillText}>{p.position}</Text></View>
-              <Text style={styles.playerInfo}>{p.team || 'Free agent'}</Text>
+              <View style={[styles.posPill, { backgroundColor: getPositionColor(p.position) }]}><Text style={styles.posPillText}>{p.position}</Text></View>
+              <Text style={[styles.playerInfo, { color: inkSoft, marginTop: 0 }]}>{p.team || 'Free agent'}</Text>
             </View>
             <TouchableOpacity style={styles.removeBtn} onPress={onRemove} accessibilityLabel={`Remove ${p.full_name}`}>
-              <Ionicons name="close" size={15} color={th.textMuted} />
+              <Ionicons name="close" size={15} color="#ffffff" />
             </TouchableOpacity>
           </>
         ) : (
@@ -544,6 +529,69 @@ export default function ComparePlayerScreen({ route }: any) {
           </>
         )}
       </TouchableOpacity>
+    );
+  };
+
+  const renderTape = (rows: TapeRow[]) => {
+    const v = tapeVerdict(rows, viewMode === 'week');
+    const lastOne = String(playerOne?.full_name ?? '').split(' ').slice(-1)[0];
+    const lastTwo = String(selectedPlayer?.full_name ?? '').split(' ').slice(-1)[0];
+    const leader = v.one === v.two ? null : v.one > v.two ? 'one' : 'two';
+    const leaderName = leader === 'one' ? playerOne?.full_name : leader === 'two' ? selectedPlayer?.full_name : null;
+    return (
+      <View style={styles.statList}>
+        {/* Scoreboard: categories won */}
+        <View style={styles.board} accessibilityRole="summary" accessibilityLabel={`${playerOne?.full_name} wins ${v.one}, ${selectedPlayer?.full_name} wins ${v.two} of ${v.total} categories`}>
+          <View style={[styles.boardSide, { backgroundColor: jerseyOne }, leader === 'two' && styles.boardSideDim]}>
+            <Text style={[styles.boardName, { color: textOn(jerseyOne) === 'light' ? '#fff' : '#0b1020' }]} numberOfLines={1}>{lastOne}</Text>
+            <Text style={[styles.boardScore, { color: textOn(jerseyOne) === 'light' ? '#fff' : '#0b1020' }]}>{v.one}</Text>
+          </View>
+          <View style={styles.boardMid}>
+            <Text style={styles.boardMidText}>{v.total}</Text>
+            <Text style={styles.boardMidLabel}>stats</Text>
+          </View>
+          <View style={[styles.boardSide, styles.boardSideRight, { backgroundColor: jerseyTwo }, leader === 'one' && styles.boardSideDim]}>
+            <Text style={[styles.boardScore, { color: textOn(jerseyTwo) === 'light' ? '#fff' : '#0b1020' }]}>{v.two}</Text>
+            <Text style={[styles.boardName, { color: textOn(jerseyTwo) === 'light' ? '#fff' : '#0b1020', textAlign: 'right' }]} numberOfLines={1}>{lastTwo}</Text>
+          </View>
+        </View>
+        <Text style={styles.boardCaption}>
+          {leaderName ? `${leaderName} wins ${Math.max(v.one, v.two)} of ${v.total} stats` : `Dead even: ${v.one} stats each`}
+          {v.ppgOne != null && v.ppgTwo != null ? `  ·  ${v.ppgOne.toFixed(1)} vs ${v.ppgTwo.toFixed(1)} pts per game` : ''}
+        </Text>
+
+        {rows.map(r => {
+          const w = r.neutral ? null : r.winner;
+          const max = Math.max(Math.abs(r.one), Math.abs(r.two)) || 1;
+          const pct = (n: number) => `${Math.max(4, Math.round((Math.abs(n) / max) * 100))}%` as any;
+          return (
+            <View key={r.key} style={styles.tapeRow} accessibilityLabel={`${r.label}: ${r.oneText} to ${r.twoText}`}>
+              <View style={styles.tapeTop}>
+                <View style={styles.tapeValWrap}>
+                  {w === 'one' && <View style={[styles.winDot, { backgroundColor: barOf(jerseyOne) }]} />}
+                  <Text style={[styles.tapeVal, w === 'two' && styles.tapeValLose]} numberOfLines={1}>{r.oneText}</Text>
+                </View>
+                <Text style={styles.tapeLabel} numberOfLines={1}>{r.label}</Text>
+                <View style={[styles.tapeValWrap, { justifyContent: 'flex-end' }]}>
+                  <Text style={[styles.tapeVal, { textAlign: 'right' }, w === 'one' && styles.tapeValLose]} numberOfLines={1}>{r.twoText}</Text>
+                  {w === 'two' && <View style={[styles.winDot, { backgroundColor: barOf(jerseyTwo) }]} />}
+                </View>
+              </View>
+              {!r.neutral && (
+                <View style={styles.tapeBars} aria-hidden>
+                  <View style={[styles.track, { alignItems: 'flex-end' }]}>
+                    <View style={[styles.fill, styles.fillLeft, { width: pct(r.one), backgroundColor: barOf(jerseyOne) }, w === 'two' && styles.fillLose]} />
+                  </View>
+                  <View style={styles.trackGap} />
+                  <View style={styles.track}>
+                    <View style={[styles.fill, styles.fillRight, { width: pct(r.two), backgroundColor: barOf(jerseyTwo) }, w === 'one' && styles.fillLose]} />
+                  </View>
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
     );
   };
   const nameOne = playerOne?.full_name ?? '';
@@ -686,142 +734,13 @@ export default function ComparePlayerScreen({ route }: any) {
             </View>
           ) : (playerOneStats && playerTwoStats) ? (
 
-            <View style={styles.statList}>
-              <View style={styles.colHead}>
-                <Text style={[styles.colHeadName, { textAlign: 'left' }]} numberOfLines={1}>{nameOne}</Text>
-                <Text style={[styles.colHeadName, { textAlign: 'right' }]} numberOfLines={1}>{nameTwo}</Text>
-              </View>
-
-              {/* Games + per-position stat comparison rows */}
-              {(() => {
-                const leftPos = (playerOne || player || {}).position || '';
-                const rightPos = (selectedPlayer || {}).position || '';
-                return ([].concat(headerRowsFiltered as any).concat(statRows((playerOne || player || {}).position || '') as any)).map((row) => {
-                const [label, key, lowerIsBetter] = row as any;
-                const oneVal = Number(playerOneStats[key] || 0);
-                const twoVal = Number(playerTwoStats[key] || 0);
-                // Disable comparison coloring only for injury status rows
-                const neutralColors: [string, string] = [th.surfaceMuted, th.surfaceMuted];
-                let [leftColor, rightColor] = (key === 'injury_status')
-                  ? neutralColors
-                  : compareColor(oneVal, twoVal, !!lowerIsBetter);
-                // compute completion percentage when needed
-                const oneComp = Number(playerOneStats.completions || 0);
-                const oneAtt = Number(playerOneStats.attempts || 0);
-                const onePct = oneAtt > 0 ? (oneComp / oneAtt) * 100 : 0;
-                const twoComp = Number(playerTwoStats.completions || 0);
-                const twoAtt = Number(playerTwoStats.attempts || 0);
-                const twoPct = twoAtt > 0 ? (twoComp / twoAtt) * 100 : 0;
-                // For completion percentage, re-evaluate colors based on pct
-                if (key === 'completion_pct') {
-                  const colors = compareColor(Math.round(onePct * 10) / 10, Math.round(twoPct * 10) / 10, false);
-                  leftColor = colors[0];
-                  rightColor = colors[1];
-                }
-                return (
-                  <React.Fragment key={key}>
-                  <View style={styles.statCard}>
-                    <Text style={styles.statTitle}>{label}</Text>
-                    <View style={styles.compareRow}>
-                      <View style={[styles.valueBox, { backgroundColor: leftColor }]}> 
-                        {key === 'injury_status' ? (
-                          <Text style={styles.valueText}>{(String(playerOneStats[key]) || '').toLowerCase().trim() === 'played' ? 'No Injury' : (String(playerOneStats[key]) ? String(playerOneStats[key]) : 'Not Injured')}</Text>
-                        ) : key === 'played' ? (
-                          <Text style={styles.valueText}>{playerOneStats.played ? 'Yes' : 'No'}</Text>
-                        ) : key === 'completion_pct' ? (
-                          <Text style={styles.valueText}>{(Math.round(onePct * 10) / 10).toFixed(1)}%</Text>
-                        ) : (
-                          <Text style={styles.valueText}>{formatNumber(oneVal)}</Text>
-                        )}
-                      </View>
-                      
-                      <View style={[styles.valueBox, { backgroundColor: rightColor }]}> 
-                        {key === 'injury_status' ? (
-                          <Text style={styles.valueText}>{(String(playerTwoStats[key]) || '').toLowerCase().trim() === 'played' ? 'No Injury' : (String(playerTwoStats[key]) ? String(playerTwoStats[key]) : 'Not Injured')}</Text>
-                        ) : key === 'played' ? (
-                          <Text style={styles.valueText}>{playerTwoStats.played ? 'Yes' : 'No'}</Text>
-                        ) : key === 'completion_pct' ? (
-                          <Text style={styles.valueText}>{(Math.round(twoPct * 10) / 10).toFixed(1)}%</Text>
-                        ) : (
-                          <Text style={styles.valueText}>{formatNumber(twoVal)}</Text>
-                        )}
-                      </View>
-                    </View>
-                  </View>
-                  {key === 'fantasy_points_ppr' && (String(leftPos).toUpperCase() === 'K' || String(rightPos).toUpperCase() === 'K') ? (
-                    <View style={styles.statCard}>
-                      <Text style={styles.statTitle}>FG %</Text>
-                      <View style={styles.compareRow}>
-                        {(() => {
-                          const oneMade = Number(playerOneStats.fg_made || 0);
-                          const oneAtt = Number(playerOneStats.fg_att || 0) || 0;
-                          const twoMade = Number(playerTwoStats.fg_made || 0);
-                          const twoAtt = Number(playerTwoStats.fg_att || 0) || 0;
-                          const onePct = oneAtt > 0 ? (oneMade / oneAtt) * 100 : 0;
-                          const twoPct = twoAtt > 0 ? (twoMade / twoAtt) * 100 : 0;
-                          const colors = compareColor(onePct, twoPct, false);
-                          return (
-                            <>
-                              <View style={[styles.valueBox, { backgroundColor: colors[0] }]}> 
-                                <Text style={styles.valueText}>{oneAtt > 0 ? `${formatNumber(onePct)}%` : '0%'}</Text>
-                              </View>
-                              <View style={[styles.valueBox, { backgroundColor: colors[1] }]}> 
-                                <Text style={styles.valueText}>{twoAtt > 0 ? `${formatNumber(twoPct)}%` : '0%'}</Text>
-                              </View>
-                            </>
-                          );
-                        })()}
-                      </View>
-                    </View>
-                  ) : null}
-                  {key === 'pat_made' && (String(leftPos).toUpperCase() === 'K' || String(rightPos).toUpperCase() === 'K') ? (
-                    <>
-                      <View style={styles.statCard}>
-                        <Text style={styles.statTitle}>XP Attempted</Text>
-                        <View style={styles.compareRow}>
-                          <View style={[styles.valueBox, { backgroundColor: compareColor(Number(playerOneStats.pat_att || 0), Number(playerTwoStats.pat_att || 0))[0] }]}> 
-                            <Text style={styles.valueText}>{formatNumber(Number(playerOneStats.pat_att || 0))}</Text>
-                          </View>
-                          <View style={[styles.valueBox, { backgroundColor: compareColor(Number(playerOneStats.pat_att || 0), Number(playerTwoStats.pat_att || 0))[1] }]}> 
-                            <Text style={styles.valueText}>{formatNumber(Number(playerTwoStats.pat_att || 0))}</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </>
-                  ) : null}
-
-                  {key === 'fg_att' && (String(leftPos).toUpperCase() === 'K' || String(rightPos).toUpperCase() === 'K') ? (
-                    <View style={styles.statCard}>
-                      <Text style={styles.statTitle}>XP %</Text>
-                      <View style={styles.compareRow}>
-                        {(() => {
-                          const oneMade = Number(playerOneStats.pat_made || 0);
-                          const oneAtt = Number(playerOneStats.pat_att || 0) || 0;
-                          const twoMade = Number(playerTwoStats.pat_made || 0);
-                          const twoAtt = Number(playerTwoStats.pat_att || 0) || 0;
-                          const onePct = oneAtt > 0 ? (oneMade / oneAtt) * 100 : 0;
-                          const twoPct = twoAtt > 0 ? (twoMade / twoAtt) * 100 : 0;
-                          const colors = compareColor(onePct, twoPct, false);
-                          return (
-                            <>
-                              <View style={[styles.valueBox, { backgroundColor: colors[0] }]}> 
-                                <Text style={styles.valueText}>{oneAtt > 0 ? `${formatNumber(onePct)}%` : '0%'}</Text>
-                              </View>
-                              <View style={[styles.valueBox, { backgroundColor: colors[1] }]}> 
-                                <Text style={styles.valueText}>{twoAtt > 0 ? `${formatNumber(twoPct)}%` : '0%'}</Text>
-                              </View>
-                            </>
-                          );
-                        })()}
-                      </View>
-                    </View>
-                  ) : null}
-                  </React.Fragment>
-                );
-                });
-              })()}
-
-              </View>
+            renderTape(buildTape({
+              header: headerRowsFiltered as any,
+              stats: statRows((playerOne || player || {}).position || '') as any,
+              one: playerOneStats,
+              two: playerTwoStats,
+              kicker: [playerOne?.position, selectedPlayer?.position].some(p => String(p).toUpperCase() === 'K'),
+            }))
 
           ) : null}
 
@@ -836,13 +755,41 @@ export default function ComparePlayerScreen({ route }: any) {
 }
 
 const makeStyles = (th: Palette) => ({
+  jersey: { ...teamSheen, borderWidth: 0, paddingTop: 22, overflow: 'hidden', boxShadow: `0px 10px 24px ${th.shadowColor}` },
+  jerseyActive: { borderWidth: 2, borderColor: th.primary },
+  jerseyTeam: { ...display, position: 'absolute', left: 12, top: 4, fontSize: 56, opacity: 0.16, letterSpacing: 2 },
+  jerseyName: { ...display, fontSize: 26, letterSpacing: 0.8, fontWeight: '400' },
+  board: { flexDirection: 'row', alignItems: 'stretch', margin: 12, marginBottom: 6, borderRadius: 18, overflow: 'hidden', backgroundColor: th.surfaceMuted },
+  boardSide: { ...teamSheen, borderWidth: 0, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 14, paddingVertical: 8, minWidth: 0 },
+  boardSideRight: {},
+  boardSideDim: { opacity: 0.55 },
+  boardName: { ...display, fontSize: 22, flexShrink: 1 },
+  boardScore: { ...display, ...numeric, fontSize: 52, lineHeight: 56 },
+  boardMid: { width: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: th.surfaceRaised },
+  boardMidText: { ...display, fontSize: 26, color: th.text, lineHeight: 28 },
+  boardMidLabel: { fontSize: 11, fontWeight: '700', color: th.textMuted },
+  boardCaption: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: th.textMuted, paddingHorizontal: 16, paddingBottom: 10 },
+  tapeRow: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: th.border },
+  tapeTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tapeValWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  tapeVal: { ...display, ...numeric, fontSize: 30, lineHeight: 32, color: th.text, flexShrink: 1 },
+  tapeValLose: { color: th.textSubtle },
+  tapeLabel: { fontSize: 12, fontWeight: '800', color: th.textMuted, textAlign: 'center', flexShrink: 0, maxWidth: '40%' },
+  winDot: { width: 8, height: 8, borderRadius: 4 },
+  tapeBars: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: th.surfaceMuted, overflow: 'hidden' },
+  trackGap: { width: 4 },
+  fill: { height: '100%' },
+  fillLeft: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5 },
+  fillRight: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
+  fillLose: { opacity: 0.35 },
   playerCardEmpty: { borderStyle: 'dashed', borderColor: th.primary, backgroundColor: th.surface },
   playerCardActive: { borderStyle: 'solid', borderColor: th.primary, backgroundColor: th.primarySoft },
   playerMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   posPill: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   posPillText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-  vs: { position: 'absolute', left: '50%', marginLeft: -17, width: 34, height: 34, borderRadius: 17, backgroundColor: th.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: th.background, zIndex: 2 },
-  vsText: { color: th.onPrimary, fontWeight: '900', fontSize: 12 },
+  vs: { position: 'absolute', left: '50%', marginLeft: -21, width: 42, height: 42, borderRadius: 12, transform: [{ rotate: '-8deg' }], backgroundColor: th.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: th.background, zIndex: 2 },
+  vsText: { ...display, color: th.onPrimary, fontSize: 22 },
   segmentWrap: { paddingHorizontal: 16, marginTop: 12, alignItems: 'center' },
   segment: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: th.surfaceMuted, alignSelf: 'center', maxWidth: 520, width: '100%' },
   segmentBtn: { flex: 1, paddingVertical: 8, paddingHorizontal: 6, borderRadius: radius.pill, alignItems: 'center' },
@@ -869,7 +816,7 @@ const makeStyles = (th: Palette) => ({
 
   playerCard: { flex: 1, minWidth: 0, backgroundColor: th.surface, borderRadius: radius.lg, paddingVertical: 18, paddingHorizontal: 12, alignItems: 'center', borderWidth: 1.5, borderColor: th.border },
 
-  headshot: { width: 72, height: 72, borderRadius: 36, marginBottom: 10, borderWidth: 2, backgroundColor: th.surfaceMuted },
+  headshot: { width: 84, height: 84, borderRadius: 42, marginBottom: 8, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.18)' },
 
   emptyCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: th.primarySoft, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
 
@@ -1073,7 +1020,7 @@ const makeStyles = (th: Palette) => ({
     color: th.textMuted,
   },
 
-  removeBtn: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: th.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  removeBtn: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'center', justifyContent: 'center' },
 
   removeText: {
     color: th.textMuted,
