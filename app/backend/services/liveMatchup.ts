@@ -210,7 +210,11 @@ export function buildLiveSide({
     const knownSchedule = games !== null && games.size > 0;
     const projectedTotal =
       id === "0" ? 0 : projectionFor(projections[id], receptionPoints) ?? fallbackProjection(id, p);
-    const points = Number(pointsById[id]) || 0;
+    // Sleeper's matchup totals lag the live stats by a few minutes, so during a game score the
+    // live stat line with the league's settings (the same stats the touchdown count uses).
+    // Before and after a game, Sleeper's own matchup total is the official number.
+    const fromStats = id !== "0" && game?.state === "in" ? projectionFor(stats[id], receptionPoints) : null;
+    const points = fromStats ?? (Number(pointsById[id]) || 0);
     // Without the NFL schedule we can't see game clocks, so assume points scored so far are
     // part of the projection and only the rest is still to come.
     const fraction =

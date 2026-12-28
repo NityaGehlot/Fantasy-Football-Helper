@@ -121,3 +121,28 @@ test("every player gets a live projected final, bench included", () => {
   assert.equal(side.bench[0].projectedFinal, 10); // 4 + 12 * 0.5
   assert.equal(side.points, 10, "bench points don't count toward the team");
 });
+
+test("during a game, points come from the live stats (with league scoring) so a new touchdown is counted", () => {
+  // Sleeper's matchup total lags: it still says 0.2 after Lawrence's TD; the live stats already have it.
+  const games = new Map<string, GameState>([
+    ["JAX", game({ team: "JAX", state: "in", period: 3, clock: "5:00" })],
+    ["KC", game({ team: "KC", state: "post" })],
+  ]);
+  const side = buildLiveSide({
+    matchup: { roster_id: 1, starters: ["tl", "k"], players_points: { tl: 0.2, k: 12 } },
+    teamName: "Me", rosterPositions: ["QB", "WR"],
+    players: { tl: { full_name: "Trevor Lawrence", position: "QB", team: "JAX" }, k: { full_name: "KC WR", position: "WR", team: "KC" } },
+    projections: {},
+    stats: {
+      tl: { pass_yd: 5, pass_td: 1, pts_ppr: 4.2, pts_half_ppr: 4.2, pts_std: 4.2 },
+      k: { rec: 3, rec_yd: 30, pts_ppr: 9, pts_half_ppr: 7.5, pts_std: 6 }, // final game: Sleeper's own total wins
+    },
+    games,
+    receptionPoints: { pass_td: 6, pass_yd: 0.04, rec: 1, rec_yd: 0.1 },
+    fallbackProjection: () => 10,
+  });
+  assert.equal(side.starters[0].touchdowns, 1);
+  assert.equal(side.starters[0].points, 6.2); // 4.2 preset + 2 extra for a 6-point passing TD
+  assert.equal(side.starters[1].points, 12);
+  assert.equal(side.points, 18.2);
+});
