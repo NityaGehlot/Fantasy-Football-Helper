@@ -27,7 +27,7 @@ import {
 } from '../services/sleeperAPI';
 
 // >>> ADDED
-import { loadFantasyWeek } from '../services/fantasyWeek';
+import { loadFantasyCore, loadWeekStats } from '../services/fantasyWeek';
 import { getPlayerStatsByWeek, getNFLWeekStatus, getTeamsPlayingInWeek, type WeekStatus } from '../services/nflApi';
 import { getLineupAlerts, type LineupAlert } from '../services/lineupAlerts';
 import { sleeperTeamUrl, shouldOfferSleeperSwap } from '../services/externalLinks';
@@ -166,6 +166,7 @@ export default function FantasyScreen() {
 
   // >>> ADDED
   const [playerStats2025, setPlayerStats2025] = useState<any[] | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
 
   // const LEAGUE_ID = '1262118513326182400';
   // const { activeLeagueId } = useFantasy();
@@ -252,6 +253,26 @@ useEffect(() => {
     availableSeasons.find(s => s.league_id === leagueId)?.season
   ) || undefined;
 
+  const toStatRows = (statsThisWeek: any[]) =>
+    statsThisWeek.map((p: any) => ({
+      ...p,
+      week: Number(p.week),
+      season: Number(p.season) || 0,
+      passing_yards: Number(p.passing_yards) || 0,
+      passing_tds: Number(p.passing_tds) || 0,
+      rushing_yards: Number(p.rushing_yards) || 0,
+      rushing_tds: Number(p.rushing_tds) || 0,
+      receiving_yards: Number(p.receiving_yards) || 0,
+      receiving_tds: Number(p.receiving_tds) || 0,
+      fantasy_points_ppr: Number(p.fantasy_points_ppr) || 0,
+      injury_status: p.injury_status ?? "ACTIVE",
+      practice_status: p.practice_status ?? "",
+      primary_injury: p.primary_injury ?? "",
+      secondary_injury: p.secondary_injury ?? "",
+      practice_primary_injury: p.practice_primary_injury ?? "",
+      practice_secondary_injury: p.practice_secondary_injury ?? "",
+    }));
+
   const load = async () => {
     setLoading(true);
     try {
@@ -261,8 +282,7 @@ useEffect(() => {
         rosters: rostersData,
         players: playersData,
         matchups: matchupsData,
-        stats: statsThisWeek,
-      } = await loadFantasyWeek(leagueId, selectedWeek, statsSeason);
+      } = await loadFantasyCore(leagueId, selectedWeek);
 
       if (cancelled) return;
 
@@ -282,27 +302,6 @@ useEffect(() => {
       setPlayers(playersData);
       setMatchups(matchupsData);
       setWeekMatchups(matchupsData);
-
-      setPlayerStats2025(
-        statsThisWeek.map((p: any) => ({
-          ...p,
-          week: Number(p.week),
-          season: Number(p.season) || 0,
-          passing_yards: Number(p.passing_yards) || 0,
-          passing_tds: Number(p.passing_tds) || 0,
-          rushing_yards: Number(p.rushing_yards) || 0,
-          rushing_tds: Number(p.rushing_tds) || 0,
-          receiving_yards: Number(p.receiving_yards) || 0,
-          receiving_tds: Number(p.receiving_tds) || 0,
-          fantasy_points_ppr: Number(p.fantasy_points_ppr) || 0,
-          injury_status: p.injury_status ?? "ACTIVE",
-          practice_status: p.practice_status ?? "",
-          primary_injury: p.primary_injury ?? "",
-          secondary_injury: p.secondary_injury ?? "",
-          practice_primary_injury: p.practice_primary_injury ?? "",
-          practice_secondary_injury: p.practice_secondary_injury ?? "",
-        }))
-      );
     } catch (err) {
       console.error("Error loading league data:", err);
     } finally {
@@ -312,6 +311,16 @@ useEffect(() => {
     }
   };
 
+  // The week's stats come through the FF Helper server, which can take a minute to wake: the
+  // page shows as soon as Sleeper's data is in, and stat lines fill in when they arrive.
+  const loadStats = async () => {
+    setStatsLoading(true);
+    const { stats } = await loadWeekStats(selectedWeek, statsSeason);
+    if (cancelled) return;
+    setPlayerStats2025(toStatRows(stats));
+    setStatsLoading(false);
+  };
+  loadStats();
   load();
   return () => {
     cancelled = true;
@@ -1162,7 +1171,15 @@ if (!activeLeagueId) {
     <View>
       {/* The live scoreboard already shows this team's score */}
       {!showBoard && renderBanner(side)}
-      <Text style={styles.sectionLabel}>Starters</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[styles.sectionLabel, { flex: 1 }]}>Starters</Text>
+        {statsLoading && (
+          <View style={styles.statsLoading} accessibilityLiveRegion="polite">
+            <ActivityIndicator size="small" color={colors.textMuted} />
+            <Text style={styles.statsLoadingText}>Loading stat lines…</Text>
+          </View>
+        )}
+      </View>
       <View style={styles.listCard}>{side.starters.map(p => renderPlayer(side, p, true))}</View>
       <Text style={styles.sectionLabel}>Bench</Text>
       <View style={styles.listCard}>{side.bench.map(p => renderPlayer(side, p, false))}</View>
@@ -1199,6 +1216,12 @@ if (!activeLeagueId) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={[styles.sectionLabel, { flex: 1 }]}>Starters</Text>
+          {statsLoading && (
+            <View style={styles.statsLoading} accessibilityLiveRegion="polite">
+              <ActivityIndicator size="small" color={colors.textMuted} />
+              <Text style={styles.statsLoadingText}>Loading stat lines…</Text>
+            </View>
+          )}
           <TouchableOpacity
             style={[styles.chip, highlightStarters && styles.chipOn, { marginTop: 10 }]}
             onPress={() => setHighlightStarters(v => !v)}
@@ -1733,6 +1756,8 @@ const makeStyles = (c: Palette) => ({
   chipWrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   center: { flex: 1, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: c.background },
   loadingText: { marginTop: 10, color: c.textMuted },
+  statsLoading: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 10, marginRight: 8 },
+  statsLoadingText: { fontSize: 12, color: c.textMuted },
 
   emptyCard: { width: '100%' as const, maxWidth: 420, backgroundColor: c.surface, borderRadius: radius.lg, padding: 22, borderWidth: 1, borderColor: c.border, alignItems: 'center' as const, gap: 10 },
   emptyIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },

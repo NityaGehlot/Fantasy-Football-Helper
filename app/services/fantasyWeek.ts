@@ -25,9 +25,9 @@ const defaultDeps: Deps = {
   getPlayerStatsByWeek: (week, season) => getPlayerStatsByWeek(week, season),
 };
 
-export async function loadFantasyWeek(leagueId: string, week: number, season: number | undefined, deps: Deps = defaultDeps) {
-  let statsError = false;
-  const [league, users, rosters, players, matchups, stats] = await Promise.all([
+/** League, teams, rosters, players and matchups: all from Sleeper, so the screen can show fast. */
+export async function loadFantasyCore(leagueId: string, week: number, deps: Deps = defaultDeps) {
+  const [league, users, rosters, players, matchups] = await Promise.all([
     deps.getLeague(leagueId),
     deps.getLeagueUsers(leagueId),
     deps.getRosters(leagueId),
@@ -36,11 +36,21 @@ export async function loadFantasyWeek(leagueId: string, week: number, season: nu
       console.warn("Matchups unavailable:", err);
       return [] as any[];
     }),
-    deps.getPlayerStatsByWeek(week, season).catch(err => {
-      console.warn("Week stats unavailable:", err);
-      statsError = true;
-      return [] as any[];
-    }),
   ]);
-  return { league, users, rosters, players, matchups: matchups ?? [], stats: stats ?? [], statsError };
+  return { league, users, rosters, players, matchups: matchups ?? [] };
+}
+
+/** The week's stat rows. They come through the FF Helper server, which can take a minute to wake. */
+export async function loadWeekStats(week: number, season: number | undefined, deps: Deps = defaultDeps) {
+  try {
+    return { stats: (await deps.getPlayerStatsByWeek(week, season)) ?? [], statsError: false };
+  } catch (err) {
+    console.warn("Week stats unavailable:", err);
+    return { stats: [] as any[], statsError: true };
+  }
+}
+
+export async function loadFantasyWeek(leagueId: string, week: number, season: number | undefined, deps: Deps = defaultDeps) {
+  const [core, s] = await Promise.all([loadFantasyCore(leagueId, week, deps), loadWeekStats(week, season, deps)]);
+  return { ...core, ...s };
 }

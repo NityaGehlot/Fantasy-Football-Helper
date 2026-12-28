@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFantasyWeek } from "../app/services/fantasyWeek";
+import { loadFantasyWeek, loadFantasyCore, loadWeekStats } from "../app/services/fantasyWeek";
 
 const ok = <T,>(v: T) => async () => v;
 const fail = async () => {
@@ -37,4 +37,20 @@ test("missing matchups don't blank the roster either", async () => {
 
 test("a Sleeper league failure still throws, so the screen can say so", async () => {
   await assert.rejects(loadFantasyWeek("L", 16, 2026, { ...deps, getRosters: fail }));
+});
+
+test("the league shows without waiting for a slow stats server", async () => {
+  const never = () => new Promise<any[]>(() => {}); // a sleeping backend
+  const core = await Promise.race([
+    loadFantasyCore("L", 16, { ...deps, getPlayerStatsByWeek: never }),
+    new Promise(r => setTimeout(() => r("timed out"), 200)),
+  ]);
+  assert.notEqual(core, "timed out");
+  assert.equal((core as any).rosters.length, 1);
+  assert.equal("stats" in (core as any), false);
+});
+
+test("week stats load on their own", async () => {
+  assert.deepEqual(await loadWeekStats(16, 2026, deps), { stats: [{ player_id: "p1" }], statsError: false });
+  assert.deepEqual(await loadWeekStats(16, 2026, { ...deps, getPlayerStatsByWeek: fail }), { stats: [], statsError: true });
 });
