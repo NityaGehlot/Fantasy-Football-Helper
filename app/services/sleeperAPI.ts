@@ -216,3 +216,12 @@ async function loadLeagueHistory(leagueId: string): Promise<Array<{ league_id: s
 }
 
 
+
+/** A league's transactions (trades, waiver claims, free-agent moves) for one week. Public data. */
+export async function getTransactions(leagueId: string, week: number): Promise<any[]> {
+  return cache.get(
+    `league:${leagueId}:tx:${week}`,
+    5 * 60_000,
+    () => fetchJson(`${SLEEPER_BASE}/league/${leagueId}/transactions/${week}`, 'Failed to fetch transactions')
+  );
+}
