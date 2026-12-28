@@ -5,7 +5,7 @@ import PosBadge from './PosBadge';
 import { injuryLabel, injuryShort, isOutStatus } from '../services/injuryFormat';
 import { usePlayerStatus } from '../hooks/usePlayerStatus';
 import { statusForPlayer } from '../services/playerStatus';
-import { getPositionColor, readableOn, type Palette } from '../theme';
+import { getPositionColor, litChip, positionChip, readableOn, type Palette } from '../theme';
 import { teamColor } from '../services/following';
 
 interface Props {
@@ -45,7 +45,7 @@ const FLEX_LABELS: Record<string, string> = {
 };
 
 export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected, hideBadge = false, yetToPlay = false }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const status = usePlayerStatus();
   const current = showCurrentStatus ? statusForPlayer(status, player) : null;
@@ -94,6 +94,16 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
     />
   );
 
+  // "Yet to play" pill in the player's position color (text, not just the lit badge)
+  const yetChip = positionChip(String(player.position || slot), isDark);
+  const YetPill = yetToPlay ? (
+    <View style={[styles.yetPill, { backgroundColor: yetChip.backgroundColor }]}>
+      <View style={[styles.yetDot, { backgroundColor: yetChip.color }]} />
+      <Text style={[styles.yetText, { color: yetChip.color }]}>Yet to play</Text>
+    </View>
+  ) : null;
+  const dense_lit = yetToPlay ? litChip(String(player.position || slot)) : null;
+
   // Headshots wear a ring in the player's team color, like the band on his page.
   const ringTeam = String(player.team || team || '');
   const ring = { borderWidth: 2.5, borderColor: teamColor(ringTeam, colors.border) };
@@ -124,8 +134,8 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
     return (
       <View style={styles.denseRow}>
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <View style={[styles.badgeDense, { backgroundColor: badgeColor }]}>
-            <Text style={styles.badgeTextDense}>{badgeLabel}</Text>
+          <View style={[styles.badgeDense, { backgroundColor: dense_lit?.backgroundColor ?? badgeColor }, dense_lit && ({ boxShadow: `0px 0px 8px ${dense_lit.backgroundColor}88` } as any)]}>
+            <Text style={[styles.badgeTextDense, dense_lit && { color: dense_lit.color }]}>{badgeLabel}</Text>
           </View>
           <Image source={{ uri: imageUri || '' }} style={[styles.imageDense, ring]} />
         </View>
@@ -139,6 +149,7 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
             <Text style={[styles.injuryTextCompact, { color: isOut ? colors.danger : colors.warning }]} numberOfLines={2}>{injuryText}</Text>
           )}
           {statLine.length > 0 && <Text style={styles.statLine} numberOfLines={2}>{statLine.join(' · ')}</Text>}
+          {YetPill}
           <Text style={styles.pointsDense}>
             {(points || 0).toFixed(2)}
             {projected !== undefined && <Text style={styles.projText}>{`  proj ${projected.toFixed(2)}`}</Text>}
@@ -175,6 +186,7 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
           ) : (
             <Text style={styles.statLine}>{isBye ? "Bye week" : "No stats recorded"}</Text>
           )}
+          {YetPill}
         </View>
       </View>
 
@@ -187,6 +199,9 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
 }
 
 const makeStyles = (c: Palette) => ({
+  yetPill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, alignSelf: 'flex-start' as const, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
+  yetDot: { width: 6, height: 6, borderRadius: 3 },
+  yetText: { fontSize: 11, fontWeight: '800' as const },
   compactRow: { flexDirection: 'row' as const, alignItems: 'center' as const },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingVertical: 12, width: '100%' as const, paddingHorizontal: 16 },
   badge: { width: 52, height: 26, borderRadius: 6, justifyContent: 'center' as const, alignItems: 'center' as const, marginRight: 10 },
