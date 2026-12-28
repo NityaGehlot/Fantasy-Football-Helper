@@ -160,6 +160,7 @@ export default function HomeScreen() {
                   <PlayerCard
                     player={player}
                     compact
+                    hideBadge={width < 600}
                     position={pos}
                     positionColor={getPositionColor(pos)}
                     imageUri={pos === 'DEF' ? getTeamLogo(player.team) : getHeadshotUrl(player)}

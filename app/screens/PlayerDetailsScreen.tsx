@@ -1279,65 +1279,30 @@ export default function PlayerDetailsScreen({ route }: any) {
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Season Stats</Text>
-        <View style={styles.seasonScopeRow}>
-          <TouchableOpacity
-            style={[styles.seasonScopeButton, seasonScope === 'regular' && styles.seasonScopeButtonActive]}
-            onPress={() => setSeasonScope('regular')}
-          >
-            <Text style={[styles.seasonScopeText, seasonScope === 'regular' && styles.seasonScopeTextActive]}>
-              Regular Season
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.seasonScopeButton, seasonScope === 'post' && styles.seasonScopeButtonActive]}
-            onPress={() => setSeasonScope('post')}
-          >
-            <Text style={[styles.seasonScopeText, seasonScope === 'post' && styles.seasonScopeTextActive]}>
-              Post Season
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.seasonScopeButton, seasonScope === 'whole' && styles.seasonScopeButtonActive]}
-            onPress={() => setSeasonScope('whole')}
-          >
-            <Text style={[styles.seasonScopeText, seasonScope === 'whole' && styles.seasonScopeTextActive]}>
-              Whole Season
-            </Text>
-          </TouchableOpacity>
+        {/* Which games, then totals or per game: two small tab bars that sit side by side when there's room */}
+        <View style={styles.seasonTabsRow}>
+          <View style={styles.seasonSeg}>
+            {([['regular', 'Regular'], ['post', 'Playoffs'], ['whole', 'Both']] as const).map(([k, label]) => (
+              <TouchableOpacity key={k} style={[styles.seasonSegBtn, seasonScope === k && styles.seasonSegBtnOn]} onPress={() => setSeasonScope(k)}>
+                <Text style={[styles.seasonSegText, seasonScope === k && styles.seasonSegTextOn]} numberOfLines={1}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={styles.seasonSeg}>
+            {([['totals', 'Totals'], ['averages', 'Per game']] as const).map(([k, label]) => (
+              <TouchableOpacity key={k} style={[styles.seasonSegBtn, seasonViewMode === k && styles.seasonSegBtnOn]} onPress={() => setSeasonViewMode(k)}>
+                <Text style={[styles.seasonSegText, seasonViewMode === k && styles.seasonSegTextOn]} numberOfLines={1}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
-        <View style={styles.seasonScopeRow}>
-          <TouchableOpacity
-            style={[styles.seasonScopeButton, seasonViewMode === 'totals' && styles.seasonScopeButtonActive]}
-            onPress={() => setSeasonViewMode('totals')}
-          >
-            <Text style={[styles.seasonScopeText, seasonViewMode === 'totals' && styles.seasonScopeTextActive]}>
-              Season Totals
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.seasonScopeButton, seasonViewMode === 'averages' && styles.seasonScopeButtonActive]}
-            onPress={() => setSeasonViewMode('averages')}
-          >
-            <Text style={[styles.seasonScopeText, seasonViewMode === 'averages' && styles.seasonScopeTextActive]}>
-              Averages
-            </Text>
-          </TouchableOpacity>
-        </View>
-        {seasonScope === 'regular' && (
-          <Text style={styles.disclaimerText}>
-            Regular Season — stats: Weeks 1–18. Fantasy points displayed: Weeks 1–17.
-          </Text>
-        )}
-        {seasonScope === 'post' && (
-          <Text style={styles.disclaimerText}>
-            Post Season — Weeks 19–22 stats (and fantasy points if they were counted).
-          </Text>
-        )}
-        {seasonScope === 'whole' && (
-          <Text style={styles.disclaimerText}>
-            Whole Season — Weeks 1–22 stats (and fantasy points if Weeks 18–22 were counted).
-          </Text>
-        )}
+        <Text style={styles.disclaimerText}>
+          {seasonScope === 'regular'
+            ? 'Weeks 1–18. Fantasy points count weeks 1–17, the fantasy season.'
+            : seasonScope === 'post'
+              ? 'NFL playoff games, weeks 19–22.'
+              : 'Regular season and playoffs, weeks 1–22.'}
+        </Text>
         <View style={styles.seasonGrid}>
           {loadingPlayerStats ? (
             <Text style={styles.statLine}>Loading Stats...</Text>
@@ -2409,36 +2374,16 @@ const makeStyles = (th: Palette) => ({
     color: th.primary
   },
 
-  seasonScopeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 10,
-    flexWrap: 'wrap',
-  },
+  seasonTabsRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, marginTop: 4, marginBottom: 4 },
+  seasonSeg: { flexDirection: 'row' as const, flexGrow: 1, padding: 3, borderRadius: 999, backgroundColor: th.surfaceMuted },
+  seasonSegBtn: { flex: 1, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 999, alignItems: 'center' as const },
+  seasonSegBtnOn: { backgroundColor: th.surface, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  seasonSegText: { fontSize: 13, fontWeight: '700' as const, color: th.textMuted },
+  seasonSegTextOn: { color: th.text },
 
-  seasonScopeButton: {
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: th.surfaceMuted,
-    borderWidth: 1,
-    borderColor: th.border,
-  },
 
-  seasonScopeButtonActive: {
-    backgroundColor: th.primary,
-    borderColor: th.primary,
-  },
 
-  seasonScopeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: th.text,
-  },
 
-  seasonScopeTextActive: {
-    color: '#fff',
-  },
 
   disclaimerText: {
     fontSize: 13,

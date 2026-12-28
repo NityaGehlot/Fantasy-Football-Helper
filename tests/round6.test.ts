@@ -45,7 +45,7 @@ test("trending players show which team in your league has them", () => {
   assert.equal(ownershipLabel(map.get("a"), true), "On your team");
   assert.equal(ownershipLabel(map.get("r"), true), "On your team"); // IR players count
   assert.equal(ownershipLabel(map.get("b"), true), "On Bob's Bombers");
-  assert.equal(ownershipLabel(map.get("z"), true), "Free agent in your league");
+  assert.equal(ownershipLabel(map.get("z"), true), "Free agent");
   assert.equal(ownershipLabel(undefined, false), "");
 });
 

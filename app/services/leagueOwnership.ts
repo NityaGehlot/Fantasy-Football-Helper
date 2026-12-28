@@ -23,6 +23,6 @@ export function ownershipMap(
 /** Short label for a trending player's row. */
 export function ownershipLabel(o: Ownership | undefined, leagueLoaded: boolean): string {
   if (!leagueLoaded) return '';
-  if (!o) return 'Free agent in your league';
+  if (!o) return 'Free agent';
   return o.mine ? 'On your team' : `On ${o.teamName}`;
 }

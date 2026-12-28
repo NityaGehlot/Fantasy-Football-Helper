@@ -25,6 +25,9 @@ interface Props {
   onBye?: boolean;
   // Use today's injury/bye status when stats don't say (turn off for past weeks)
   showCurrentStatus?: boolean;
+  // Compact rows only: leave out the position badge when the row is short on width
+  // (the line under the name still names the position).
+  hideBadge?: boolean;
   // Projected points for the game (shown under the score while it's not final)
   projected?: number;
 }
@@ -38,7 +41,7 @@ const FLEX_LABELS: Record<string, string> = {
   IDP_FLEX: 'IDP',
 };
 
-export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected }: Props) {
+export default function PlayerCard({ player, stats, statLine = [], points = 0, imageUri, position, positionColor, compact = false, note, dense = false, team, onBye, showCurrentStatus = true, projected, hideBadge = false }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const status = usePlayerStatus();
@@ -89,7 +92,7 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
   if (compact) {
     return (
       <View style={styles.compactRow}>
-        {Badge}
+        {!hideBadge && Badge}
         <Image source={{ uri: imageUri || '' }} style={styles.imageCompact} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
