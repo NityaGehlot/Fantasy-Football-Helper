@@ -1,9 +1,11 @@
 // app/services/nflApi.ts
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getApiBaseUrl } from "./apiBaseUrl";
-import { getNFLState } from "./sleeperAPI";
+import { getApiBaseUrl, getWakeState, onWakeState } from "./apiBaseUrl";
+import { getNFLState, getPlayers } from "./sleeperAPI";
 import { createCache, MINUTE } from "./cache";
+import { weekRowsTtl } from "../backend/services/statsRows";
+import { buildWeekRowsLocally, createServerGate, fetchWithTimeout, weeksToLoad, type WeekStatsDeps } from "./weekStats";
 
 const cache = createCache({ storage: AsyncStorage, prefix: "ffh_nfl_cache_v1:" });
 
@@ -35,11 +37,38 @@ export async function getTeamsPlayingInWeek(season: number, week: number): Promi
 
 export type WeekStatus = 'upcoming' | 'in_progress' | 'completed';
 
+// The free server sleeps; when it's slow or asleep the app builds stats itself (GitHub + Sleeper).
+const WEEK_TIMEOUT_MS = 6000;
+const SEASON_TIMEOUT_MS = 15000;
+const serverGate = createServerGate();
+onWakeState(s => {
+  if (s === "awake") serverGate.markUp();
+});
+const serverAsleep = () => getWakeState() === "waking";
+const localDeps: WeekStatsDeps = {
+  fetchFn: (...args) => fetch(...args),
+  getState: () => getNFLState(),
+  getPlayers: () => getPlayers(),
+};
+
+async function fromServer(path: string, timeoutMs: number): Promise<any[] | null> {
+  if (!serverGate.shouldTry(serverAsleep())) return null;
+  try {
+    const res = await fetchWithTimeout(fetch, `${getApiBaseUrl()}${path}`, timeoutMs);
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("Unexpected stats response");
+    return data;
+  } catch (err) {
+    console.warn(`Stats server unavailable (${path}); loading from GitHub + Sleeper instead:`, (err as any)?.message ?? err);
+    serverGate.markDown();
+    return null;
+  }
+}
+
 export async function getPlayerStats() {
   try {
-    const response = await fetch(`${getApiBaseUrl()}/player-stats-all-weeks`);
-    if (!response.ok) throw new Error("Failed to fetch all stats");
-    return response.json();
+    return await getAllPlayerStats();
   } catch (error) {
     console.error("❌ Failed to load NFL player stats:", error);
     return null;
@@ -50,48 +79,14 @@ export async function getPlayerStats() {
 export const getCurrentNFLSeason = (date: Date = new Date()) =>
   date.getMonth() + 1 >= 3 ? date.getFullYear() : date.getFullYear() - 1;
 
-// Per-week fetch (used by FantasyScreen for injury badges)
+// One week's rows. Weeks with live games refresh every 2 minutes, finished ones every 30.
 export async function getPlayerStatsByWeek(week: number, season: number = getCurrentNFLSeason()): Promise<any[]> {
-  return cache.get(`weekStats:${season}:${week}`, 10 * MINUTE, () => loadPlayerStatsByWeek(week, season));
+  return cache.get(`weekStats:${season}:${week}`, rows => weekRowsTtl(rows, MINUTE), () => loadPlayerStatsByWeek(week, season));
 }
 
 async function loadPlayerStatsByWeek(week: number, season: number): Promise<any[]> {
-  const response = await fetch(`${getApiBaseUrl()}/player-stats-week/${week}?season=${season}`);
-  if (!response.ok) throw new Error(`Failed to fetch week ${week} stats`);
-
-  const baseRows: any[] = await response.json();
-
-  // Also fetch defensive week JSON directly from the GitHub repo where team defense rows live
-  try {
-    const DEF_BASE = `https://raw.githubusercontent.com/NityaGehlot/nfl-data/main/data/Stats/${season}%20Season/${season}%20Defense`;
-    const fileName = `player_stats_${season}_week${String(week).padStart(2, '0')}.json`;
-    const defResp = await fetch(`${DEF_BASE}/${fileName}`);
-    if (defResp.ok) {
-      const defData = await defResp.json();
-      const defRows = Array.isArray(defData) ? defData : (Object.values(defData ?? {}).flat() as any[]);
-
-      // Merge — prefer defensive file rows for team defense entries (player_id starting with 'DEF_')
-      const map = new Map<string, any>();
-      baseRows.forEach((r: any) => map.set(String(r.player_id), r));
-      defRows.forEach((r: any) => {
-        const id = String(r.player_id);
-        if (id.startsWith('DEF_')) {
-          // Keep the backend's row when it came from Sleeper (nfl-data's is a placeholder until published)
-          if (map.get(id)?.source !== 'sleeper') map.set(id, r);
-        } else {
-          // also add any defensive individual rows if missing
-          if (!map.has(id)) map.set(id, r);
-        }
-      });
-
-      return Array.from(map.values());
-    }
-  } catch (err) {
-    // non-fatal — fall back to base rows
-    console.warn('Failed to fetch/merge defensive week file:', err);
-  }
-
-  return baseRows;
+  const rows = await fromServer(`/player-stats-week/${week}?season=${season}`, WEEK_TIMEOUT_MS);
+  return rows ?? buildWeekRowsLocally(week, season, localDeps);
 }
 
 // Week status from ESPN game states (pre / in / post).
@@ -161,9 +156,19 @@ export async function getSeasonWeekStatuses(season: number): Promise<Record<numb
   return statuses;
 }
 
-// All weeks combined (used by FantasyContext for chatbot)
+// All weeks combined (chatbot, trade agent). Falls back to building each week in the app.
 export async function getAllPlayerStats(): Promise<any[]> {
-  const response = await fetch(`${getApiBaseUrl()}/player-stats-all-weeks`);
-  if (!response.ok) throw new Error("Failed to fetch all stats");
-  return response.json();
+  const rows = await fromServer("/player-stats-all-weeks", SEASON_TIMEOUT_MS);
+  if (rows) return rows;
+  const state = await getNFLState().catch(() => null);
+  let season = getCurrentNFLSeason();
+  let weeks = weeksToLoad(state, season);
+  const first = weeks.length ? await getPlayerStatsByWeek(weeks[0], season).catch(() => []) : [];
+  // Before week 1 has stats, the server analyzes last season; do the same.
+  if (!first.length) {
+    season -= 1;
+    weeks = weeksToLoad(state, season);
+  }
+  const results = await Promise.allSettled(weeks.map(w => getPlayerStatsByWeek(w, season)));
+  return results.flatMap(r => (r.status === "fulfilled" ? r.value : []));
 }

@@ -7,7 +7,8 @@ export function createTtlCache(now: () => number = () => Date.now()) {
   const store = new Map<string, Entry>();
   const inflight = new Map<string, Promise<unknown>>();
 
-  async function get<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+  /** ttlMs can depend on the loaded value (e.g. live data expires sooner). */
+  async function get<T>(key: string, ttlMs: number | ((value: T) => number), loader: () => Promise<T>): Promise<T> {
     const hit = store.get(key);
     if (hit && hit.expiresAt > now()) return hit.value as T;
 
@@ -16,7 +17,7 @@ export function createTtlCache(now: () => number = () => Date.now()) {
 
     const request = loader()
       .then(value => {
-        store.set(key, { value, expiresAt: now() + ttlMs });
+        store.set(key, { value, expiresAt: now() + (typeof ttlMs === "function" ? ttlMs(value) : ttlMs) });
         return value;
       })
       .catch(err => {

@@ -58,7 +58,7 @@ export function createCache({
 
   async function get<T>(
     key: string,
-    ttlMs: number,
+    ttlMs: number | ((value: T) => number), // may depend on the value (live data expires sooner)
     loader: () => Promise<T>,
     { persist = false, force = false }: CacheGetOptions = {}
   ): Promise<T> {
@@ -83,7 +83,7 @@ export function createCache({
     const request = (async () => {
       try {
         const value = await loader();
-        const entry = { value, expiresAt: now() + ttlMs };
+        const entry = { value, expiresAt: now() + (typeof ttlMs === "function" ? ttlMs(value) : ttlMs) };
         memory.set(key, entry);
         if (persist) await writeStorage(key, entry);
         return value;

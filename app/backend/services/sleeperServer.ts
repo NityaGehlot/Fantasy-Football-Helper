@@ -112,7 +112,7 @@ export const getWeekStats = (season: number, week: number): Promise<Record<strin
 // The same weekly stats with the player's name, team and opponent kept (newer endpoint only).
 // Used to fill in weeks nfl-data hasn't published yet. Short TTL so in-progress weeks stay fresh.
 export const getWeekStatLines = (season: number, week: number): Promise<any[]> =>
-  cache.get(`statLines:${season}:${week}`, 5 * MINUTE, async () => {
+  cache.get(`statLines:${season}:${week}`, 2 * MINUTE, async () => {
     const data = await fetchJson(`${SLEEPER_ROOT}/stats/nfl/${season}/${week}?season_type=regular&${POSITION_QS}`);
     return Array.isArray(data) ? data : [];
   });

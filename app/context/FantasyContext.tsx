@@ -11,7 +11,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { auth } from "../services/firebase";
 import { getLeague } from "../services/sleeperAPI";
 import { streamFantasyChatResponse } from "../services/FantasyChatbot";
-import { getApiBaseUrl } from "../services/apiBaseUrl";
+import { getAllPlayerStats } from "../services/nflApi";
 import {
   countUnseen,
   isScanStale,
@@ -604,9 +604,8 @@ export const FantasyProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const loadStats = async () => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/player-stats-all-weeks`);
-        if (!res.ok) throw new Error("Failed to fetch stats");
-        const data = await res.json();
+        // Server first; if it's asleep, built in the app from GitHub + Sleeper.
+        const data = await getAllPlayerStats();
         console.log("Loaded player stats:", data.length);
         setPlayerStats2025(data);
       } catch (err) {
