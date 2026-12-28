@@ -149,6 +149,11 @@ export function rowsOf<T>(items: T[], size: number): (T | null)[][] {
   return rows;
 }
 
+/** A team's main color, or `fallback` for free agents and unknown teams. */
+export function teamColor(team: string | null | undefined, fallback: string): string {
+  return NFL_TEAM_INFO[String(team || '').toUpperCase()]?.color ?? fallback;
+}
+
 /** Whether text on a team-color fill should be light or dark (relative luminance). */
 export function textOn(hex: string): 'light' | 'dark' {
   const n = parseInt(hex.replace('#', ''), 16);

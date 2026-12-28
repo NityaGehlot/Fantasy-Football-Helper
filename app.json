@@ -29,7 +29,8 @@
       "shortName": "FF Helper"
     },
     "plugins": [
-      "expo-notifications"
+      "expo-notifications",
+      "expo-font"
     ]
   }
 }

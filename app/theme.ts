@@ -102,6 +102,10 @@ export const type = {
 };
 export const numeric = { fontVariant: ['tabular-nums' as const] };
 
+// Condensed scoreboard face for names, scores and big numbers: the app's signature type.
+// Use it large (24px+), never for body text.
+export const display = { fontFamily: 'BebasNeue_400Regular', fontWeight: '400' as const, letterSpacing: 0.5 };
+
 // Widest the content column grows on a desktop screen
 export const CONTENT_MAX_WIDTH = 1040;
 export const shadow = shadowFor(lightColors);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NFL_DIVISIONS, NFL_TEAM_INFO, rowsOf, textOn } from "../app/services/following";
+import { NFL_DIVISIONS, NFL_TEAM_INFO, rowsOf, teamColor, textOn } from "../app/services/following";
 import { NFL_TEAMS } from "../app/services/playerStatus";
 
 test("the eight divisions hold all 32 teams exactly once, four each", () => {
@@ -21,4 +21,10 @@ test("names on a filled team color stay readable", () => {
   assert.equal(textOn(NFL_TEAM_INFO.NO.color), "dark");
   assert.equal(textOn(NFL_TEAM_INFO.CHI.color), "light");
   assert.equal(textOn(NFL_TEAM_INFO.KC.color), "light");
+});
+
+test("teamColor: known teams use their color, free agents fall back", () => {
+  assert.equal(teamColor("sea", "#000"), NFL_TEAM_INFO.SEA.color);
+  assert.equal(teamColor("FA", "#123456"), "#123456");
+  assert.equal(teamColor(undefined, "#123456"), "#123456");
 });

@@ -330,8 +330,8 @@ export default function TradeIdeasScreen() {
     return (
       <EmptyState
         icon="swap-horizontal"
-        title="Set your team to get trade ideas"
-        text="Pick your team on the Fantasy tab and tap “Make … my team”. The trade agent then scans your league for deals."
+        title="Trade ideas need your team"
+        text="Choose your team on the Fantasy tab first."
         action={{ label: 'Go to Fantasy', onPress: () => navigationRef.isReady() && navigationRef.navigate('MainTabs', { screen: 'Fantasy' } as any) }}
       />
     );

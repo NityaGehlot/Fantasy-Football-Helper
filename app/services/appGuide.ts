@@ -36,7 +36,7 @@ export const GUIDE: GuideTopic[] = [
     title: 'Set which team is yours',
     keywords: ['my team', 'set team', 'star', 'whose', 'which team', 'favorite team'],
     answer:
-      'On the Fantasy tab, tap your team in the TEAM row, then "Make … my team". That unlocks lineup alerts, IR advice, notifications, the trade agent and AI answers about your roster. Do this once in each league.',
+      'On the Fantasy tab, tap "Choose your team" and pick yours. That unlocks lineup alerts, IR advice, notifications, the trade agent and AI answers about your roster. Do this once in each league.',
     screen: 'Fantasy',
     goLabel: 'Open Fantasy',
   },

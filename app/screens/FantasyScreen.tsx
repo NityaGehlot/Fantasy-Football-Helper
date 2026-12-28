@@ -38,7 +38,7 @@ import EmptyState from '../components/EmptyState';
 import { getInjuryIndex } from '../services/injuryService';
 import { currentInjury, indexInjuries } from '../services/injuryFormat';
 import { Ionicons, paperIcon } from '../components/Icon';
-import { radius, shadowFor, type Palette } from '../theme';
+import { display, radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useFantasy, type MyFantasyTeam } from "../context/FantasyContext";
 
@@ -1449,7 +1449,6 @@ if (!activeLeagueId) {
               <Ionicons name="people-outline" size={17} color={colors.onPrimary} />
               <Text style={styles.chooseTeamText}>Choose your team</Text>
             </Pressable>
-            <Text style={styles.hint}>Pick the team you manage in this league to see your roster, lineup alerts, trade ideas and AI advice.</Text>
           </View>
         )}
 
@@ -1753,7 +1752,7 @@ if (!activeLeagueId) {
           <EmptyState
             icon="people-outline"
             title="Which team is yours?"
-            text="Choose your team to see its roster and this week's matchup."
+            text="Choose it above to see your roster and matchup."
             action={{ label: 'Choose your team', onPress: () => setTeamPickerOpen(true) }}
           />
         </View>
@@ -1884,7 +1883,7 @@ const makeStyles = (c: Palette) => ({
 
   banner: { marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   bannerName: { fontSize: 15, fontWeight: '800' as const, color: c.text },
-  bannerPoints: { fontSize: 26, fontWeight: '800' as const, color: c.text, fontVariant: ['tabular-nums' as const], letterSpacing: -0.4 },
+  bannerPoints: { ...display, fontSize: 38, lineHeight: 40, color: c.text },
   bannerOutcome: { fontSize: 13, fontWeight: '800' as const, color: '#fff' },
   sectionLabel: { fontSize: 15, fontWeight: '700' as const, color: c.text, marginTop: 22, marginBottom: 8 },
   listCard: { backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },

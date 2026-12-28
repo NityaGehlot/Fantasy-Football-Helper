@@ -9,7 +9,7 @@ import { Ionicons } from './Icon';
 import { articlesForFilter, fillMissingImages, getLeagueNews, timeAgo, type LeagueNewsCategory, type LeagueNewsFeed } from '../services/leagueNews';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { isVideoArticle } from '../services/newsDiversity';
-import { radius, shadowFor, type Palette } from '../theme';
+import { display, radius, shadowFor, type Palette } from '../theme';
 import NewsFallbackCover from './NewsFallbackCover';
 
 const FILTERS: { key: string; label: string; categories: LeagueNewsCategory[] | null }[] = [
@@ -71,7 +71,7 @@ export default function LeagueNewsCarousel() {
           <Text style={styles.title}>Around the League</Text>
           {!!feed?.updatedAt && (
             <Text style={styles.updated}>
-              {feed.source === 'espn' ? 'Live headlines' : 'Player news'} · updated {timeAgo(feed.updatedAt).toLowerCase()}
+              Updated {timeAgo(feed.updatedAt).toLowerCase()}
             </Text>
           )}
         </View>
@@ -143,7 +143,7 @@ export default function LeagueNewsCarousel() {
 const makeStyles = (c: Palette) => ({
   section: { marginTop: 18 },
   headerRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16 },
-  title: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  title: { ...display, fontSize: 30, lineHeight: 32, color: c.text },
   updated: { fontSize: 12, color: c.textMuted, marginTop: 1 },
   toolbar: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 10, marginBottom: 12 },
   arrows: { paddingRight: 16, paddingLeft: 8 },

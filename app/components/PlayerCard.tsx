@@ -6,6 +6,7 @@ import { injuryLabel, injuryShort, isOutStatus } from '../services/injuryFormat'
 import { usePlayerStatus } from '../hooks/usePlayerStatus';
 import { statusForPlayer } from '../services/playerStatus';
 import { getPositionColor, readableOn, type Palette } from '../theme';
+import { teamColor } from '../services/following';
 
 interface Props {
   player: any;
@@ -89,11 +90,15 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
     />
   );
 
+  // Headshots wear a ring in the player's team color, like the band on his page.
+  const ringTeam = String(player.team || team || '');
+  const ring = { borderWidth: 2.5, borderColor: teamColor(ringTeam, colors.border) };
+
   if (compact) {
     return (
       <View style={styles.compactRow}>
         {!hideBadge && Badge}
-        <Image source={{ uri: imageUri || '' }} style={styles.imageCompact} />
+        <Image source={{ uri: imageUri || '' }} style={[styles.imageCompact, ring]} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
             <Text style={styles.nameCompact} numberOfLines={2}>{player.full_name}</Text>
@@ -118,7 +123,7 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
           <View style={[styles.badgeDense, { backgroundColor: badgeColor }]}>
             <Text style={styles.badgeTextDense}>{badgeLabel}</Text>
           </View>
-          <Image source={{ uri: imageUri || '' }} style={styles.imageDense} />
+          <Image source={{ uri: imageUri || '' }} style={[styles.imageDense, ring]} />
         </View>
         <View style={{ flex: 1, minWidth: 0, marginLeft: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
@@ -142,7 +147,7 @@ export default function PlayerCard({ player, stats, statLine = [], points = 0, i
   return (
     <View style={styles.row}>
       {Badge}
-      <Image source={{ uri: imageUri || '' }} style={styles.image} />
+      <Image source={{ uri: imageUri || '' }} style={[styles.image, ring]} />
 
       <View style={{ marginLeft: 10, flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

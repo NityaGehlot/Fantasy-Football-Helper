@@ -87,7 +87,7 @@ export default function StartSitPicker({
           </View>
 
           {!team ? (
-            <Text style={styles.empty}>Set your team on the Fantasy tab first ("Make … my team"), then come back.</Text>
+            <Text style={styles.empty}>Choose your team on the Fantasy tab first.</Text>
           ) : (
             <ScrollView style={{ maxHeight: 440 }}>
               {!first &&

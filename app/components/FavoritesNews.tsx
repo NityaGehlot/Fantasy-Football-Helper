@@ -14,7 +14,7 @@ import { favoriteNews, favoriteReason, useFavorites } from '../services/favorite
 import { getNewsFiles, TEAM_NEWS_FILES } from '../services/newsService';
 import { fetchArticleImages } from '../services/leagueNews';
 import type { NewsItem } from '../services/newsDiversity';
-import { radius, type Palette } from '../theme';
+import { display, radius, type Palette } from '../theme';
 import NewsCardRow from './NewsCardRow';
 
 export default function FavoritesNews({ players }: { players: Record<string, any> }) {
@@ -42,9 +42,7 @@ export default function FavoritesNews({ players }: { players: Record<string, any
         <SectionIcon icon="star" hue={SECTION_HUES.favorites} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Your favorites</Text>
-          <Text style={styles.sub}>
-            {followingCount ? `News about the ${followingCount} players and teams you follow` : 'Follow players and teams to see their news here'}
-          </Text>
+          {!!followingCount && <Text style={styles.sub}>{followingCount} followed</Text>}
         </View>
         <Pressable style={styles.editBtn} onPress={() => navigation.navigate('Following')}>
           <Ionicons name={followingCount ? 'list' : 'add'} size={14} color={colors.primary} />
@@ -79,7 +77,7 @@ export default function FavoritesNews({ players }: { players: Record<string, any
 const makeStyles = (c: Palette) => ({
   wrap: { marginTop: 22 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, marginBottom: 8 },
-  title: { fontSize: 20, fontWeight: '800' as const, color: c.text },
+  title: { ...display, fontSize: 30, lineHeight: 32, color: c.text },
   sub: { fontSize: 12, color: c.textMuted, marginTop: 2 },
   editBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   editText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },

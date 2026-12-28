@@ -29,7 +29,8 @@ import NewsCardRow from '../components/NewsCardRow';
 import InjuryReportCard from '../components/InjuryReportCard';
 
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
-import { positionColors, type Palette } from '../theme';
+import { display, positionColors, type Palette } from '../theme';
+import { NFL_TEAM_INFO, teamColor, textOn } from '../services/following';
 import { getPlayerRanks, ordinal, type PlayerRank } from '../services/playerRanks';
 import { gamesSummary } from '../services/gamesPlayed';
 import { DEFENSE_NEWS_FILES, defenseNews, norm as teamNewsKey, pickTeamNews, type Teammate } from '../services/teamNews';
@@ -142,7 +143,6 @@ export default function PlayerDetailsScreen({ route }: any) {
   const basePosition = String(player?.position_for_FFHelper || player?.position || player?.position_listed_on_sleeper || '').toUpperCase().trim();
   // Sleeper has no full_name for team defenses ("Houston" + "Texans").
   const playerName = String(player?.full_name || [player?.first_name, player?.last_name].filter(Boolean).join(' ') || player?.player_id || '');
-  const shortName = basePosition === 'DEF' ? playerName : player?.first_name || 'him';
 
   const getNewsFileKey = (position?: string) => {
     const pos = String(position || '').toUpperCase().trim();
@@ -253,7 +253,7 @@ export default function PlayerDetailsScreen({ route }: any) {
   );
 
   const getWeekCardBackground = (weekStats: any) => {
-    const defaultColor = th.surfaceMuted;
+    const defaultColor = th.border;
     const posForWeek = String(weekStats?.position || player?.position_for_FFHelper || player?.position || '').toUpperCase().trim();
     if (isIndividualDefensivePosition(posForWeek)) return defaultColor;
     if (!weekStats || seasonAvgFantasyPoints === null) return defaultColor;
@@ -263,9 +263,9 @@ export default function PlayerDetailsScreen({ route }: any) {
 
     // "Around average" uses a tolerance band to avoid tiny differences flipping colors.
     const tolerance = Math.max(1, seasonAvgFantasyPoints * 0.1);
-    if (Math.abs(weekFantasyPoints - seasonAvgFantasyPoints) <= tolerance) return th.warningSoft; // around average
-    if (weekFantasyPoints > seasonAvgFantasyPoints + tolerance) return th.successSoft; // above average
-    return th.dangerSoft; // below average
+    if (Math.abs(weekFantasyPoints - seasonAvgFantasyPoints) <= tolerance) return th.warning; // around average
+    if (weekFantasyPoints > seasonAvgFantasyPoints + tolerance) return th.success; // above average
+    return th.danger; // below average
   };
 
   const getWeekLabel = (weekNumber: number) => {
@@ -1298,10 +1298,10 @@ export default function PlayerDetailsScreen({ route }: any) {
         </View>
         <Text style={styles.disclaimerText}>
           {seasonScope === 'regular'
-            ? 'Weeks 1–18. Fantasy points count weeks 1–17, the fantasy season.'
+            ? 'Weeks 1–18 · fantasy points weeks 1–17'
             : seasonScope === 'post'
-              ? 'NFL playoff games, weeks 19–22.'
-              : 'Regular season and playoffs, weeks 1–22.'}
+              ? 'Weeks 19–22'
+              : 'Weeks 1–22'}
         </Text>
         <View style={styles.seasonGrid}>
           {loadingPlayerStats ? (
@@ -1417,6 +1417,14 @@ export default function PlayerDetailsScreen({ route }: any) {
     };
   }, [player?.player_id, activeLeagueId, selectedSeason]);
 
+  // The hero band wears his team's color; text on it flips light/dark so it stays readable.
+  const bandColor = teamColor(displayTeam, th.primary);
+  const onBand = textOn(bandColor) === 'light' ? '#ffffff' : '#111827';
+  const onBandSoft = textOn(bandColor) === 'light' ? 'rgba(255,255,255,0.18)' : 'rgba(17,24,39,0.12)';
+  const jersey = basePosition !== 'DEF' && player?.number != null && String(player.number) !== '' ? String(player.number) : '';
+  const teamInfo = NFL_TEAM_INFO[displayTeam.toUpperCase()];
+  const teamFullName = teamInfo ? `${teamInfo.city} ${teamInfo.name}` : displayTeam === 'N/A' ? 'Free agent' : displayTeam;
+
   // Each part of the page, laid out below for phones (one column) or laptops (two columns)
   const part_header = (
     <>
@@ -1425,44 +1433,48 @@ export default function PlayerDetailsScreen({ route }: any) {
       {/* ========================= */}
 
       <View style={[styles.header, wide && styles.headerWide]}>
-        <View style={wide ? styles.identityRow : { alignItems: 'center' }}>
-        <View style={[styles.headshotWrap, wide && { marginBottom: 0 }]}>
-          <Image
-            source={{
-              uri:
+        {/* Team-color band: the player in his team's colors, jersey number behind him */}
+        <View style={[styles.hero, { backgroundColor: bandColor }, wide && styles.heroWide]}>
+          {!!jersey && (
+            <Text style={[styles.heroNumber, { color: onBand }, wide && styles.heroNumberWide]} accessibilityElementsHidden importantForAccessibility="no">
+              {jersey}
+            </Text>
+          )}
+          <View style={wide ? styles.identityRow : { alignItems: 'center' }}>
+            <View style={[styles.headshotWrap, { borderColor: onBandSoft }, wide && { marginBottom: 0 }]}>
+              <Image
+                source={{
+                  uri:
                     basePosition === "DEF"
                       ? getTeamLogo(displayTeam)
                       : stats?.headshot_url || getHeadshotUrl(player)
-            }}
-            style={[styles.headshot, wide && styles.headshotWide]}
-          />
-        </View>
-        <View style={wide ? { flex: 1, minWidth: 0 } : { alignItems: 'center' }}>
-
-        <Text style={[styles.playerName, wide && styles.playerNameWide]}>{playerName}</Text>
-
-        {/* Position, team and this season's fantasy rank (like Sleeper) on one line */}
-        <View style={[styles.infoRow, wide && { justifyContent: 'flex-start' }]}>
-          {!!(basePosition || player.position) && (
-            <PosBadge position={basePosition || player.position} style={styles.posPill} textStyle={styles.posPillText} />
-          )}
-          <Text style={styles.playerInfo}>{displayTeam}</Text>
-          {!!rank && (
-            <>
-              <View style={styles.metaDot} />
-              <View style={styles.rankPill} accessibilityLabel={`${ordinal(rank.position)} of ${rank.positionCount} ${rank.pos}s this season`}>
-                <Text style={styles.rankPillText}>{rank.pos}{rank.position}</Text>
+                }}
+                style={[styles.headshot, wide && styles.headshotWide]}
+              />
+            </View>
+            <View style={wide ? { flex: 1, minWidth: 0 } : { alignItems: 'center' }}>
+              <Text style={[styles.playerName, { color: onBand }, wide && styles.playerNameWide]} numberOfLines={2}>{playerName}</Text>
+              <View style={[styles.infoRow, wide && { justifyContent: 'flex-start' }]}>
+                {!!(basePosition || player.position) && (
+                  <PosBadge position={basePosition || player.position} style={[styles.posPill, { borderWidth: 1.5, borderColor: onBand }]} textStyle={styles.posPillText} />
+                )}
+                <Text style={[styles.playerInfo, { color: onBand }]}>{teamFullName}</Text>
+                {!!rank && (
+                  <>
+                    <View style={[styles.rankPill, { backgroundColor: onBandSoft }]} accessibilityLabel={`${ordinal(rank.position)} of ${rank.positionCount} ${rank.pos}s this season`}>
+                      <Text style={[styles.rankPillText, { color: onBand }]}>{rank.pos}{rank.position}</Text>
+                    </View>
+                    <View style={[styles.rankPill, { backgroundColor: onBandSoft }]} accessibilityLabel={`Number ${rank.overall} overall this season`}>
+                      <Text style={[styles.rankPillText, { color: onBand }]}>#{rank.overall}</Text>
+                    </View>
+                  </>
+                )}
               </View>
-              <View style={styles.rankPill} accessibilityLabel={`Number ${rank.overall} overall this season`}>
-                <Text style={styles.rankPillText}>#{rank.overall} overall</Text>
-              </View>
-            </>
-          )}
+            </View>
+          </View>
         </View>
 
-        </View>
-        </View>
-
+        <View style={[styles.headerBody, wide && { alignItems: 'flex-start' }]}>
         {/* Follow the player (news on Home) and his team */}
         <View style={[styles.followRow, wide && { justifyContent: 'flex-start' }]}>
           {!!player?.player_id && (() => {
@@ -1480,6 +1492,13 @@ export default function PlayerDetailsScreen({ route }: any) {
               </TouchableOpacity>
             );
           })()}
+          <TouchableOpacity
+            style={styles.followBtn}
+            onPress={() => navigation.navigate('ComparePlayer', { player, allWeeksStats })}
+            accessibilityLabel={`Compare ${playerName} with another player`}
+          >
+            <Text style={styles.followText}>Compare</Text>
+          </TouchableOpacity>
           {basePosition === 'DEF' && !!(player?.team || player?.player_id) && (
             <TouchableOpacity
               style={[styles.followBtn, styles.followBtnOn]}
@@ -1506,7 +1525,7 @@ export default function PlayerDetailsScreen({ route }: any) {
         {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].includes(basePosition) && !owner?.mine && (
           owner ? (
             <View style={{ alignItems: wide ? 'flex-start' : 'center', gap: 6 }}>
-              <Text style={styles.ownerText}>On {owner.teamName} in your league</Text>
+              <Text style={styles.ownerText}>On {owner.teamName}</Text>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: wide ? 'flex-start' : 'center' }}>
                 <TouchableOpacity
                   style={styles.dropAskBtn}
@@ -1516,11 +1535,11 @@ export default function PlayerDetailsScreen({ route }: any) {
                     navigation.navigate('MainTabs', { screen: 'ChatBot' });
                   }}
                 >
-                  <Text style={styles.dropAskText}>Who should I trade for {shortName}?</Text>
+                  <Text style={styles.dropAskText}>Ask AI what to offer</Text>
                 </TouchableOpacity>
                 {!!myTeam && !!activeLeagueId && (
                   <TouchableOpacity style={styles.dropAskBtn} onPress={() => setShowTradeFor(true)}>
-                    <Text style={styles.dropAskText}>Build a trade offer</Text>
+                    <Text style={styles.dropAskText}>Build offer</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -1535,7 +1554,7 @@ export default function PlayerDetailsScreen({ route }: any) {
                   navigation.navigate('MainTabs', { screen: 'ChatBot' });
                 }}
               >
-                <Text style={styles.dropAskText}>Who should I drop to add {shortName}?</Text>
+                <Text style={styles.dropAskText}>Ask AI who to drop</Text>
               </TouchableOpacity>
               {/* Waiver advice: a FAAB bid, or whether he's worth your waiver priority */}
               {!!waiver && !waiver.rostered && !!waiver.summary && (
@@ -1577,12 +1596,11 @@ export default function PlayerDetailsScreen({ route }: any) {
             const rookieSeason = getRookieSeason(player, stats);
             if (rookieSeason === null) return '';
             const seasonNumber = getCurrentNFLSeason() - rookieSeason + 1;
-            if (seasonNumber <= 1) return 'Experience: Rookie';
-            return `Experience: ${seasonNumber} years`;
+            if (seasonNumber <= 1) return 'Rookie';
+            return `Year ${seasonNumber}`;
           })()}
           </Text>
-          <View style={styles.metaDot} />
-          <Text style={{ color: th.textMuted, marginRight: 8, fontWeight: '700' }}>Season</Text>
+          <View style={[styles.metaDot, { marginRight: 8 }]} />
           {isRookie ? (
             // Rookies have no previous seasons to pick from
             <View style={styles.seasonPicker}>
@@ -1608,7 +1626,7 @@ export default function PlayerDetailsScreen({ route }: any) {
             ))}
           </View>
         )}
-
+        </View>
       </View>
     </>
   );
@@ -1623,13 +1641,12 @@ export default function PlayerDetailsScreen({ route }: any) {
             // The bar runs from 0 to a bit past his good week, so the three marks spread out.
             const max = Math.max(range.ceiling * 1.15, 1);
             const pct = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%` as const;
-            const games = isCurrentSeason ? `his last ${range.games} games` : `his ${range.games} games in ${selectedSeason}`;
             const meaning =
               range.label === 'safe'
-                ? 'Safe: his weeks look alike, so you know what you\'ll get. Best when you\'re favored to win.'
+                ? 'His weeks look alike. Best when you\'re favored.'
                 : range.label === 'boom/bust'
-                  ? 'Boom or bust: big weeks and duds. Best when you\'re the underdog and need a big week.'
-                  : 'Steady: a reliable floor with some upside. A solid start most weeks.';
+                  ? 'Big weeks and duds. Best when you need a big week.'
+                  : 'A reliable floor with some upside.';
             return (
               <>
                 <View style={styles.rangeHeader}>
@@ -1638,12 +1655,12 @@ export default function PlayerDetailsScreen({ route }: any) {
                     <Text style={[styles.rangeTagText, { color: tone }]}>{range.label === 'boom/bust' ? 'Boom or bust' : range.label.charAt(0).toUpperCase() + range.label.slice(1)}</Text>
                   </View>
                 </View>
-                <Text style={styles.rangeIntro}>How many fantasy points he scores in a normal week, based on {games}.</Text>
 
                 {/* Headline: the middle half of his weeks */}
-                <Text style={styles.rangeHeadline}>
-                  <Text style={{ color: tone }}>{range.floor.toFixed(1)} – {range.ceiling.toFixed(1)}</Text> pts in half his weeks
-                </Text>
+                <View style={styles.rangeHeadRow}>
+                  <Text style={[styles.rangeHeadline, { color: tone }]}>{range.floor.toFixed(1)}–{range.ceiling.toFixed(1)}</Text>
+                  <Text style={styles.rangeHeadUnit}>pts in half his weeks</Text>
+                </View>
 
                 {/* The bar: his usual range (bad week to good week), with a typical week marked */}
                 <View style={styles.rangeTrack}>
@@ -1658,9 +1675,9 @@ export default function PlayerDetailsScreen({ route }: any) {
                 {/* Each number with what it means */}
                 <View style={styles.rangeTiles}>
                   {([
-                    ['Bad week', range.floor, '1 in 4 of his weeks were lower'],
-                    ['Typical', range.median, 'Half his weeks were higher, half lower'],
-                    ['Good week', range.ceiling, '1 in 4 of his weeks were higher'],
+                    ['Bad week', range.floor, '1 in 4 weeks lower'],
+                    ['Typical', range.median, 'Middle week'],
+                    ['Good week', range.ceiling, '1 in 4 weeks higher'],
                   ] as const).map(([label, value, hint]) => {
                     const typical = label === 'Typical';
                     return (
@@ -1673,10 +1690,7 @@ export default function PlayerDetailsScreen({ route }: any) {
                   })}
                 </View>
 
-                <View style={[styles.rangeExplain, { backgroundColor: toneSoft }]}>
-                  <Text style={[styles.rangeExplainTitle, { color: tone }]}>What this means</Text>
-                  <Text style={styles.rangeExplainText}>{meaning}</Text>
-                </View>
+                <Text style={styles.rangeExplainText}>{meaning} <Text style={styles.rangeScaleText}>Last {range.games} games{isCurrentSeason ? '' : ` of ${selectedSeason}`}.</Text></Text>
               </>
             );
           })()}
@@ -1816,25 +1830,6 @@ export default function PlayerDetailsScreen({ route }: any) {
       {renderSeasonStats()}
     </>
   );
-  const part_compare = (
-    <>
-      <View style={styles.section}>
-        <TouchableOpacity
-          style={styles.compareButton}
-          onPress={() =>
-            navigation.navigate("ComparePlayer", {
-              player,
-              allWeeksStats,
-            })
-          }
-        >
-          <Text style={styles.compareButtonText}>
-            Compare with another player
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </>
-  );
   const part_def = (
     <>
       {String(player.position || '').toUpperCase().trim() === 'DEF' && (
@@ -1967,7 +1962,7 @@ export default function PlayerDetailsScreen({ route }: any) {
             const weekStatus = weekStatuses[w];
             if (weekStatus === 'upcoming') {
               return (
-                <View key={w} style={[styles.weekBlock, { backgroundColor: th.surfaceMuted }]}>
+                <View key={w} style={[styles.weekBlock, { borderLeftColor: th.border }]}>
                   <Text style={styles.weekTitle}>{getWeekLabel(w)}</Text>
                   {hasInjury && (
                     <Text style={{ fontSize: 16, color: isOut ? "#e53e3e" : "#d69e2e", marginBottom: 4 }}>
@@ -1985,8 +1980,8 @@ export default function PlayerDetailsScreen({ route }: any) {
                 style={[
                   styles.weekBlock,
                   (isByeWeek || isEliminatedWeek || postseasonMissingAndEliminated)
-                    ? { backgroundColor: th.surfaceMuted }
-                    : { backgroundColor: getWeekCardBackground(weekStats) },
+                    ? { borderLeftColor: th.border }
+                    : { borderLeftColor: getWeekCardBackground(weekStats) },
                 ]}
               >
                 <Text style={styles.weekTitle}>{getWeekLabel(w)}</Text>
@@ -2119,7 +2114,6 @@ export default function PlayerDetailsScreen({ route }: any) {
           {part_header}
           {part_week}
           {part_season}
-          {part_compare}
           {part_def}
         </ScrollView>
         <ScrollView style={styles.mainCol} contentContainerStyle={styles.mainContent}>
@@ -2141,7 +2135,6 @@ export default function PlayerDetailsScreen({ route }: any) {
       {part_injury}
       {part_week}
       {part_season}
-      {part_compare}
       {part_def}
       {part_news}
       {part_log}
@@ -2157,22 +2150,24 @@ const makeStyles = (th: Palette) => ({
   },
 
   header: {
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
     marginHorizontal: 16,
     marginTop: 12,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: th.border,
     backgroundColor: th.surface,
+    overflow: 'hidden',
   },
-
-  headerWide: { alignItems: 'stretch', paddingTop: 18, gap: 4 },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 6 },
-  headshotWide: { width: 88, height: 88, borderRadius: 44 },
-  playerNameWide: { textAlign: 'left', fontSize: 26, letterSpacing: -0.4 },
+  hero: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 22, paddingBottom: 18, overflow: 'hidden' },
+  heroWide: { alignItems: 'stretch', paddingVertical: 20 },
+  // Giant jersey number behind the player, like the back of a jersey
+  heroNumber: { ...display, position: 'absolute', right: -6, top: -28, fontSize: 190, lineHeight: 200, opacity: 0.16 },
+  heroNumberWide: { fontSize: 200, lineHeight: 210, top: -34, right: -14 },
+  headerBody: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 },
+  headerWide: {},
+  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  headshotWide: { width: 92, height: 92, borderRadius: 46 },
+  playerNameWide: { textAlign: 'left', fontSize: 44, lineHeight: 46 },
   seasonPickerRowWide: { justifyContent: 'flex-start' },
   wideRow: { flexDirection: 'row' },
   sideCol: { width: 400, flexGrow: 0, borderRightWidth: 1, borderRightColor: th.border },
@@ -2183,6 +2178,8 @@ const makeStyles = (th: Palette) => ({
   pairCol: { flex: 1, minWidth: 0 },
   headshotWrap: {
     marginBottom: 10,
+    borderWidth: 4,
+    borderRadius: 999,
   },
 
   headshot: {
@@ -2242,9 +2239,10 @@ const makeStyles = (th: Palette) => ({
     fontWeight: '700',
     fontSize: 13,
   },
-  playerName: { color: th.text,
-    fontSize: 26,
-    fontWeight: "800",
+  playerName: { ...display,
+    color: th.text,
+    fontSize: 40,
+    lineHeight: 42,
     textAlign: 'center',
   },
 
@@ -2338,21 +2336,25 @@ const makeStyles = (th: Palette) => ({
   },
 
   statLine: { color: th.text,
-    fontSize: 16,
-    marginBottom: 6
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 2
   },
 
+  // A week: colored left edge (green above his average, amber around it, red below)
   weekBlock: {
-    marginBottom: 10,
-    padding: 12,
+    marginBottom: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     backgroundColor: th.surfaceMuted,
-    borderRadius: 12
+    borderRadius: 10,
+    borderLeftWidth: 4,
   },
 
   weekTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 8,
+    ...display,
+    fontSize: 22,
+    lineHeight: 24,
     color: th.text
   },
 
@@ -2362,10 +2364,10 @@ const makeStyles = (th: Palette) => ({
   },
 
   weekFantasyPoints: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "800",
     color: th.primary,
-    marginTop: 8
+    marginTop: 2
   },
 
   fantasyPoints: {
@@ -2413,8 +2415,9 @@ const makeStyles = (th: Palette) => ({
   },
 
   seasonValue: {
-    fontSize: 18,
-    fontWeight: '700',
+    ...display,
+    fontSize: 28,
+    lineHeight: 30,
     color: th.text,
   },
 
@@ -2508,7 +2511,9 @@ const makeStyles = (th: Palette) => ({
   rangeTag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   rangeTagText: { fontSize: 12, fontWeight: '600', letterSpacing: 0 },
   rangeIntro: { fontSize: 13, color: th.textMuted, marginTop: 6, lineHeight: 18 },
-  rangeHeadline: { fontSize: 22, fontWeight: '800', color: th.text, marginTop: 12 },
+  rangeHeadRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, marginTop: 8 },
+  rangeHeadline: { ...display, fontSize: 40, lineHeight: 44, color: th.text },
+  rangeHeadUnit: { fontSize: 14, fontWeight: '700', color: th.textMuted },
   rangeTrack: { height: 12, borderRadius: 6, backgroundColor: th.surfaceMuted, marginTop: 14, position: 'relative' },
   rangeBand: { position: 'absolute', top: 0, bottom: 0, borderRadius: 6, opacity: 0.35 },
   rangeMarker: { position: 'absolute', top: -4, width: 20, height: 20, marginLeft: -10, borderRadius: 10, borderWidth: 4, backgroundColor: th.surface },
@@ -2516,7 +2521,7 @@ const makeStyles = (th: Palette) => ({
   rangeScaleText: { fontSize: 11, color: th.textSubtle, fontWeight: '600' },
   rangeTiles: { flexDirection: 'row', gap: 8, marginTop: 12 },
   rangeTile: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: th.border, backgroundColor: th.surfaceMuted },
-  rangeValue: { fontSize: 20, fontWeight: '800', color: th.text, marginTop: 2 },
+  rangeValue: { ...display, fontSize: 32, lineHeight: 34, color: th.text, marginTop: 2 },
   rangeCaption: { fontSize: 12, fontWeight: '600', letterSpacing: 0, color: th.textMuted },
   rangeHint: { fontSize: 10, color: th.textMuted, textAlign: 'center', marginTop: 4, lineHeight: 13 },
   rangeExplain: { marginTop: 12, borderRadius: 12, padding: 12, gap: 4 },

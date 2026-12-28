@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from './Icon';
 import { oddsPercents, summarizePositions, type LiveScoreboard as Board, type LiveSide } from '../services/liveMatchup';
-import { radius, shadowFor, type Palette } from '../theme';
+import { display, radius, shadowFor, type Palette } from '../theme';
 import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
 
 function Side({ side, align }: { side: LiveSide; align: 'left' | 'right' }) {
@@ -113,7 +113,7 @@ export default function LiveScoreboard({
         </Text>
       )}
       {!board.scheduleKnown && (
-        <Text style={styles.help}>Game clocks unavailable — projections assume points so far are part of each player's projection.</Text>
+        <Text style={styles.help}>Game clocks unavailable, so odds are rough.</Text>
       )}
       <Text style={styles.updated}>Updated {new Date(board.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
     </View>
@@ -134,7 +134,7 @@ const makeStyles = (colors: Palette) => ({
   sidesRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   vs: { color: colors.textMuted, fontWeight: '700', fontSize: 12 },
   teamName: { fontSize: 14, fontWeight: '700', color: colors.text, maxWidth: '100%' },
-  score: { fontSize: 36, lineHeight: 42, fontWeight: '800', color: colors.text, marginTop: 2, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  score: { ...display, fontSize: 52, lineHeight: 54, color: colors.text, marginTop: 2 },
   projected: { fontSize: 13, color: colors.textMuted, fontWeight: '600', fontVariant: ['tabular-nums'] },
   status: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
   positions: { fontSize: 12, color: colors.textMuted, fontWeight: '500', marginTop: 1 },

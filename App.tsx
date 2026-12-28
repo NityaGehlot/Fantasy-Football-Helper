@@ -6,6 +6,7 @@ import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { ThemeProvider, useTheme } from './app/context/ThemeContext';
 import { wakeServer } from './app/services/apiBaseUrl';
 import WakeBanner from './app/components/WakeBanner';
+import { useFonts, BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 
 // Browser-only finishing: crisp text, a visible keyboard focus ring, the page background behind
 // overscroll, and no motion for people who turn it off.
@@ -73,6 +74,8 @@ function ThemedApp() {
 
 export default function App() {
   useEffect(() => wakeServer(), []);
+  // The scoreboard face for big numbers and names. Text renders in the system font until it loads.
+  useFonts({ BebasNeue_400Regular });
   return (
     <ThemeProvider>
       <ThemedApp />
