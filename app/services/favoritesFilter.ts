@@ -39,3 +39,17 @@ export function favoriteReason(a: NewsItem, fav: Favorites, playersById: Record<
   const team = p?.[1]?.team ? String(p[1].team).toUpperCase() : '';
   return team && fav.teams.includes(team) ? `${team} news` : 'Following';
 }
+
+// A team defense is the team: following either one follows the defense (Sleeper's defense id is
+// the team abbreviation, so an older follow may be saved under players).
+export function defenseFollowed(fav: Favorites, team: string): boolean {
+  const t = String(team).toUpperCase();
+  return fav.teams.includes(t) || fav.players.includes(t);
+}
+
+/** Favorites after tapping Follow on a team defense: follow its team, or unfollow it everywhere. */
+export function toggledDefense(fav: Favorites, team: string): Favorites {
+  const t = String(team).toUpperCase();
+  if (defenseFollowed(fav, t)) return { players: fav.players.filter(p => p !== t), teams: fav.teams.filter(x => x !== t) };
+  return { ...fav, teams: [...fav.teams, t] };
+}

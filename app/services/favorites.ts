@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { auth } from './firebase';
 import { getFavoritesForUser, setFavoritesForUser, type Favorites } from './userService';
+import { toggledDefense } from './favoritesFilter';
 
 const storageKey = (uid: string) => `ffh_favorites_v1:${uid}`;
 const EMPTY: Favorites = { players: [], teams: [] };
@@ -58,6 +59,11 @@ export function toggleFavoriteTeam(team: string) {
   save({ ...current, teams });
 }
 
+/** Follow / unfollow a team defense (stored as its team; see toggledDefense). */
+export function toggleFavoriteDefense(team: string) {
+  save(toggledDefense(current, team));
+}
+
 export function useFavorites(): Favorites {
   const [fav, setFav] = useState(current);
   useEffect(() => {
@@ -70,4 +76,4 @@ export function useFavorites(): Favorites {
   return fav;
 }
 
-export { favoriteNews, favoriteReason } from './favoritesFilter';
+export { defenseFollowed, favoriteNews, favoriteReason } from './favoritesFilter';

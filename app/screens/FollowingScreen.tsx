@@ -13,7 +13,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../AppNavigator';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
+import { defenseFollowed, toggleFavoriteDefense, toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
 import {
   FOLLOW_POSITIONS, NFL_DIVISIONS, NFL_TEAM_INFO, groupFollowing, rowsOf, searchPlayersToFollow, teamLogoUrl, textOn, type FollowedPlayer,
 } from '../services/following';
@@ -89,7 +89,10 @@ export default function FollowingScreen() {
   const results = useMemo(() => (players ? searchPlayersToFollow(players, query) : []), [players, query]);
   // Quick adds: players on your fantasy team you don't follow yet.
   const rosterSuggestions = useMemo(
-    () => (myTeam?.players ?? []).filter(p => !fav.players.includes(p.playerId)).slice(0, 10),
+    () =>
+      (myTeam?.players ?? [])
+        .filter(p => !(p.position === 'DEF' ? defenseFollowed(fav, p.playerId) : fav.players.includes(p.playerId)))
+        .slice(0, 10),
     [myTeam, fav.players]
   );
 
@@ -251,7 +254,8 @@ export default function FollowingScreen() {
         ) : (
           <View>
             {results.map(r => {
-              const on = fav.players.includes(r.id);
+              // A team defense is followed through its team.
+              const on = r.position === 'DEF' ? defenseFollowed(fav, r.team) : fav.players.includes(r.id);
               return (
                 <View key={r.id} style={styles.resultRow}>
                   <Pressable style={styles.resultMain} onPress={() => openPlayer(r.id)}>
@@ -265,7 +269,7 @@ export default function FollowingScreen() {
                   </Pressable>
                   <Pressable
                     style={[styles.followBtn, on && styles.followBtnOn]}
-                    onPress={() => toggleFavoritePlayer(r.id)}
+                    onPress={() => (r.position === 'DEF' ? toggleFavoriteDefense(r.team) : toggleFavoritePlayer(r.id))}
                     accessibilityRole="button"
                     accessibilityLabel={`${on ? 'Unfollow' : 'Follow'} ${r.name}`}
                   >
@@ -283,7 +287,7 @@ export default function FollowingScreen() {
           <Text style={styles.label}>From your team</Text>
           <View style={styles.chips}>
             {rosterSuggestions.map(p => (
-              <Pressable key={p.playerId} style={styles.chip} onPress={() => toggleFavoritePlayer(p.playerId)} accessibilityLabel={`Follow ${p.fullName}`}>
+              <Pressable key={p.playerId} style={styles.chip} onPress={() => (p.position === 'DEF' ? toggleFavoriteDefense(p.playerId) : toggleFavoritePlayer(p.playerId))} accessibilityLabel={`Follow ${p.fullName}`}>
                 <Ionicons name="add" size={13} color={colors.primary} />
                 <Text style={styles.chipText} numberOfLines={1}>{p.fullName}</Text>
                 <Text style={styles.chipPos}>{p.position}</Text>

@@ -84,3 +84,22 @@ export function pickTeamNews(
   const kept = new Set(selectDiverseNews(pool, pool.length));
   return pool.filter(a => kept.has(a)).slice(0, limit);
 }
+
+// ---------- Team defense pages ----------
+
+/** News files for individual defensive players (linemen, linebackers, corners, safeties). */
+export const DEFENSE_NEWS_FILES = ['dl', 'lb', 'cb', 'db', 's'];
+
+const DEFENSE_POSITIONS = new Set(['DL', 'DE', 'DT', 'NT', 'EDGE', 'LB', 'OLB', 'ILB', 'MLB', 'DB', 'CB', 'S', 'SS', 'FS', 'SAF']);
+
+/** A team defense's news: stories about that team's defensive players, most relevant first. */
+export function defenseNews(articles: NewsItem[], players: Record<string, any>, team: string, limit = 10, now = Date.now()): NewsItem[] {
+  const defenders = new Map<string, Teammate>();
+  for (const p of Object.values(players ?? {})) {
+    const pos = String(p?.position_for_FFHelper || p?.position || p?.position_listed_on_sleeper || '').toUpperCase();
+    if (p?.team !== team || !p?.full_name || !DEFENSE_POSITIONS.has(pos)) continue;
+    defenders.set(norm(p.full_name), { name: p.full_name, position: pos, depthOrder: p.depth_chart_order ?? null });
+  }
+  const theirs = articles.filter(a => defenders.has(norm(a.player)));
+  return pickTeamNews(theirs, { playerName: '', position: 'DEF', teammates: defenders, now }, limit);
+}

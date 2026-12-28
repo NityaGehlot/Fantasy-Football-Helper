@@ -22,7 +22,7 @@ import { selectDiverseNews } from '../services/newsDiversity';
 import { getAvailableStatSeasons, getNewsFiles, getNewsUpdatedAt, TEAM_NEWS_FILES } from '../services/newsService';
 import { fetchArticleImages, timeAgo } from '../services/leagueNews';
 import { playedPoints, pointRange } from '../backend/utils/pointRange';
-import { toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
+import { defenseFollowed, toggleFavoriteDefense, toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
 import { ownershipMap, type Ownership } from '../services/leagueOwnership';
 import TradeForSheet from '../components/TradeForSheet';
 import NewsCardRow from '../components/NewsCardRow';
@@ -32,7 +32,7 @@ import { useTheme, useLooseThemedStyles } from '../context/ThemeContext';
 import { positionColors, type Palette } from '../theme';
 import { getPlayerRanks, ordinal, type PlayerRank } from '../services/playerRanks';
 import { gamesSummary } from '../services/gamesPlayed';
-import { norm as teamNewsKey, pickTeamNews, type Teammate } from '../services/teamNews';
+import { DEFENSE_NEWS_FILES, defenseNews, norm as teamNewsKey, pickTeamNews, type Teammate } from '../services/teamNews';
 import { getWeekProjections, projectedPoints, projectedStatLine, scoringLabel, type ProjectionEntry } from '../services/projections';
 import { getLeague } from '../services/sleeperAPI';
 import { Ionicons } from '../components/Icon';
@@ -160,6 +160,7 @@ export default function PlayerDetailsScreen({ route }: any) {
     if (pos === 'DT') return 'dl';
     if (pos === 'SS') return 'db';
     if (pos === 'FS') return 'db';
+    if (pos === 'S' || pos === 'SAF') return 's';
     // Offensive line / tackle / guard positions
     if (pos === 'G') return 'g';
     if (pos === 'OG') return 'og';
@@ -514,6 +515,33 @@ export default function PlayerDetailsScreen({ route }: any) {
     const loadNews = async () => {
       setLoadingNews(true);
       try {
+        // A team defense: its defensive players' stories, and the rest of the team's under Team News.
+        if (basePosition === 'DEF') {
+          getNewsUpdatedAt().then(setNewsUpdatedAt);
+          const team = String(player?.team || player?.player_id || '').trim().toUpperCase();
+          const [newsList, sleeperPlayers] = await Promise.all([
+            getNewsFiles([...DEFENSE_NEWS_FILES, ...TEAM_NEWS_FILES]) as Promise<NewsArticle[]>,
+            getPlayersFromGithub(),
+          ]);
+          const defense = defenseNews(newsList, sleeperPlayers || {}, team, 10) as NewsArticle[];
+          const shown = new Set(defense);
+          const offense = new Map<string, Teammate>(
+            Object.values(sleeperPlayers || {})
+              .filter((p: any) => p?.team === team && p?.full_name)
+              .map((p: any) => [teamNewsKey(p.full_name), { name: p.full_name, position: p.position_for_FFHelper || p.position, depthOrder: p.depth_chart_order ?? null }])
+          );
+          const rest = pickTeamNews(
+            newsList.filter(a => !shown.has(a) && offense.has(teamNewsKey(a.player))),
+            { playerName: '', position: 'DEF', teammates: offense },
+            10
+          ) as NewsArticle[];
+          setPlayerNews(defense);
+          setTeamNews(rest);
+          fetchArticleImages([...defense, ...rest].map(a => ({ link: a.link, player: a.player, image: a.image })))
+            .then(setNewsImages)
+            .catch(() => undefined);
+          return;
+        }
         const fileKey = getNewsFileKey(player?.position || player?.position_for_FFHelper);
         if (!fileKey) {
           setPlayerNews([]);
@@ -663,7 +691,9 @@ export default function PlayerDetailsScreen({ route }: any) {
     if (newsTab === 'player' && articles.length === 0) {
       return (
         <Text style={styles.statLine}>
-          No player news found right now. Try checking out the Team News tab.
+          {basePosition === 'DEF'
+            ? 'No news about this defense\'s players right now. Try the Team News tab.'
+            : 'No player news found right now. Try checking out the Team News tab.'}
         </Text>
       );
     }
@@ -1470,17 +1500,21 @@ export default function PlayerDetailsScreen({ route }: any) {
 
         {/* Follow the player (news on Home) and his team */}
         <View style={[styles.followRow, wide && { justifyContent: 'flex-start' }]}>
-          {!!player?.player_id && (
-            <TouchableOpacity
-              style={[styles.followBtn, favorites.players.includes(String(player.player_id)) && styles.followBtnOn]}
-              onPress={() => toggleFavoritePlayer(String(player.player_id))}
-              accessibilityLabel={favorites.players.includes(String(player.player_id)) ? `Unfollow ${playerName}` : `Follow ${playerName}`}
-            >
-              <Text style={[styles.followText, favorites.players.includes(String(player.player_id)) && styles.followTextOn]}>
-                {favorites.players.includes(String(player.player_id)) ? '★ Following' : '☆ Follow'}
-              </Text>
-            </TouchableOpacity>
-          )}
+          {!!player?.player_id && (() => {
+            // A team defense is followed through its team (the Following page saves teams).
+            const isDef = basePosition === 'DEF';
+            const defTeam = String(player?.team || player.player_id);
+            const following = isDef ? defenseFollowed(favorites, defTeam) : favorites.players.includes(String(player.player_id));
+            return (
+              <TouchableOpacity
+                style={[styles.followBtn, following && styles.followBtnOn]}
+                onPress={() => (isDef ? toggleFavoriteDefense(defTeam) : toggleFavoritePlayer(String(player.player_id)))}
+                accessibilityLabel={following ? `Unfollow ${playerName}` : `Follow ${playerName}`}
+              >
+                <Text style={[styles.followText, following && styles.followTextOn]}>{following ? '★ Following' : '☆ Follow'}</Text>
+              </TouchableOpacity>
+            );
+          })()}
           {!!displayTeam && !['FA', 'N/A'].includes(displayTeam.toUpperCase()) && basePosition !== 'DEF' && (
             <TouchableOpacity
               style={[styles.followBtn, favorites.teams.includes(String(displayTeam).toUpperCase()) && styles.followBtnOn]}
@@ -1861,7 +1895,7 @@ export default function PlayerDetailsScreen({ route }: any) {
             style={[styles.newsTabButton, newsTab === 'player' && styles.newsTabButtonActive]}
             onPress={() => setNewsTab('player')}
           >
-            <Text style={[styles.newsTabText, newsTab === 'player' && styles.newsTabTextActive]}>Player News</Text>
+            <Text style={[styles.newsTabText, newsTab === 'player' && styles.newsTabTextActive]}>{basePosition === 'DEF' ? 'Defense News' : 'Player News'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.newsTabButton, newsTab === 'team' && styles.newsTabButtonActive]}
