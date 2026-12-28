@@ -113,6 +113,42 @@ export const NFL_TEAM_INFO: Record<string, { city: string; name: string; color: 
 
 export const teamLogoUrl = (team: string) => `https://static.www.nfl.com/t_q-best/league/api/clubs/logos/${team.trim().toUpperCase()}`;
 
+// ---------- Team picker layout ----------
+
+/** The eight divisions, four teams each, in the order fans read them. */
+export const NFL_DIVISIONS: { name: string; teams: string[] }[] = [
+  { name: 'AFC East', teams: ['BUF', 'MIA', 'NE', 'NYJ'] },
+  { name: 'AFC North', teams: ['BAL', 'CIN', 'CLE', 'PIT'] },
+  { name: 'AFC South', teams: ['HOU', 'IND', 'JAX', 'TEN'] },
+  { name: 'AFC West', teams: ['DEN', 'KC', 'LV', 'LAC'] },
+  { name: 'NFC East', teams: ['DAL', 'NYG', 'PHI', 'WAS'] },
+  { name: 'NFC North', teams: ['CHI', 'DET', 'GB', 'MIN'] },
+  { name: 'NFC South', teams: ['ATL', 'CAR', 'NO', 'TB'] },
+  { name: 'NFC West', teams: ['ARI', 'LAR', 'SF', 'SEA'] },
+];
+
+/** Split into rows of `size`, padding the last row with nulls so every tile is the same width. */
+export function rowsOf<T>(items: T[], size: number): (T | null)[][] {
+  const rows: (T | null)[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    const row: (T | null)[] = items.slice(i, i + size);
+    while (row.length < size) row.push(null);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Whether text on a team-color fill should be light or dark (relative luminance). */
+export function textOn(hex: string): 'light' | 'dark' {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.35 ? 'dark' : 'light';
+}
+
 // ---------- Search players to follow ----------
 
 export type FollowSearchResult = { id: string; name: string; position: string; team: string };

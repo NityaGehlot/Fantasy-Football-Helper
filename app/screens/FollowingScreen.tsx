@@ -14,11 +14,12 @@ import type { RootStackParamList } from '../AppNavigator';
 import { useFantasy } from '../context/FantasyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { toggleFavoritePlayer, toggleFavoriteTeam, useFavorites } from '../services/favorites';
-import { FOLLOW_POSITIONS, NFL_TEAM_INFO, groupFollowing, searchPlayersToFollow, teamLogoUrl, type FollowedPlayer } from '../services/following';
+import {
+  FOLLOW_POSITIONS, NFL_DIVISIONS, NFL_TEAM_INFO, groupFollowing, rowsOf, searchPlayersToFollow, teamLogoUrl, textOn, type FollowedPlayer,
+} from '../services/following';
 import { ownershipMap, type Ownership } from '../services/leagueOwnership';
 import { getLeague, getLeagueUsers, getNFLState, getPlayersFromGithub, getRosters } from '../services/sleeperAPI';
 import { getWeekProjections, projectedPoints } from '../services/projections';
-import { NFL_TEAMS } from '../services/playerStatus';
 import { getPositionColor, radius, type Palette } from '../theme';
 
 export default function FollowingScreen() {
@@ -36,6 +37,7 @@ export default function FollowingScreen() {
   const [query, setQuery] = useState('');
   const { width } = useWindowDimensions();
   const wide = width >= 1000;
+  const compact = width < 520; // phones: smaller tiles so long names fit four across
 
   useEffect(() => {
     getPlayersFromGithub().then(setPlayers).catch(() => setPlayers({}));
@@ -124,34 +126,51 @@ export default function FollowingScreen() {
     </Pressable>
   );
 
+  // Every tile is the same size: rows always hold four (divisions have four teams; the followed
+  // list is padded). A followed team fills with its own color; the rest stay quiet.
   const teamTile = (t: string, picking: boolean) => {
     const info = NFL_TEAM_INFO[t];
     const on = fav.teams.includes(t);
     const color = info?.color ?? colors.primary;
+    const ink = on ? (textOn(color) === 'dark' ? '#111827' : '#ffffff') : colors.text;
     return (
       <Pressable
         key={t}
-        style={[
+        style={({ hovered }: any) => [
           styles.teamTile,
-          { borderLeftColor: color, backgroundColor: on ? `${color}1f` : colors.surface },
-          picking && !on && styles.teamTileOff,
+          compact && styles.teamTileCompact,
+          on ? { backgroundColor: color, borderColor: color } : { borderBottomColor: color },
+          hovered && !on && { borderColor: color, borderBottomColor: color },
         ]}
         onPress={() => (picking ? toggleFavoriteTeam(t) : openPlayer(t))}
         accessibilityRole="button"
         accessibilityState={picking ? { selected: on } : undefined}
         accessibilityLabel={picking ? `${on ? 'Unfollow' : 'Follow'} the ${info?.city ?? ''} ${info?.name ?? t}` : `${info?.name ?? t} defense`}
       >
-        <View style={styles.logoWrap}>
-          <Image source={{ uri: teamLogoUrl(t) }} style={styles.logo} resizeMode="contain" />
+        {picking && (
+          <View style={[styles.mark, on ? { backgroundColor: '#ffffff' } : null]}>
+            <Ionicons name={on ? 'checkmark' : 'add'} size={13} color={on ? color : colors.textSubtle} />
+          </View>
+        )}
+        <View style={[styles.logoWrap, compact && styles.logoWrapCompact]}>
+          <Image source={{ uri: teamLogoUrl(t) }} style={compact ? styles.logoCompact : styles.logo} resizeMode="contain" />
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.teamCity} numberOfLines={1}>{info?.city ?? t}</Text>
-          <Text style={styles.teamName} numberOfLines={1}>{info?.name ?? t}</Text>
-        </View>
-        {picking && <Ionicons name={on ? 'checkmark-circle' : 'add-circle-outline'} size={20} color={on ? color : colors.textSubtle} />}
+        <Text style={[styles.teamName, compact && styles.teamNameCompact, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {info?.name ?? t}
+        </Text>
+        <Text style={[styles.teamCity, compact && styles.teamCityCompact, on && { color: ink, opacity: 0.8 }]} numberOfLines={1}>{info?.city ?? t}</Text>
       </Pressable>
     );
   };
+
+  const tileRow = (teams: (string | null)[], picking: boolean, key: string) => (
+    <View key={key} style={styles.tileRow}>
+      {teams.map((t, i) => (
+        // Equal slots: the tile fills its slot, so padding never makes one wider than an empty slot.
+        <View key={t ?? `${key}-${i}`} style={styles.tileCell}>{t ? teamTile(t, picking) : null}</View>
+      ))}
+    </View>
+  );
 
   const teamsSection = (
     <View style={styles.card}>
@@ -172,8 +191,15 @@ export default function FollowingScreen() {
       </View>
       {editingTeams ? (
         <>
-          <Text style={styles.hint}>Tap a team to follow or unfollow it.</Text>
-          <View style={styles.teamGrid}>{NFL_TEAMS.map(t => teamTile(t, true))}</View>
+          <Text style={styles.hint}>Tap a team to follow it. Tap again to unfollow.</Text>
+          <View style={styles.divisions}>
+            {NFL_DIVISIONS.map(d => (
+              <View key={d.name} style={styles.division}>
+                <Text style={styles.divisionName}>{d.name}</Text>
+                {tileRow(d.teams, true, d.name)}
+              </View>
+            ))}
+          </View>
         </>
       ) : fav.teams.length === 0 ? (
         <Pressable style={styles.emptyBox} onPress={() => setEditingTeams(true)}>
@@ -186,7 +212,7 @@ export default function FollowingScreen() {
           <Text style={styles.link}>Choose teams</Text>
         </Pressable>
       ) : (
-        <View style={styles.teamGrid}>{[...fav.teams].sort().map(t => teamTile(t, false))}</View>
+        <View style={{ gap: 8 }}>{rowsOf([...fav.teams].sort(), 4).map((r, i) => tileRow(r, false, `f${i}`))}</View>
       )}
     </View>
   );
@@ -339,16 +365,28 @@ const makeStyles = (c: Palette) => ({
   link: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
   editBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   editText: { color: c.primary, fontWeight: '700' as const, fontSize: 12 },
-  teamGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  divisions: { gap: 14 },
+  division: { gap: 6 },
+  divisionName: { fontSize: 12, fontWeight: '700' as const, color: c.textMuted },
+  tileRow: { flexDirection: 'row' as const, gap: 8 },
+  tileCell: { flex: 1, flexBasis: 0, minWidth: 0 },
   teamTile: {
-    flexGrow: 1, flexBasis: 150, maxWidth: '100%' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10,
-    paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, borderLeftWidth: 4,
+    alignItems: 'center' as const, gap: 4, paddingTop: 12, paddingBottom: 10, paddingHorizontal: 6,
+    borderRadius: radius.md, borderWidth: 1, borderColor: c.border, borderBottomWidth: 3, backgroundColor: c.surface,
   },
-  teamTileOff: { opacity: 0.85 },
-  logoWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#ffffff', borderWidth: 1, borderColor: c.border, alignItems: 'center' as const, justifyContent: 'center' as const },
-  logo: { width: 28, height: 28 },
-  teamCity: { fontSize: 11, color: c.textMuted },
-  teamName: { fontSize: 14, fontWeight: '800' as const, color: c.text },
+  mark: {
+    position: 'absolute' as const, top: 6, right: 6, width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center' as const, justifyContent: 'center' as const,
+  },
+  logoWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff', borderWidth: 1, borderColor: c.border, alignItems: 'center' as const, justifyContent: 'center' as const, marginBottom: 2 },
+  logo: { width: 32, height: 32 },
+  teamName: { fontSize: 14, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const, maxWidth: '100%' as const },
+  teamTileCompact: { paddingTop: 10, paddingBottom: 8, paddingHorizontal: 2, gap: 2 },
+  logoWrapCompact: { width: 34, height: 34, borderRadius: 17 },
+  logoCompact: { width: 24, height: 24 },
+  teamNameCompact: { fontSize: 11.5, letterSpacing: -0.2 },
+  teamCityCompact: { fontSize: 9.5 },
+  teamCity: { fontSize: 11, color: c.textMuted, textAlign: 'center' as const, maxWidth: '100%' as const },
   emptyBox: { alignItems: 'center' as const, gap: 8, paddingVertical: 14, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: c.border },
   logoStrip: { flexDirection: 'row' as const, gap: 6 },
   stripLogo: { width: 32, height: 32 },
