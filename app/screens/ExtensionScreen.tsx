@@ -3,7 +3,8 @@
 // with a one-time code, and the browsers you've linked.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { GuideHero, GuidePanel, HeroChip, StepTrack } from '../components/Guide';
 import { Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -13,7 +14,7 @@ import { createPairing, unlinkDevice, watchLinkedDevices, type LinkedDevice } fr
 import { formatCode, PAIRING_TTL_MS } from '../services/pairingCode';
 import { newlyLinked, seenAgo, setupSteps } from '../services/extensionTrades';
 import { extensionVersion, tradeButtonState } from '../services/sleeperTrades';
-import { radius, type Palette, display, shadowFor } from '../theme';
+import { radius, type Palette, display } from '../theme';
 
 // Under the site's base path (GitHub Pages serves the app at /Fantasy-Football-Helper/).
 const ZIP_PATH = `${process.env.EXPO_BASE_URL ?? ''}/ffhelper-extension.zip`;
@@ -36,6 +37,7 @@ const labelFor = (u: User) => (u.displayName?.trim() || 'your FF Helper account'
 export default function ExtensionScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const wide = useWindowDimensions().width >= 900;
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [devices, setDevices] = useState<LinkedDevice[] | null>(null);
   const [pairing, setPairing] = useState<{ code: string; expiresAt: number } | null>(null);
@@ -156,65 +158,48 @@ export default function ExtensionScreen() {
   const expired = !!pairing && left === 0;
   const mmss = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`;
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.h1}>Grade your Sleeper offers</Text>
-      <Text style={styles.lede}>
-        Sleeper hides offers until they're accepted. This extension passes the ones sleeper.com shows you to the Trades tab,
-        which grades them and suggests counters.
-      </Text>
+  const doneCount = steps.filter(st => st.done).length;
 
-      <View style={styles.promise}>
-        <View style={styles.promiseCol}>
-          <Text style={styles.promiseHead}>Reads</Text>
-          <Text style={styles.promiseItem}>Trade offers on sleeper.com, while you have it open</Text>
-          <Text style={styles.promiseItem}>Who's in each offer and its status</Text>
-          <Text style={styles.promiseHead}>Does</Text>
-          <Text style={styles.promiseItem}>Sends, accepts or declines a trade only when you confirm it here</Text>
-        </View>
-        <View style={styles.promiseCol}>
-          <Text style={styles.promiseHead}>Never touches</Text>
-          <Text style={styles.promiseItem}>Your Sleeper password</Text>
-          <Text style={styles.promiseItem}>Your Sleeper sign-in: it's used from your Sleeper tab, never saved or sent anywhere</Text>
-          <Text style={styles.promiseItem}>Any other website</Text>
-        </View>
-      </View>
-
+  const install = (
+    <GuidePanel title="Install it" icon="download-outline">
       {tradeButtonState(installedVersion, false) === 'update' && (
-        <Text style={styles.note}>
-          You have version {installedVersion}. Update to version 1.1 to send and answer trades from FF Helper: download it again
-          below, replace the old folder, then click the reload arrow on FF Helper in chrome://extensions and reload sleeper.com.
-        </Text>
+        <View style={styles.updateBox}>
+          <Ionicons name="refresh-outline" size={18} color={colors.warning} />
+          <Text style={styles.updateText}>
+            You have version {installedVersion}. Update to 1.1 to send and answer trades from FF Helper: download it again,
+            replace the old folder, click the reload arrow on FF Helper in chrome://extensions, then reload sleeper.com.
+          </Text>
+        </View>
       )}
-
-      <Text style={styles.h2}>Install it</Text>
-      {Platform.OS === 'web' ? (
-        <Pressable style={styles.primaryBtn} onPress={download} accessibilityRole="button">
-          <Ionicons name="download-outline" size={18} color={colors.onPrimary} />
-          <Text style={styles.primaryText}>Download the extension</Text>
-        </Pressable>
-      ) : null}
-      {Platform.OS === 'web' && !!downloadError && <Text style={styles.error}>{downloadError}</Text>}
       {Platform.OS !== 'web' && (
-        <Text style={styles.note}>Browser extensions run on computers. Open FF Helper on your computer's browser to download it.</Text>
+        <Text style={styles.note}>Browser extensions run on computers. Open FF Helper in your computer's browser to download it.</Text>
       )}
-      <View style={styles.steps}>
-        {steps.map((st, i) => (
-          <View key={st.title} style={styles.step}>
-            {st.done ? (
-              <Ionicons name="checkmark-circle" size={22} color={colors.success} accessibilityLabel="Done" />
-            ) : (
-              <Text style={styles.stepNum}>{i + 1}</Text>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.stepTitle, st.done && { color: colors.textMuted }]}>{st.title}</Text>
-              {!st.done && <Text style={styles.stepText}>{STEP_DETAILS[i]}</Text>}
-            </View>
-          </View>
-        ))}
-      </View>
+      <StepTrack
+        steps={steps.map((st, i) => ({
+          title: st.title,
+          done: st.done,
+          body: (
+            <>
+              <Text style={styles.stepText}>{STEP_DETAILS[i]}</Text>
+              {i === 0 && Platform.OS === 'web' && (
+                <>
+                  <Pressable style={styles.primaryBtn} onPress={download} accessibilityRole="button">
+                    <Ionicons name="download-outline" size={18} color={colors.onPrimary} />
+                    <Text style={styles.primaryText}>Download the extension</Text>
+                  </Pressable>
+                  {!!downloadError && <Text style={styles.error}>{downloadError}</Text>}
+                </>
+              )}
+              {i === 1 && <Text style={styles.kbd} selectable>chrome://extensions</Text>}
+            </>
+          ),
+        }))}
+      />
+    </GuidePanel>
+  );
 
-      <Text style={styles.h2}>Connect it to your account</Text>
+  const connect = (
+    <GuidePanel title="Connect your account" icon="link" accent>
       {!user ? (
         <Text style={styles.note}>Sign in to connect the extension. Offers are saved to your account, so you need one.</Text>
       ) : justLinked ? (
@@ -238,51 +223,70 @@ export default function ExtensionScreen() {
           <Text style={styles.codeHint}>Works once, for {mmss} more</Text>
         </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          {installed && (
+        <View style={{ gap: 10 }}>
+          {installed ? (
             <>
-              <Pressable style={styles.primaryBtn} onPress={connectHere} disabled={connecting} accessibilityRole="button">
+              <Pressable style={[styles.primaryBtn, styles.wideBtn]} onPress={connectHere} disabled={connecting} accessibilityRole="button">
                 {connecting ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="flash-outline" size={18} color={colors.onPrimary} />}
                 <Text style={styles.primaryText}>Connect this browser</Text>
               </Pressable>
               <Text style={styles.note}>The extension asks you to confirm. Using another computer? Get a code instead.</Text>
             </>
+          ) : (
+            <Text style={styles.note}>Installed it on another computer? Get a code and type it into the FF Helper popup there.</Text>
           )}
           {expired && <Text style={styles.note}>That code expired. Make a new one.</Text>}
-          <Pressable style={installed ? styles.secondaryBtn : styles.primaryBtn} onPress={makeCode} disabled={creating} accessibilityRole="button">
+          <Pressable style={[installed ? styles.secondaryBtn : styles.primaryBtn, styles.wideBtn]} onPress={makeCode} disabled={creating} accessibilityRole="button">
             {creating ? <ActivityIndicator color={installed ? colors.primary : colors.onPrimary} /> : <Ionicons name="key-outline" size={18} color={installed ? colors.primary : colors.onPrimary} />}
             <Text style={installed ? styles.secondaryText : styles.primaryText}>{expired ? 'Make a new code' : 'Get a connect code'}</Text>
           </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
       )}
-
       {!!user && (devices?.length ?? 0) > 0 && (
-        <>
-          <Text style={styles.h2}>Linked browsers</Text>
-          <View style={styles.list}>
-            {devices!.map(d => (
-              <View key={d.id} style={styles.device}>
-                <Ionicons name="desktop-outline" size={18} color={colors.textMuted} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.deviceName}>{d.browser}</Text>
-                  <Text style={styles.deviceMeta}>
-                    {d.lastSyncAt ? `Last saw Sleeper ${seenAgo(d.lastSyncAt, Date.now())}` : 'Waiting for you to open sleeper.com'}
-                  </Text>
-                </View>
-                <Pressable onPress={() => unlinkDevice(user.uid, d.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Unlink ${d.browser}`}>
-                  <Text style={styles.unlink}>Unlink</Text>
-                </Pressable>
+        <View style={styles.list}>
+          {devices!.map(d => (
+            <View key={d.id} style={styles.device}>
+              <View style={styles.deviceIcon}><Ionicons name="desktop-outline" size={16} color={colors.primary} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.deviceName}>{d.browser}</Text>
+                <Text style={styles.deviceMeta}>
+                  {d.lastSyncAt ? `Last saw Sleeper ${seenAgo(d.lastSyncAt, Date.now())}` : 'Waiting for you to open sleeper.com'}
+                </Text>
               </View>
-            ))}
-          </View>
-        </>
+              <Pressable onPress={() => unlinkDevice(user.uid, d.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Unlink ${d.browser}`}>
+                <Text style={styles.unlink}>Unlink</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
       )}
+    </GuidePanel>
+  );
 
-      <Text style={styles.h2}>Having trouble?</Text>
+  const promise = (
+    <GuidePanel title="What it sees" icon="shield-checkmark-outline">
+      {[
+        { on: true, text: "Trade offers on sleeper.com while you have it open: who's in each and its status" },
+        { on: true, text: 'Sends, accepts or declines a trade only after you confirm it here' },
+        { on: false, text: 'Never your Sleeper password, or your sign-in (used from your Sleeper tab, never saved or sent)' },
+        { on: false, text: 'Never any other website' },
+      ].map(row => (
+        <View key={row.text} style={styles.promiseRow}>
+          <View style={[styles.promiseIcon, { backgroundColor: row.on ? colors.successSoft : colors.dangerSoft }]}>
+            <Ionicons name={row.on ? 'eye-outline' : 'lock-closed-outline'} size={14} color={row.on ? colors.success : colors.danger} />
+          </View>
+          <Text style={styles.promiseItem}>{row.text}</Text>
+        </View>
+      ))}
+    </GuidePanel>
+  );
+
+  const help = (
+    <GuidePanel title="Having trouble?" icon="help-circle-outline">
       <View style={styles.list}>
         {TROUBLESHOOTING.map((t, i) => (
-          <Pressable key={t.q} style={styles.helpRow} onPress={() => setOpenHelp(openHelp === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: openHelp === i }}>
+          <Pressable key={t.q} style={[styles.helpRow, i === 0 && { borderTopWidth: 0 }]} onPress={() => setOpenHelp(openHelp === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: openHelp === i }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.deviceName, { flex: 1 }]}>{t.q}</Text>
               <Ionicons name={openHelp === i ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
@@ -291,44 +295,69 @@ export default function ExtensionScreen() {
           </Pressable>
         ))}
       </View>
+    </GuidePanel>
+  );
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <GuideHero
+        icon="swap-horizontal"
+        title="Grade your Sleeper offers"
+        lede="Sleeper hides offers until they're accepted. This extension brings the ones sleeper.com shows you into the Trades tab, graded, with counters."
+        status={<HeroChip text={doneCount === steps.length ? 'All set' : `${doneCount} of ${steps.length} done`} on={doneCount === steps.length} />}
+      />
+      {wide ? (
+        <View style={styles.cols}>
+          <View style={styles.colMain}>{install}</View>
+          <View style={styles.colSide}>{connect}{promise}{help}</View>
+        </View>
+      ) : (
+        <>
+          {install}
+          {connect}
+          {promise}
+          {help}
+        </>
+      )}
     </ScrollView>
   );
 }
 
 const makeStyles = (c: Palette) => ({
   container: { flex: 1, backgroundColor: c.background },
-  content: { padding: 16, paddingBottom: 40, width: '100%' as const, maxWidth: 640, alignSelf: 'center' as const, gap: 12 },
-  h1: { ...display, fontSize: 46, lineHeight: 46, color: c.text },
-  lede: { fontSize: 15, lineHeight: 22, color: c.textMuted },
-  h2: { ...display, fontSize: 28, lineHeight: 30, color: c.text, marginTop: 14 },
-  promise: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
-  promiseCol: { flexGrow: 1, flexBasis: 220, backgroundColor: c.surface, borderRadius: 20, padding: 14, gap: 4, ...shadowFor(c) },
-  promiseHead: { fontSize: 13, fontWeight: '800' as const, color: c.text, marginBottom: 2 },
-  promiseItem: { fontSize: 13, lineHeight: 19, color: c.textMuted },
-  primaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 11 },
+  content: { padding: 16, paddingBottom: 40, width: '100%' as const, maxWidth: 1040, alignSelf: 'center' as const, gap: 16 },
+  cols: { flexDirection: 'row' as const, gap: 16, alignItems: 'flex-start' as const },
+  colMain: { flex: 3, minWidth: 0, gap: 16 },
+  // Stays in view beside the long column on the web, so there's no dead space under it.
+  colSide: { flex: 2, minWidth: 0, gap: 16, ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 16 } as any) : null) },
+  primaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, backgroundColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, minHeight: 44 },
+  wideBtn: { alignSelf: 'stretch' as const },
   primaryText: { color: c.onPrimary, fontWeight: '800' as const, fontSize: 14 },
+  secondaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, minHeight: 44 },
+  secondaryText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
   note: { fontSize: 13, lineHeight: 19, color: c.textMuted },
   error: { fontSize: 13, color: c.danger },
-  steps: { gap: 8 },
-  step: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
-  stepNum: { ...display, width: 30, color: c.primary, fontSize: 32, lineHeight: 30, textAlign: 'center' as const },
-  copyBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
+  stepText: { fontSize: 14, lineHeight: 21, color: c.textMuted },
+  kbd: { alignSelf: 'flex-start' as const, fontSize: 13, fontWeight: '700' as const, color: c.text, backgroundColor: c.surfaceMuted, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, fontFamily: Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: undefined }) },
+  updateBox: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const, padding: 12, borderRadius: 14, backgroundColor: c.warningSoft },
+  updateText: { flex: 1, fontSize: 13, lineHeight: 19, color: c.text },
+  copyBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 40 },
   copyText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
-  stepTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text, marginBottom: 2 },
-  secondaryBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, alignSelf: 'flex-start' as const, borderWidth: 1.5, borderColor: c.primary, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 10 },
-  secondaryText: { color: c.primary, fontWeight: '800' as const, fontSize: 14 },
-  helpRow: { padding: 12, gap: 6, borderTopWidth: 1, borderTopColor: c.border },
-  stepText: { flex: 1, fontSize: 14, lineHeight: 21, color: c.text },
   // The one bold element: the code, set like a jersey number.
-  codeCard: { alignItems: 'center' as const, gap: 10, paddingVertical: 22, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 2, borderColor: c.primary },
-  code: { fontSize: 44, fontWeight: '900' as const, letterSpacing: 6, color: c.text, fontVariant: ['tabular-nums' as const] },
+  codeCard: { alignItems: 'center' as const, gap: 10, paddingVertical: 20, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.primarySoft },
+  code: { ...display, fontSize: 60, lineHeight: 60, letterSpacing: 8, color: c.text },
   codeHint: { fontSize: 13, color: c.textMuted },
-  bar: { width: '70%' as const, height: 4, borderRadius: 2, backgroundColor: c.surfaceMuted, overflow: 'hidden' as const },
+  bar: { width: '70%' as const, height: 4, borderRadius: 2, backgroundColor: c.surface, overflow: 'hidden' as const },
   barFill: { height: 4, backgroundColor: c.primary },
-  linkedBanner: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const, padding: 14, borderRadius: radius.md, backgroundColor: c.successSoft },
+  linkedBanner: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const, padding: 14, borderRadius: 14, backgroundColor: c.successSoft },
   linkedText: { flex: 1, fontSize: 14, lineHeight: 20, color: c.text, fontWeight: '600' as const },
-  list: { backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border },
-  device: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: c.border },
+  promiseRow: { flexDirection: 'row' as const, gap: 10, alignItems: 'flex-start' as const },
+  promiseIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const },
+  promiseItem: { flex: 1, fontSize: 14, lineHeight: 20, color: c.text, paddingTop: 2 },
+  list: { borderRadius: 16, borderWidth: 1, borderColor: c.border, overflow: 'hidden' as const },
+  helpRow: { paddingHorizontal: 14, paddingVertical: 12, minHeight: 44, justifyContent: 'center' as const, gap: 6, borderTopWidth: 1, borderTopColor: c.border },
+  device: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 12 },
+  deviceIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.primarySoft },
   deviceName: { fontSize: 14, fontWeight: '700' as const, color: c.text },
   deviceMeta: { fontSize: 12, color: c.textMuted, marginTop: 2 },
   unlink: { fontSize: 13, fontWeight: '700' as const, color: c.danger },
