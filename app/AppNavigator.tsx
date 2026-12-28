@@ -21,6 +21,7 @@ import TradeIdeasScreen from "./screens/TradeIdeasScreen";
 import ExtensionScreen from "./screens/ExtensionScreen";
 import LocalAiScreen from "./screens/LocalAiScreen";
 import FollowingScreen from "./screens/FollowingScreen";
+import TeamScreen from "./screens/TeamScreen";
 import LeaguesModal from './components/LeaguesModal';
 import BrandMark from './components/BrandMark';
 import HeaderIconButton from './components/HeaderIconButton';
@@ -79,6 +80,8 @@ export type RootStackParamList = {
   LocalAi: undefined;
   // Players and teams you follow, organized by your team / free agents / other teams
   Following: undefined;
+  // One NFL team: ranked team stats, players' usage, games and depth chart
+  Team: { team: string };
   // One league or one-to-one chat; draftTrade attaches a trade to the next message
   Chat: { chatId: string; draftTrade?: import('./services/leagueChatCore').TradeCard };
 };
@@ -228,7 +231,7 @@ function AccountMenu() {
 // screens stay narrow enough that lines don't run on. Phones are always full width.
 // Dashboards and the Messages split view fill the window (up to a very wide monitor).
 const FULL_SCREENS = new Set(['Home', 'Fantasy', 'Messages']);
-const WIDE_SCREENS = new Set(['Following', 'Trades']);
+const WIDE_SCREENS = new Set(['Following', 'Trades', 'Team']);
 const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'LocalAi']);
 // The player page uses two columns on laptops, so it gets more room than a plain screen.
 const PROFILE_SCREENS = new Set(['PlayerDetails']);
@@ -497,6 +500,7 @@ export default function AppNavigator() {
           <Stack.Screen name="Extension" component={ExtensionScreen} options={{ title: "Browser extension" }} />
           <Stack.Screen name="LocalAi" component={LocalAiScreen} options={{ title: "AI on your computer" }} />
           <Stack.Screen name="Following" component={FollowingScreen} options={{ title: "Following" }} />
+          <Stack.Screen name="Team" component={TeamScreen} options={{ title: "Team" }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={{ title: "Chat" }} getId={({ params }) => params?.chatId} />
         </Stack.Navigator>
         <Tutorial />

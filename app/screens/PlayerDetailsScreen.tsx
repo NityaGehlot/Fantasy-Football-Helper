@@ -1515,6 +1515,15 @@ export default function PlayerDetailsScreen({ route }: any) {
               </TouchableOpacity>
             );
           })()}
+          {basePosition === 'DEF' && !!(player?.team || player?.player_id) && (
+            <TouchableOpacity
+              style={[styles.followBtn, styles.followBtnOn]}
+              onPress={() => navigation.navigate('Team', { team: String(player?.team || player?.player_id).toUpperCase() })}
+              accessibilityLabel="Open full team stats"
+            >
+              <Text style={[styles.followText, styles.followTextOn]}>Full team stats</Text>
+            </TouchableOpacity>
+          )}
           {!!displayTeam && !['FA', 'N/A'].includes(displayTeam.toUpperCase()) && basePosition !== 'DEF' && (
             <TouchableOpacity
               style={[styles.followBtn, favorites.teams.includes(String(displayTeam).toUpperCase()) && styles.followBtnOn]}

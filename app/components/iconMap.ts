@@ -96,6 +96,7 @@ export const FEATHER_FOR: Record<string, FeatherName> = {
   'trending-down': 'trending-down',
   'trending-up': 'trending-up',
   trophy: 'award',
+  flag: 'flag',
   videocam: 'video',
   warning: 'alert-triangle',
 };

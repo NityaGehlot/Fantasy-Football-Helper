@@ -145,7 +145,7 @@ export default function FollowingScreen() {
           on ? { backgroundColor: color, borderColor: color } : { borderBottomColor: color },
           hovered && !on && { borderColor: color, borderBottomColor: color },
         ]}
-        onPress={() => (picking ? toggleFavoriteTeam(t) : openPlayer(t))}
+        onPress={() => (picking ? toggleFavoriteTeam(t) : navigation.navigate('Team', { team: t }))}
         accessibilityRole="button"
         accessibilityState={picking ? { selected: on } : undefined}
         accessibilityLabel={picking ? `${on ? 'Unfollow' : 'Follow'} the ${info?.city ?? ''} ${info?.name ?? t}` : `${info?.name ?? t} defense`}
