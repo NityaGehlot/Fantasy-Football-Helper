@@ -101,17 +101,28 @@ export default function HomeScreen() {
         }}
       />
   );
+  // A head-to-head panel: two open slots facing each other, so it reads as a matchup at a glance.
+  const openCompare = () => navigation.navigate('ComparePlayer', {});
   const compareCard = (
-      <TouchableOpacity style={styles.compareCard} onPress={() => navigation.navigate('ComparePlayer', {})}>
-        <View style={styles.compareIcon}>
-          <Ionicons name="git-compare-outline" size={20} color={colors.primary} />
+    <View style={[styles.compareCard, twoColumns && { marginTop: 8 }]}>
+      <TouchableOpacity style={styles.faceOff} onPress={openCompare} accessibilityLabel="Compare two players" activeOpacity={0.8}>
+        <View style={styles.slot}>
+          <Ionicons name="person-add-outline" size={22} color={colors.primary} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.compareTitle}>Compare players</Text>
-          <Text style={styles.compareSub}>Put any two players side by side</Text>
+        <View style={styles.vs}>
+          <Text style={styles.vsText}>vs</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+        <View style={styles.slot}>
+          <Ionicons name="person-add-outline" size={22} color={colors.primary} />
+        </View>
       </TouchableOpacity>
+      <Text style={styles.compareTitle}>Compare players</Text>
+      <Text style={styles.compareSub}>Season stats, recent weeks and this week's matchup, side by side.</Text>
+      <TouchableOpacity style={styles.compareBtn} onPress={openCompare} activeOpacity={0.85}>
+        <Ionicons name="git-compare-outline" size={16} color={colors.onPrimary} />
+        <Text style={styles.compareBtnText}>Pick two players</Text>
+      </TouchableOpacity>
+    </View>
   );
   const trendingSection = (
     <View>
@@ -203,15 +214,16 @@ export default function HomeScreen() {
       <View style={styles.container}>
         <View style={styles.columns}>
           <ScrollView style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
-            {/* Search, alerts about your players, what you follow, league news, then compare. */}
+            {/* Search, alerts about your players, what you follow, then league news. Compare and
+                trending sit in the right column. */}
             <SearchBarAndFilter players={players} onSelect={openPlayer} />
             {dropAlerts}
             <FavoritesNews players={players} />
             <LeagueNewsCarousel />
-            {compareCard}
             <ExtensionPromoCard />
           </ScrollView>
           <ScrollView style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
+            {compareCard}
             {trendingSection}
           </ScrollView>
         </View>
@@ -226,8 +238,8 @@ export default function HomeScreen() {
       {dropAlerts}
       <FavoritesNews players={players} />
       <LeagueNewsCarousel />
-      {compareCard}
       <ExtensionPromoCard />
+      {compareCard}
       {trendingSection}
       {tradeSheet}
     </ScrollView>
@@ -241,10 +253,16 @@ const makeStyles = (c: Palette) => ({
   // Same top and side spacing in both columns, so their first lines sit level.
   columnContent: { paddingTop: 8, paddingBottom: 32, paddingHorizontal: 8 },
   sideColumn: { width: 480, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.border },
-  compareCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, marginHorizontal: 16, marginTop: 14, padding: 14, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border },
-  compareIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
-  compareTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },
-  compareSub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
+  compareCard: { marginHorizontal: 16, marginTop: 22, paddingVertical: 20, paddingHorizontal: 18, alignItems: 'center' as const, backgroundColor: c.primarySoft, borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.primary },
+  faceOff: { flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 12 },
+  slot: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderStyle: 'dashed' as const, borderColor: c.primary, backgroundColor: c.surface, alignItems: 'center' as const, justifyContent: 'center' as const },
+  // The "vs" disk overlaps both slots slightly, like a matchup graphic.
+  vs: { width: 30, height: 30, borderRadius: 15, marginHorizontal: -6, zIndex: 1, backgroundColor: c.primary, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 3, borderColor: c.primarySoft },
+  vsText: { color: c.onPrimary, fontSize: 12, fontWeight: '900' as const, marginTop: -1 },
+  compareTitle: { fontSize: 20, fontWeight: '800' as const, color: c.text, textAlign: 'center' as const },
+  compareSub: { fontSize: 13, color: c.textMuted, marginTop: 4, textAlign: 'center' as const, maxWidth: 300, lineHeight: 18 },
+  compareBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, marginTop: 14, paddingHorizontal: 18, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: c.primary },
+  compareBtnText: { color: c.onPrimary, fontSize: 14, fontWeight: '800' as const },
   sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, marginTop: 22, marginBottom: 10 },
   title: { fontSize: 20, fontWeight: '800' as const, color: c.text },
   subtitle: { fontSize: 12, color: c.textMuted, marginTop: 2 },
