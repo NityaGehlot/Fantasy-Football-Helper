@@ -359,7 +359,7 @@ function TabNavigator() {
             route.name === 'ChatBot' && isChatTyping ? '...' : badgeCount > 9 ? '9+' : String(badgeCount);
 
           return (
-            <TourTarget id={`tab-${route.name}`}>
+            <TourTarget id={`tab-${route.name}`} tab>
             <View style={[styles.tabIconWrapper, wide && styles.tabIconRail, focused && (wide ? styles.tabIconOnRail : styles.tabIconOn)]}>
               {glyph ? (
                 <AppIcon name={glyph} size={22} color={color} active={focused} />
