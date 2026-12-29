@@ -207,7 +207,7 @@ export const TOUR_STOP_LABEL: Record<TourStop, string> = {
   Extension: 'Browser extension',
 };
 
-export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string; logo?: boolean; go: TourStop }[] = [
+export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?: string; logo?: boolean; go: TourStop; /** Buttons to highlight, first one on screen wins. */ spot?: string[] }[] = [
   {
     icon: 'american-football',
     logo: true,
@@ -215,23 +215,25 @@ export const TUTORIAL_STEPS: { icon: string; title: string; body: string; topic?
     body: "Think of it as a second opinion for your Sleeper league. Let's take a quick look around.",
     go: 'Home',
   },
-  { icon: 'trophy', title: 'Add your league', body: "Paste your Sleeper league ID and we'll pull in your rosters, scores and schedule.", topic: 'add-league', go: 'Home' },
-  { icon: 'star', title: 'Pick your team', body: 'Tap "Choose your team" here so we know which roster is yours. Do it once per league.', topic: 'my-team', go: 'Fantasy' },
-  { icon: 'stats-chart', title: 'Fantasy tab: live scores and alerts', body: "Follow your matchup live with win odds, and we'll flag anyone in your lineup who's hurt, on bye or not playing.", go: 'Fantasy' },
-  { icon: 'sparkles', title: 'Assistant: start/sit and more', body: 'Stuck on a lineup call? Ask who to start, who to pick up or whether a trade is worth it, and you get the reasons too.', go: 'ChatBot' },
-  { icon: 'swap-horizontal', title: 'Trades', body: 'See trade ideas built around your roster, grade any deal and send it to Sleeper when you like it.', go: 'Trades' },
-  { icon: 'notifications', title: 'Notifications', body: 'The bell up top keeps you posted: injuries, big plays, lineup problems and final scores.', go: 'Home' },
+  { icon: 'trophy', title: 'Add your league', body: "Paste your Sleeper league ID and we'll pull in your rosters, scores and schedule.", topic: 'add-league', go: 'Fantasy', spot: ['add-league', 'tab-Fantasy'] },
+  { icon: 'star', title: 'Pick your team', body: 'Tap "Choose your team" here so we know which roster is yours. Do it once per league.', topic: 'my-team', go: 'Fantasy', spot: ['choose-team', 'tab-Fantasy'] },
+  { icon: 'stats-chart', title: 'Fantasy tab: live scores and alerts', body: "Follow your matchup live with win odds, and we'll flag anyone in your lineup who's hurt, on bye or not playing.", go: 'Fantasy', spot: ['tab-Fantasy'] },
+  { icon: 'sparkles', title: 'Assistant: start/sit and more', body: 'Stuck on a lineup call? Ask who to start, who to pick up or whether a trade is worth it, and you get the reasons too.', go: 'ChatBot', spot: ['start-sit', 'tab-ChatBot'] },
+  { icon: 'swap-horizontal', title: 'Trades', body: 'See trade ideas built around your roster, grade any deal and send it to Sleeper when you like it.', go: 'Trades', spot: ['tab-Trades'] },
+  { icon: 'notifications', title: 'Notifications', body: 'The bell up top keeps you posted: injuries, big plays, lineup problems and final scores.', go: 'Home', spot: ['bell'] },
   {
     icon: 'extension-puzzle',
     title: 'See offers people send you',
     body: "Sleeper keeps pending offers to itself. Add our browser extension on your computer and they'll show up in Trades, graded. You can do it now, or later from the settings gear, then Browser extension.",
     topic: 'extension',
     go: 'Extension',
+    spot: ['ext-download'],
   },
   {
     icon: 'help-circle',
     title: "You're ready",
     body: 'Tap the ? up top anytime for help or to replay this tour. Start by adding your league.',
     go: 'Home',
+    spot: ['help'],
   },
 ];

@@ -4,6 +4,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { TourTarget } from '../components/TourTarget';
 import { GuideHero, GuidePanel, HeroChip, StepTrack } from '../components/Guide';
 import { Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
@@ -183,10 +184,12 @@ export default function ExtensionScreen() {
               <Text style={styles.stepText}>{STEP_DETAILS[i]}</Text>
               {i === 0 && Platform.OS === 'web' && (
                 <>
-                  <Pressable style={styles.primaryBtn} onPress={download} accessibilityRole="button">
-                    <Ionicons name="download-outline" size={18} color={colors.onPrimary} />
-                    <Text style={styles.primaryText}>Download the extension</Text>
-                  </Pressable>
+                  <TourTarget id="ext-download" style={{ alignSelf: 'flex-start' }}>
+                    <Pressable style={styles.primaryBtn} onPress={download} accessibilityRole="button">
+                      <Ionicons name="download-outline" size={18} color={colors.onPrimary} />
+                      <Text style={styles.primaryText}>Download the extension</Text>
+                    </Pressable>
+                  </TourTarget>
                   {!!downloadError && <Text style={styles.error}>{downloadError}</Text>}
                 </>
               )}

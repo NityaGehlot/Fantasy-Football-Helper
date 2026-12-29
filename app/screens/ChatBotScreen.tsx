@@ -13,6 +13,7 @@ import PopMenu from '../components/PopMenu';
 import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { display, radius, shadowFor, type Palette } from "../theme";
+import { TourTarget } from '../components/TourTarget';
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
 import LocalAiStatus from "../components/LocalAiStatus";
@@ -228,8 +229,8 @@ export default function ChatBotScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {SUGGESTIONS.map(s => (
+          <TourTarget key={s.label} id={s.picker ? 'start-sit' : `ask-${s.label}`}>
           <TouchableOpacity
-            key={s.label}
             style={[styles.suggestion, isChatTyping && { opacity: 0.5 }]}
             onPress={() => useSuggestion(s)}
             disabled={isChatTyping}
@@ -237,6 +238,7 @@ export default function ChatBotScreen() {
             <Ionicons name={s.icon} size={14} color={colors.primary} />
             <Text style={styles.suggestionText}>{s.label}</Text>
           </TouchableOpacity>
+          </TourTarget>
         ))}
       </ScrollView>
 

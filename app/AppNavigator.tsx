@@ -27,6 +27,7 @@ import BrandMark from './components/BrandMark';
 import HeaderIconButton from './components/HeaderIconButton';
 import NotificationBell from './components/NotificationBell';
 import HelpAssistant from './components/HelpAssistant';
+import { TourTarget } from './components/TourTarget';
 import Tutorial from './components/Tutorial';
 import { openTutorial } from './services/onboarding';
 import { navigationRef } from './navigationRef';
@@ -340,8 +341,8 @@ function TabNavigator() {
         ),
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <HelpAssistant />
-            <NotificationBell />
+            <TourTarget id="help"><HelpAssistant /></TourTarget>
+            <TourTarget id="bell"><NotificationBell /></TourTarget>
             <SettingsPanel />
             <AccountMenu />
           </View>
@@ -358,6 +359,7 @@ function TabNavigator() {
             route.name === 'ChatBot' && isChatTyping ? '...' : badgeCount > 9 ? '9+' : String(badgeCount);
 
           return (
+            <TourTarget id={`tab-${route.name}`}>
             <View style={[styles.tabIconWrapper, wide && styles.tabIconRail, focused && (wide ? styles.tabIconOnRail : styles.tabIconOn)]}>
               {glyph ? (
                 <AppIcon name={glyph} size={22} color={color} active={focused} />
@@ -370,6 +372,7 @@ function TabNavigator() {
                 </View>
               ) : null}
             </View>
+            </TourTarget>
           );
         },
         tabBarActiveTintColor: colors.primary,

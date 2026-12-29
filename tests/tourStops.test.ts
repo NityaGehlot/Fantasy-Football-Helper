@@ -16,3 +16,9 @@ test("tour steps open the screen they describe", () => {
   assert.equal(TUTORIAL_STEPS.find(s => s.topic === "extension")!.go, "Extension");
   assert.equal(TUTORIAL_STEPS[TUTORIAL_STEPS.length - 1].go, "Home");
 });
+
+test("every step after the welcome points at a button", () => {
+  TUTORIAL_STEPS.slice(1).forEach(s => assert.ok(s.spot && s.spot.length > 0, s.title));
+  assert.deepEqual(TUTORIAL_STEPS.find(s => s.title === "Notifications")!.spot, ["bell"]);
+  assert.equal(TUTORIAL_STEPS.find(s => s.topic === "add-league")!.go, "Fantasy");
+});

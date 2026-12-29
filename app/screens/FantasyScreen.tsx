@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { TourTarget } from '../components/TourTarget';
 import {
   View,
   Text,
@@ -879,6 +880,7 @@ if (!activeLeagueId) {
           autoCorrect={false}
           style={styles.emptyInput}
         />
+        <TourTarget id="add-league" style={{ alignSelf: "stretch" }}>
         <Pressable
           style={[styles.primaryBtn, addingLeague && { opacity: 0.7 }]}
           disabled={addingLeague}
@@ -900,6 +902,7 @@ if (!activeLeagueId) {
         >
           <Text style={styles.primaryBtnText}>{addingLeague ? "Adding..." : "Add league"}</Text>
         </Pressable>
+        </TourTarget>
         {!!addError && <Text style={styles.addError}>{addError}</Text>}
         <LeagueIdHelp />
       </View>
@@ -1456,6 +1459,7 @@ if (!activeLeagueId) {
         )}
         {myTeam && viewingName ? null : (
           <View style={{ gap: 8 }}>
+            <TourTarget id="choose-team">
             <Pressable
               onPress={() => setTeamPickerOpen(true)}
               accessibilityRole="button"
@@ -1465,6 +1469,7 @@ if (!activeLeagueId) {
               <Ionicons name="people-outline" size={17} color={colors.onPrimary} />
               <Text style={styles.chooseTeamText}>Choose your team</Text>
             </Pressable>
+            </TourTarget>
           </View>
         )}
 
