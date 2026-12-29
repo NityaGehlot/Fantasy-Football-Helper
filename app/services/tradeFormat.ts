@@ -109,12 +109,11 @@ export const TRADE_METRIC_HELP = {
     "Projected PPR points per game: this season's average blended with the last 3 games played, lowered if the player is injured.",
 };
 
-export const TRADE_SCREEN_GUIDE = [
-  'The trade agent looks at every team in your league and finds trades that make your starting lineup better without making theirs worse.',
-  'Each card shows who you give, who you get, and how both lineups change in points per week.',
-  'Lock players you never want to trade with "Untouchable players" — they will be left out of every idea.',
-  'Tap "Propose in Sleeper" for the steps and a ready-to-send message for the other manager.',
-  'On a computer with the FF Helper extension (1.1+) and sleeper.com open, "Send in Sleeper" sends it for you after you confirm.',
+export const TRADE_SCREEN_GUIDE: { icon: string; title: string; text: string }[] = [
+  { icon: 'search-outline', title: 'Finds deals for you', text: 'The agent checks every team for trades that help your lineup without hurting theirs.' },
+  { icon: 'swap-horizontal-outline', title: 'Reading a card', text: 'Who you give, who you get, and how both lineups change per week. Tap any number to see what it means.' },
+  { icon: 'lock-closed-outline', title: 'Untouchable players', text: "Lock anyone you'd never trade and they're left out of every idea." },
+  { icon: 'paper-plane-outline', title: 'Sending a trade', text: '"Send in Sleeper" sends it for you on a computer with the FF Helper extension. Otherwise you get the steps and a message to copy.' },
 ];
 
 export type TradeScan = {

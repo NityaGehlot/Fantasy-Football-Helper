@@ -3,11 +3,10 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, TextInput, Linking, Platform, Share, useWindowDimensions,
+  View, Text, ScrollView, TouchableOpacity, Pressable, ActivityIndicator, Modal, TextInput, Linking, Platform, Share, useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import PosBadge from '../components/PosBadge';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import EmptyState from '../components/EmptyState';
 import { navigationRef } from '../navigationRef';
 import { Ionicons } from '../components/Icon';
@@ -29,7 +28,6 @@ import SectionIcon from '../components/SectionIcon';
 const IDEAS_PREVIEW = 3;
 const TRADE_HUES = { offers: '#5140e0', ideas: '#16a34a', tools: '#0ea5e9' };
 
-const GUIDE_DISMISSED_KEY = 'ffh_trade_guide_dismissed_v1';
 
 const formatTime = (iso: string | null) => {
   if (!iso) return 'never';
@@ -297,6 +295,7 @@ export default function TradeIdeasScreen() {
     myTeam, tradeIdeas, tradeScanAt, isTradeScanning, tradeScanError, refreshTradeIdeas, markTradeIdeasSeen, unreadTradeIdeas,
   } = useFantasy();
   const [showGuide, setShowGuide] = useState(false);
+  const sheetLayout = useSheetLayout();
   const [showGrader, setShowGrader] = useState(false);
   const [showAllIdeas, setShowAllIdeas] = useState(false);
   const { width } = useWindowDimensions();
@@ -305,13 +304,6 @@ export default function TradeIdeasScreen() {
   const navigation = useNavigation<any>();
   const { sendChatMessage, activeLeagueId } = useFantasy();
 
-  useEffect(() => {
-    AsyncStorage.getItem(GUIDE_DISMISSED_KEY).then(v => setShowGuide(v !== '1')).catch(() => setShowGuide(true));
-  }, []);
-  const dismissGuide = () => {
-    setShowGuide(false);
-    AsyncStorage.setItem(GUIDE_DISMISSED_KEY, '1').catch(() => undefined);
-  };
 
   // Remember which ideas were new when the screen opened, then mark them seen.
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -403,22 +395,28 @@ export default function TradeIdeasScreen() {
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </TouchableOpacity>
   );
-  const guide = showGuide ? (
-    <View style={[styles.guide, wide && { marginTop: 14, marginBottom: 0 }]}>
-      <View style={styles.guideHeader}>
-        <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
-        <Text style={styles.guideTitle}>How this works</Text>
-        <TouchableOpacity onPress={dismissGuide} accessibilityLabel="Close the guide">
-          <Ionicons name="close" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
-      <View style={wide ? styles.guideGrid : undefined}>
-        {[...TRADE_SCREEN_GUIDE, 'Tap any number on a trade idea to see what it means.'].map((line, i) => (
-          <Text key={i} style={[styles.guideLine, wide && styles.guideLineWide]}>• {line}</Text>
-        ))}
-      </View>
-    </View>
-  ) : null;
+  const guide = (
+    <Modal visible={showGuide} transparent animationType="fade" onRequestClose={() => setShowGuide(false)}>
+      <Pressable style={[styles.sheetBackdrop, sheetLayout.backdrop]} onPress={() => setShowGuide(false)} accessibilityLabel="Close">
+        <Pressable style={[styles.sheet, sheetLayout.sheet]} onPress={() => undefined}>
+          <SheetHeader title="How trades work" icon="help-circle-outline" onClose={() => setShowGuide(false)} />
+          <View style={{ gap: 14, marginTop: 4 }}>
+            {TRADE_SCREEN_GUIDE.map(item => (
+              <View key={item.title} style={styles.guideRow}>
+                <View style={styles.guideIcon}>
+                  <Ionicons name={item.icon as any} size={18} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.guideTitle}>{item.title}</Text>
+                  <Text style={styles.guideLine}>{item.text}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
 
   // Phones: tools after the trades, as a section of their own.
   const toolsSection = (
@@ -426,7 +424,6 @@ export default function TradeIdeasScreen() {
       <SectionHeader icon="construct-outline" hue={TRADE_HUES.tools} title="Your tools" subtitle="Make your own trade or set limits for the agent" />
       {buildTool}
       <Untouchables />
-      {guide}
     </View>
   );
 
@@ -437,7 +434,7 @@ export default function TradeIdeasScreen() {
           <Text style={styles.title} numberOfLines={1}>{myTeam.teamName}</Text>
           <Text style={styles.subtitle}>Offers to answer and trade ideas from the agent.</Text>
         </View>
-        <TouchableOpacity onPress={() => setShowGuide(g => !g)} style={styles.helpBtn} accessibilityLabel="How this screen works">
+        <TouchableOpacity onPress={() => setShowGuide(true)} style={styles.helpBtn} accessibilityLabel="How this screen works">
           <Ionicons name="help-circle-outline" size={16} color={colors.textMuted} />
           <Text style={styles.helpText2}>How this works</Text>
         </TouchableOpacity>
@@ -451,7 +448,6 @@ export default function TradeIdeasScreen() {
             <View style={styles.toolCell}>{buildTool}</View>
             <View style={styles.toolCell}><Untouchables /></View>
           </View>
-          {guide}
           <View style={styles.columns}>
             <View style={styles.halfCol}>{offersSection ?? <View style={styles.section} />}</View>
             <View style={styles.halfCol}>{ideasSection}</View>
@@ -465,6 +461,7 @@ export default function TradeIdeasScreen() {
         </>
       )}
 
+      {guide}
       <TradeGrader visible={showGrader} team={myTeam} onClose={() => setShowGrader(false)} onAskAI={askAndOpenChat} />
     </ScrollView>
   );
@@ -496,8 +493,6 @@ const makeStyles = (c: Palette) => ({
   toolCell: { flex: 1, minWidth: 0 },
   toolRowWide: { marginBottom: 0 },
   toolIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.primarySoft, transform: [{ rotate: '-6deg' }] },
-  guideGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, columnGap: 24 },
-  guideLineWide: { width: '48%' as const },
   section: { marginTop: 18 },
   sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, marginBottom: 10 },
   sectionTitle: { ...display, fontSize: 28, lineHeight: 30, color: c.text },
@@ -510,10 +505,10 @@ const makeStyles = (c: Palette) => ({
   subtitle: { fontSize: 13, color: c.textMuted, marginTop: 4, lineHeight: 18 },
   scanBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
   scanBtnText: { color: c.primary, fontWeight: '700' as const, fontSize: 12.5 },
-  guide: { backgroundColor: c.primarySoft, borderRadius: radius.lg, padding: 14, marginBottom: 12, gap: 4 },
-  guideHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginBottom: 4 },
-  guideTitle: { flex: 1, fontWeight: '800' as const, color: c.text, fontSize: 14 },
-  guideLine: { color: c.text, fontSize: 13, lineHeight: 19 },
+  guideRow: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 12 },
+  guideIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.primarySoft, transform: [{ rotate: '-6deg' }] },
+  guideTitle: { fontWeight: '800' as const, color: c.text, fontSize: 15 },
+  guideLine: { color: c.textMuted, fontSize: 14, lineHeight: 20, marginTop: 2 },
   panel: { backgroundColor: c.surface, borderRadius: radius.lg, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: c.border },
   panelHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   panelTitle: { fontWeight: '800' as const, color: c.text, fontSize: 14 },
