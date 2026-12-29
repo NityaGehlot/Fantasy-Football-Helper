@@ -2,6 +2,7 @@
 // Prompts for roster-wide questions: full lineups, waiver adds/drops, trades, drafts and
 // general strategy. All numbers are computed in code first; the model only explains them.
 
+import { ANSWER_STYLE } from "./answerStyle";
 import type { TradeIdea, TradePlayer } from "./tradeEngine";
 import type { DropOption, PickupSuggestion } from "./waiver";
 import type { DraftBoardEntry } from "./draft";
@@ -21,7 +22,9 @@ You are a fantasy football advisor for a manager in their Sleeper league.
 /** The answer shape every advisor prompt asks for: answer first, a few reasons, one warning. */
 export function answerFormat(firstLine: string, reasons: string, extra = "", watchOut = "an injury, a tough matchup or a bye"): string {
   return `
-Plain text. No headings, no dividers, no greeting, no restating the question.
+${ANSWER_STYLE}
+
+For this answer:
 Line 1: ${firstLine}
 Then 2-3 short "•" reasons (at most 3): ${reasons}. Use only numbers shown above.
 ${extra ? extra + "\n" : ""}Last line, only if there is a real risk (${watchOut}): "Watch out: ..." in one line. Otherwise end after the reasons.

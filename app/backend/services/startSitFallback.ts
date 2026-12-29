@@ -18,11 +18,11 @@ export function startSitFallback(players: StartSitCandidate[], startCount: numbe
   } else if (count === 1) {
     const next = rest.find(p => p.projection !== null);
     const vs = next && starters[0].projection !== null ? ` (${pts(starters[0].projection)} vs ${pts(next.projection!)} pts)` : "";
-    first = `Start ${starters[0].name} — higher Sleeper projection this week${vs}.`;
+    first = `**Start ${starters[0].name}**: higher Sleeper projection this week${vs}.`;
   } else {
     const names = starters.map(p => p.name);
     const list = names.length === 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    first = `Start ${list} — higher Sleeper projections this week.`;
+    first = `**Start ${list}**: higher Sleeper projections this week.`;
   }
 
   const lines = sorted.map(p => {

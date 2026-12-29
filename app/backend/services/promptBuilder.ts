@@ -6,6 +6,8 @@
 // The accuracy rules stay strict: use only the numbers given, never contradict the
 // pre-computed comparisons, and say "close" when it is close.
 
+import { ANSWER_STYLE } from "./answerStyle";
+
 export interface PromptConfig {
   playerData: string;
   comparisons: string;
@@ -18,7 +20,9 @@ export interface PromptConfig {
 export function reasonsFormat(factors: string): string {
   return `Then 2-3 short "•" reasons (at most 3), each one line with a number and a few words on what it means. Pick the factors that decide it from: ${factors}. If the numbers are near even, say "Close call" in the first reason.
 Last line, only if there is a real risk (an injury, a tough matchup, bad weather, a bye): "Watch out: ..." in one line. Otherwise end after the reasons.
-Plain text: no headings or dividers. Under 120 words.`;
+Under 120 words.
+
+${ANSWER_STYLE}`;
 }
 
 /**
@@ -74,7 +78,7 @@ ${config.userQuestion}
 RESPONSE FORMAT
 ============================
 ${config.responseFormat.trim()}
-`;
+${config.responseFormat.includes("HOW TO LAY OUT EVERY REPLY") ? "" : `\n${ANSWER_STYLE}\n`}`;
 }
 
 const upper = (s: string) => s.toUpperCase();

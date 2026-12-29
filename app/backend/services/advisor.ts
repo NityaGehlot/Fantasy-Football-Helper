@@ -157,8 +157,8 @@ async function handleLineup(message: string, ctx: LeagueContext, me: LeagueTeam,
     prefix: `${listing}\n\n`,
     prompt: buildLineupPrompt(message, check.lineup, check.bench, notes, check.matchupNotes, check.injuryNotes, check.closeCalls),
     fallback: [
-      ...(notes.length ? ["Heads up:", ...notes.map(n => `• ${n}`)] : []),
-      ...(check.injuryNotes.length ? ["", "Injuries:", ...check.injuryNotes.map(n => `• ${n}`)] : []),
+      ...(notes.length ? ["**Heads up**", ...notes.map(n => `• ${n}`)] : []),
+      ...(check.injuryNotes.length ? ["", "**Injuries**", ...check.injuryNotes.map(n => `• ${n}`)] : []),
     ].join("\n"),
   };
 }
@@ -179,10 +179,10 @@ const keyReason = (p: ListedPlayer) => (p.reasons ?? []).find(r => !r.startsWith
 /** The best lineup in Sleeper's slot order, the changes to make, and the close calls. */
 export function lineupListing(check: ListingInput): string {
   const lines = check.lineup.map(l => {
-    if (!l.player) return `• ${l.label}: EMPTY (nobody on your roster can play here)`;
+    if (!l.player) return `• **${l.label}:** EMPTY (nobody on your roster can play here)`;
     const tag = l.locked ? " (game started, locked)" : l.changed ? " ← change" : "";
     const why = keyReason(l.player);
-    return `• ${l.label}: ${l.player.name} — ${shown(l.player)} pts${tag}${why ? `\n    ${why}` : ""}`;
+    return `• **${l.label}:** ${l.player.name} — ${shown(l.player)} pts${tag}${why ? `\n    ${why}` : ""}`;
   });
   const changes = check.swaps
     .filter(s => !s.from)
@@ -194,12 +194,12 @@ export function lineupListing(check: ListingInput): string {
     c => `• ${c.slot}: ${c.starter.name} (${shown(c.starter)}) over ${c.bench.name} (${shown(c.bench)}), ${c.diff.toFixed(2)} apart${keyReason(c.bench) ? ` · ${c.bench.name}: ${keyReason(c.bench)}` : ""}`
   );
   return [
-    `Best lineup for week ${check.week} (same order as Sleeper; points are Sleeper's projections):`,
+    `**Best lineup for week ${check.week}**`,
     ...lines,
     "",
-    changes.length ? "Changes to make in Sleeper:" : "No changes needed: this is already your lineup in Sleeper.",
+    changes.length ? "**Changes to make in Sleeper**" : "**No changes needed:** this is already your lineup in Sleeper.",
     ...changes,
-    ...(close.length ? ["", "Close calls (only between players who can play that spot):", ...close] : []),
+    ...(close.length ? ["", "**Close calls**", ...close] : []),
   ].join("\n");
 }
 
@@ -255,9 +255,9 @@ async function handleWaiver(message: string, ctx: LeagueContext, me: LeagueTeam)
     const best = options[0];
     const balance = balanceSummary(me.players, positionTargets(ctx.slots));
     const fallback = best
-      ? `Add ${target.name} (${target.value.toFixed(2)} pts/g) and drop ${best.drop.name} (${best.drop.value.toFixed(2)} pts/g). Lineup change: ${pts(best.netGain)} pts/week.${
-          best.notes?.length ? `\n${best.notes.join("\n")}` : ""
-        }\n\nOther drop options:\n${options
+      ? `**Add ${target.name}, drop ${best.drop.name}**\n• ${target.name}: ${target.value.toFixed(1)} pts/g · ${best.drop.name}: ${best.drop.value.toFixed(1)} pts/g\n• Lineup change: ${pts(best.netGain)} pts/week${
+          best.notes?.length ? `\n${best.notes.map(n => `• ${n}`).join("\n")}` : ""
+        }${options.length > 1 ? "\n\n**Other drop options**\n" : ""}${options
           .slice(1, 3)
           .map(o => `• ${o.drop.name} (${pts(o.netGain)} pts/week)`)
           .join("\n")}`
@@ -271,7 +271,8 @@ async function handleWaiver(message: string, ctx: LeagueContext, me: LeagueTeam)
   if (spots && spots.open > 0) {
     const balance = balanceSummary(me.players, positionTargets(ctx.slots));
     const fallback = [
-      `You have ${spots.open} open roster spot${spots.open === 1 ? "" : "s"}: no drop needed.${spots.needs.length ? ` You're short at ${spots.needs.join(", ")}.` : ""}`,
+      `**You have ${spots.open} open roster spot${spots.open === 1 ? "" : "s"}: no drop needed.**${spots.needs.length ? ` You're short at ${spots.needs.join(", ")}.` : ""}`,
+      ...(spots.pickups.length ? ["", "**Best adds**"] : []),
       ...spots.pickups.map(p => `• Add ${p.add.name} (${p.add.position}, ${p.add.value.toFixed(2)} pts/g): ${p.reason}`),
     ].join("\n");
     return { prompt: buildOpenSpotPrompt(message, spots, me.players, balance), fallback };
@@ -280,8 +281,8 @@ async function handleWaiver(message: string, ctx: LeagueContext, me: LeagueTeam)
   const suggestions = suggestPickups(me.players, ctx.freeAgents, ctx.slots, 5);
   const balance = balanceSummary(me.players, positionTargets(ctx.slots));
   const fallback = suggestions.length
-    ? `Top waiver pickups for you:\n${suggestions
-        .map(s => `• Add ${s.add.name} (${s.add.value.toFixed(2)}) / drop ${s.drop.name} (${s.drop.value.toFixed(2)}): ${pts(s.netGain)} pts/week`)
+    ? `**Top waiver pickups for you**\n${suggestions
+        .map(s => `• Add **${s.add.name}** (${s.add.value.toFixed(1)} pts/g), drop ${s.drop.name} (${s.drop.value.toFixed(1)}): ${pts(s.netGain)} pts/week`)
         .join("\n")}`
     : "No free agent projects better than the players on your roster right now.";
   return { prompt: buildPickupPrompt(message, suggestions, me.players, balance), fallback };
@@ -384,7 +385,7 @@ async function handleDraft(message: string, ctx: LeagueContext | null, me: Leagu
   notes.push(`League size: ${teams} teams.`);
 
   const fallback = board.length
-    ? `Best available (value over replacement, ${values.season} stats):\n${board
+    ? `**Best available to draft** (${values.season} stats, value over replacement)\n${board
         .slice(0, 8)
         .map((p, i) => `${i + 1}. ${p.name} (${p.position}${p.positionRank}) — ${p.value.toFixed(2)} pts/g, VOR ${p.vor.toFixed(2)}${p.fillsNeed ? " ★ need" : ""}`)
         .join("\n")}`

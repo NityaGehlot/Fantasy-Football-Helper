@@ -821,6 +821,7 @@ export function registerRoutes(router: Router): void {
     const prompt = `You are the help assistant inside the Fantasy Football Helper app (a companion app for Sleeper fantasy football leagues).
 Answer the user's question about how to use the app in 2-5 short sentences, using ONLY the guide below. Give exact taps/screens.
 If the guide doesn't cover it, say you're not sure and suggest the closest feature. Don't give fantasy advice here.
+Layout: the answer first in one sentence, then the steps as short "•" bullets with the button or screen name in **bold**. No headings, tables or greeting.
 
 GUIDE
 ${guide || "(no matching topics)"}

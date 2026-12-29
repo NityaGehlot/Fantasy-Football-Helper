@@ -11,7 +11,7 @@ test("startSitFallback: picks the higher Sleeper projection", () => {
     1
   );
   const lines = text.split("\n");
-  assert.equal(lines[0], "Start Zach Charbonnet — higher Sleeper projection this week (11.91 vs 9.40 pts).");
+  assert.equal(lines[0], "**Start Zach Charbonnet**: higher Sleeper projection this week (11.91 vs 9.40 pts).");
   assert.equal(lines[1], "• Zach Charbonnet (RB): 11.91 pts projected");
   assert.equal(lines[2], "• Kyren Williams (RB): 9.40 pts projected");
 });
@@ -25,7 +25,7 @@ test("startSitFallback: two starters out of three WRs", () => {
     ],
     2
   );
-  assert.match(text.split("\n")[0], /^Start B Two and C Three — higher Sleeper projections this week/);
+  assert.match(text.split("\n")[0], /^\*\*Start B Two and C Three\*\*: higher Sleeper projections this week/);
 });
 
 test("startSitFallback: a missing projection sorts last; injury shown", () => {
@@ -37,7 +37,7 @@ test("startSitFallback: a missing projection sorts last; injury shown", () => {
     1
   );
   const lines = text.split("\n");
-  assert.match(lines[0], /^Start Hurt Guy/);
+  assert.match(lines[0], /^\*\*Start Hurt Guy\*\*/);
   assert.equal(lines[1], "• Hurt Guy (TE): 6.20 pts projected, questionable (ankle)");
   assert.equal(lines[2], "• No Proj (TE): no projection yet");
 });

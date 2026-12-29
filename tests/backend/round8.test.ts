@@ -46,8 +46,8 @@ test("best lineup is listed slot by slot in Sleeper's order, both FLEX spots inc
   assert.equal(out.lineup[6].changed, false);
 
   const text = lineupListing({ week: 9, lineup: out.lineup, swaps: out.swaps });
-  assert.match(text, /FLEX 1: Flex One/);
-  assert.match(text, /FLEX 2: Flex Two — 8\.00 pts ← change/);
+  assert.match(text, /\*\*FLEX 1:\*\* Flex One/);
+  assert.match(text, /\*\*FLEX 2:\*\* Flex Two — 8\.00 pts ← change/);
   assert.ok(text.indexOf("QB:") < text.indexOf("RB 1:") && text.indexOf("TE:") < text.indexOf("FLEX 1:"));
   assert.match(text, /Start Flex Two instead of Bench Guy/);
 
