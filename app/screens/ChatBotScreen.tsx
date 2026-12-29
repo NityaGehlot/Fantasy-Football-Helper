@@ -6,7 +6,8 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Keyboard
+  Keyboard,
+  Pressable
 } from "react-native";
 import { Ionicons } from '../components/Icon';
 import PopMenu from '../components/PopMenu';
@@ -14,6 +15,7 @@ import { useFantasy } from "../context/FantasyContext";
 import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { display, radius, shadowFor, type Palette } from "../theme";
 import { TourTarget } from '../components/TourTarget';
+import { splitAiSetupNote } from '../services/aiSetupNote';
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
 import LocalAiStatus from "../components/LocalAiStatus";
@@ -204,6 +206,7 @@ export default function ChatBotScreen() {
         {chatMessages.map(m => {
           const isUser = m.role === "user";
           const isPending = !isUser && m.text === "" && isChatTyping;
+          const { text: shown, note } = isUser ? { text: m.text, note: null } : splitAiSetupNote(m.text);
           return (
             <View key={m.id} style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
               {!isUser && (
@@ -211,10 +214,32 @@ export default function ChatBotScreen() {
                   <BrandMark size={26} />
                 </View>
               )}
-              <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble]}>
-                <Text style={isUser ? styles.userText : styles.botText} selectable>
-                  {isPending ? "Thinking…" : m.text}
-                </Text>
+              <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble, { gap: 10 }]}>
+                {(isPending || !!shown) && (
+                  <Text style={isUser ? styles.userText : styles.botText} selectable>
+                    {isPending ? "Thinking…" : shown}
+                  </Text>
+                )}
+                {note && (
+                  <Pressable
+                    onPress={() => navigation.navigate("LocalAi")}
+                    accessibilityRole="link"
+                    style={({ pressed, hovered }: any) => [styles.aiCard, (pressed || hovered) && { borderColor: colors.primary }]}
+                  >
+                    <View style={styles.aiCardIcon}>
+                      <Ionicons name="sparkles" size={18} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.aiCardTitle}>{note === "setup" ? "Set up AI on your computer" : "Check your AI setup"}</Text>
+                      <Text style={styles.aiCardText}>
+                        {note === "setup"
+                          ? "It's free and private, and lets the assistant answer any question and explain its picks."
+                          : "The AI on your computer didn't answer. Make sure Ollama is running, then test the connection."}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+                  </Pressable>
+                )}
               </View>
             </View>
           );
@@ -311,6 +336,10 @@ const makeStyles = (c: Palette) => ({
   botBubble: { backgroundColor: "transparent", paddingHorizontal: 4, maxWidth: "92%" as const },
   userText: { color: c.onPrimary, fontSize: 15, lineHeight: 21 },
   botText: { color: c.text, fontSize: 15, lineHeight: 23 },
+  aiCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: c.primarySoft, backgroundColor: c.surface, maxWidth: 460 },
+  aiCardIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.primarySoft, transform: [{ rotate: '-6deg' }] },
+  aiCardTitle: { fontSize: 15, fontWeight: '800' as const, color: c.text },
+  aiCardText: { fontSize: 13, lineHeight: 18, color: c.textMuted, marginTop: 2 },
   suggestions: { flexGrow: 0, marginBottom: 8 },
   suggestion: { flexDirection: "row" as const, alignItems: "center" as const, gap: 5, backgroundColor: c.primarySoft, borderRadius: radius.pill, paddingVertical: 7, paddingHorizontal: 12 },
   suggestionText: { color: c.primary, fontWeight: "700" as const, fontSize: 13 },

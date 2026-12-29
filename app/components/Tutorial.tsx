@@ -4,7 +4,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { findTarget, type Rect } from './TourTarget';
+import { findTarget, revealTarget, type Rect } from './TourTarget';
 import { Ionicons } from './Icon';
 import { useSheetLayout } from './Sheet';
 import { useFantasy } from '../context/FantasyContext';
@@ -65,10 +65,13 @@ export default function Tutorial() {
         prev && r && Math.abs(prev.x - r.x) < 1 && Math.abs(prev.y - r.y) < 1 && prev.width === r.width && prev.height === r.height ? prev : r,
       );
     };
+    // Give the screen a moment to open, then bring the part we're talking about into view.
+    const reveal = setTimeout(() => revealTarget(ids), 450);
     tick();
     const t = setInterval(tick, 350);
     return () => {
       alive = false;
+      clearTimeout(reveal);
       clearInterval(t);
     };
   }, [visible, step, win.width, win.height]);

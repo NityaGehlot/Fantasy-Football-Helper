@@ -300,7 +300,8 @@ export default function TradeIdeasScreen() {
   const [showGrader, setShowGrader] = useState(false);
   const [showAllIdeas, setShowAllIdeas] = useState(false);
   const { width } = useWindowDimensions();
-  const wide = width >= 1000;
+  // Offers and ideas side by side need room for each trade card's give/get columns.
+  const wide = width >= 1100;
   const navigation = useNavigation<any>();
   const { sendChatMessage, activeLeagueId } = useFantasy();
 
@@ -390,32 +391,42 @@ export default function TradeIdeasScreen() {
     </View>
   );
 
+  const buildTool = (
+    <TouchableOpacity style={[styles.toolRow, wide && styles.toolRowWide]} onPress={() => setShowGrader(true)} accessibilityRole="button">
+      <View style={styles.toolIcon}>
+        <Ionicons name="construct-outline" size={18} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.panelTitle}>Build or grade a trade</Text>
+        <Text style={styles.panelSub}>Pick the players and the AI says whether to send it, or how to change it.</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </TouchableOpacity>
+  );
+  const guide = showGuide ? (
+    <View style={[styles.guide, wide && { marginTop: 14, marginBottom: 0 }]}>
+      <View style={styles.guideHeader}>
+        <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
+        <Text style={styles.guideTitle}>How this works</Text>
+        <TouchableOpacity onPress={dismissGuide} accessibilityLabel="Close the guide">
+          <Ionicons name="close" size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+      <View style={wide ? styles.guideGrid : undefined}>
+        {[...TRADE_SCREEN_GUIDE, 'Tap any number on a trade idea to see what it means.'].map((line, i) => (
+          <Text key={i} style={[styles.guideLine, wide && styles.guideLineWide]}>• {line}</Text>
+        ))}
+      </View>
+    </View>
+  ) : null;
+
+  // Phones: tools after the trades, as a section of their own.
   const toolsSection = (
     <View style={styles.section}>
       <SectionHeader icon="construct-outline" hue={TRADE_HUES.tools} title="Your tools" subtitle="Make your own trade or set limits for the agent" />
-      <TouchableOpacity style={styles.toolRow} onPress={() => setShowGrader(true)} accessibilityRole="button">
-        <View style={{ flex: 1 }}>
-          <Text style={styles.panelTitle}>Build or grade a trade</Text>
-          <Text style={styles.panelSub}>Pick the players and the AI says whether to send it, or how to change it.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </TouchableOpacity>
+      {buildTool}
       <Untouchables />
-      {showGuide && (
-        <View style={styles.guide}>
-          <View style={styles.guideHeader}>
-            <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
-            <Text style={styles.guideTitle}>How this works</Text>
-            <TouchableOpacity onPress={dismissGuide} accessibilityLabel="Close the guide">
-              <Ionicons name="close" size={18} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-          {TRADE_SCREEN_GUIDE.map((line, i) => (
-            <Text key={i} style={styles.guideLine}>• {line}</Text>
-          ))}
-          <Text style={styles.guideLine}>• Tap any number on a trade idea to see what it means.</Text>
-        </View>
-      )}
+      {guide}
     </View>
   );
 
@@ -424,7 +435,7 @@ export default function TradeIdeasScreen() {
       <View style={styles.pageHead}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title} numberOfLines={1}>{myTeam.teamName}</Text>
-          <Text style={styles.subtitle}>Offers to answer, trade ideas from the agent, and tools to make your own.</Text>
+          <Text style={styles.subtitle}>Offers to answer and trade ideas from the agent.</Text>
         </View>
         <TouchableOpacity onPress={() => setShowGuide(g => !g)} style={styles.helpBtn} accessibilityLabel="How this screen works">
           <Ionicons name="help-circle-outline" size={16} color={colors.textMuted} />
@@ -434,13 +445,18 @@ export default function TradeIdeasScreen() {
       {activeLeagueId && <TradeDeadlineBanner leagueId={activeLeagueId} />}
 
       {wide ? (
-        <View style={styles.columns}>
-          <View style={styles.mainCol}>
-            {offersSection}
-            {ideasSection}
+        <>
+          {/* Wide: your tools as a bar on top, then offers and the agent's ideas side by side. */}
+          <View style={styles.toolBar}>
+            <View style={styles.toolCell}>{buildTool}</View>
+            <View style={styles.toolCell}><Untouchables /></View>
           </View>
-          <View style={styles.sideCol}>{toolsSection}</View>
-        </View>
+          {guide}
+          <View style={styles.columns}>
+            <View style={styles.halfCol}>{offersSection ?? <View style={styles.section} />}</View>
+            <View style={styles.halfCol}>{ideasSection}</View>
+          </View>
+        </>
       ) : (
         <>
           {offersSection}
@@ -475,8 +491,13 @@ const makeStyles = (c: Palette) => ({
   helpBtn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border },
   helpText2: { fontSize: 12.5, fontWeight: '700' as const, color: c.textMuted },
   columns: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 24 },
-  mainCol: { flex: 1, minWidth: 0 },
-  sideCol: { width: 340, flexShrink: 0 },
+  halfCol: { flex: 1, minWidth: 0 },
+  toolBar: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 16, marginTop: 6 },
+  toolCell: { flex: 1, minWidth: 0 },
+  toolRowWide: { marginBottom: 0 },
+  toolIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: c.primarySoft, transform: [{ rotate: '-6deg' }] },
+  guideGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, columnGap: 24 },
+  guideLineWide: { width: '48%' as const },
   section: { marginTop: 18 },
   sectionHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, marginBottom: 10 },
   sectionTitle: { ...display, fontSize: 28, lineHeight: 30, color: c.text },

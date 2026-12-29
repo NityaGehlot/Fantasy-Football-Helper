@@ -1422,8 +1422,10 @@ if (!activeLeagueId) {
       {wide && leagueHeader}
       {/* CONTROLS: team, season, week */}
       <View style={styles.controlsCard}>
-        <Text style={styles.controlLabel}>Your team</Text>
+        {!(myTeam && viewingName) && <Text style={styles.controlLabel}>Your team</Text>}
         {myTeam && viewingName ? (
+          <TourTarget id="team-area">
+          <Text style={styles.controlLabel}>Your team</Text>
           <View style={styles.myTeamRow}>
             <View style={styles.myTeamBadge}>
               <Text style={styles.myTeamInitial}>{getTeamName(viewingName).slice(0, 1).toUpperCase()}</Text>
@@ -1443,6 +1445,7 @@ if (!activeLeagueId) {
               <Text style={styles.changeTeamText}>Change team</Text>
             </Pressable>
           </View>
+          </TourTarget>
         ) : null}
         {/* Always there for your own team this season, not only when a lineup alert shows. */}
         {myTeam && viewingName && isViewingMyTeam && isCurrentSeason && !!selectedSeasonLeagueId && (
@@ -1557,6 +1560,7 @@ if (!activeLeagueId) {
 
       {/* LINEUP ALERTS (bye weeks / injuries / empty slots) */}
       {isViewingMyTeam && weekStatus !== 'completed' && (
+        <TourTarget id="lineup-alerts">
         <View style={[styles.alertBox, lineupAlerts.length === 0 && styles.alertBoxOk]}>
           <View style={styles.alertHeader}>
             <Ionicons
@@ -1589,6 +1593,7 @@ if (!activeLeagueId) {
             </TouchableOpacity>
           )}
         </View>
+        </TourTarget>
       )}
 
       {/* LINEUP CHECK (your team, current season) */}
@@ -1733,12 +1738,14 @@ if (!activeLeagueId) {
 
       {/* LIVE SCOREBOARD + WIN ODDS */}
       {showBoard && (
+        <TourTarget id="live-scores">
         <LiveScoreboard
           board={liveBoard}
           loading={liveLoading}
           error={liveError}
           onRefresh={() => setLiveNonce(n => n + 1)}
         />
+        </TourTarget>
       )}
 
       {wide && leagueActivity}

@@ -65,3 +65,17 @@ export async function findTarget(ids: string[], win: { width: number; height: nu
   }
   return null;
 }
+
+/** Scroll the first of these targets that exists into the middle of the screen (web), so the ring isn't off-screen. */
+export function revealTarget(ids: string[]) {
+  if (Platform.OS !== 'web') return;
+  for (const id of ids) {
+    for (const node of targets.get(id) ?? []) {
+      const el = node as any;
+      const r = el?.getBoundingClientRect?.();
+      if (!r || r.width === 0 || r.height === 0) continue;
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { askAppHelp } from '../services/appHelp';
 import { GUIDE, type GuideTopic } from '../services/appGuide';
 import { openTutorial } from '../services/onboarding';
 import { openTab } from '../navigationRef';
-import { radius, shadowFor, type Palette, popupSurface } from '../theme';
+import { radius, shadowFor, type Palette, popupSurface, display, shade, teamSheen } from '../theme';
 
 type Msg = { role: 'user' | 'help'; text: string; topics?: GuideTopic[] };
 
@@ -49,12 +49,25 @@ export default function HelpAssistant() {
               title="App help"
               icon="compass"
               onClose={() => setOpen(false)}
-              right={
-                <Pressable onPress={() => { setOpen(false); openTutorial(); }} hitSlop={6}>
-                  <Text style={styles.tour}>Tour</Text>
-                </Pressable>
-              }
             />
+            {/* The tour is the fastest way to learn the app, so it gets the loudest spot. */}
+            <Pressable
+              onPress={() => { setOpen(false); openTutorial(); }}
+              accessibilityRole="button"
+              accessibilityLabel="Take the app tour"
+              style={({ pressed, hovered }: any) => [styles.tourCard, (pressed || hovered) && { opacity: 0.92 }]}
+            >
+              <View style={styles.tourIcon} aria-hidden>
+                <Ionicons name="compass" size={22} color="#ffffff" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.tourTitle}>Take the tour</Text>
+                <Text style={styles.tourSub}>A one-minute walk through every tab</Text>
+              </View>
+              <View style={styles.tourGo} aria-hidden>
+                <Ionicons name="play" size={16} color={colors.primary} />
+              </View>
+            </Pressable>
             <ScrollView ref={scroll} style={{ maxHeight: 400 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
               {msgs.length === 0 && (
                 <View style={{ gap: 6 }}>
@@ -114,7 +127,11 @@ const makeStyles = (c: Palette) => ({
   sheet: { ...popupSurface(c), maxWidth: 460 },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginBottom: 10 },
   title: { flex: 1, fontSize: 19, fontWeight: '800' as const, color: c.text },
-  tour: { color: c.primary, fontWeight: '700' as const, fontSize: 13 },
+  tourCard: { ...teamSheen, borderWidth: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 14, marginBottom: 14, borderRadius: 18, overflow: 'hidden' as const, backgroundColor: shade(c.primary, c.background === '#0b1020' ? -0.45 : -0.1) },
+  tourIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ rotate: '-6deg' }] },
+  tourTitle: { ...display, fontSize: 26, lineHeight: 28, color: '#ffffff' },
+  tourSub: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
+  tourGo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#ffffff' },
   intro: { fontSize: 13, color: c.textMuted, lineHeight: 18 },
   starter: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12 },
   starterText: { color: c.text, fontWeight: '500' as const, fontSize: 14 },
