@@ -3,7 +3,7 @@
 // so the ideas are ones the other manager has a reason to accept.
 
 import type { PlayerRank } from "./playerRanks";
-import { LineupPlayer, SlotName, lineupValue, optimizeLineup } from "./lineup";
+import { LineupPlayer, SLOT_ELIGIBILITY, SlotName, lineupValue, optimizeLineup } from "./lineup";
 
 export type TradePlayer = LineupPlayer & {
   team?: string;
@@ -77,15 +77,29 @@ function starterIds(players: TradePlayer[], slots: SlotName[]): Set<string> {
 
 const describe = (p: TradePlayer) => `${p.name} (${p.position}, ${p.value.toFixed(1)} pts/g)`;
 
-// Explain who moves into and out of the starting lineup for one side of the trade.
-// Pair up who enters and who leaves the starting lineup.
-function lineupChanges(before: TradePlayer[], after: TradePlayer[], slots: SlotName[]): LineupChange[] {
+// Who enters and who leaves one side's starting lineup, paired so each pair could really swap
+// places: same position first, then two positions that share a flex spot in this league
+// (a WR and an RB through FLEX, a QB and a WR only through SUPER_FLEX). Anyone left over is
+// shown on their own instead of being paired with a player he couldn't replace.
+export function lineupChanges(before: TradePlayer[], after: TradePlayer[], slots: SlotName[]): LineupChange[] {
   const beforeStarters = starterIds(before, slots);
   const afterStarters = starterIds(after, slots);
   const added = after.filter(p => afterStarters.has(p.id) && !beforeStarters.has(p.id));
   const removed = before.filter(p => beforeStarters.has(p.id) && !afterStarters.has(p.id));
-  const changes: LineupChange[] = added.map((p, i) => ({ in: p, out: removed[i] ?? null }));
-  removed.slice(added.length).forEach(p => changes.push({ in: null, out: p }));
+  const shareSlot = (a: string, b: string) => slots.some(s => SLOT_ELIGIBILITY[s].includes(a) && SLOT_ELIGIBILITY[s].includes(b));
+  const changes: LineupChange[] = [];
+  const open = [...removed];
+  const unpaired: TradePlayer[] = [];
+  for (const p of added) {
+    const i = open.findIndex(o => o.position === p.position);
+    if (i >= 0) changes.push({ in: p, out: open.splice(i, 1)[0] });
+    else unpaired.push(p);
+  }
+  for (const p of unpaired) {
+    const i = open.findIndex(o => shareSlot(o.position, p.position));
+    changes.push({ in: p, out: i >= 0 ? open.splice(i, 1)[0] : null });
+  }
+  open.forEach(p => changes.push({ in: null, out: p }));
   return changes;
 }
 
