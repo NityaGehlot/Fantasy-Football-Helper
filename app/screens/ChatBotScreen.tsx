@@ -16,6 +16,7 @@ import { useTheme, useThemedStyles } from "../context/ThemeContext";
 import { display, radius, shadowFor, type Palette } from "../theme";
 import { TourTarget } from '../components/TourTarget';
 import { splitAiSetupNote } from '../services/aiSetupNote';
+import ChatReply from '../components/ChatReply';
 import StartSitPicker from "../components/StartSitPicker";
 import AiRecord from "../components/AiRecord";
 import LocalAiStatus from "../components/LocalAiStatus";
@@ -215,11 +216,14 @@ export default function ChatBotScreen() {
                 </View>
               )}
               <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble, { gap: 10 }]}>
-                {(isPending || !!shown) && (
-                  <Text style={isUser ? styles.userText : styles.botText} selectable>
-                    {isPending ? "Thinking…" : shown}
-                  </Text>
-                )}
+                {(isPending || !!shown) &&
+                  (isUser || isPending ? (
+                    <Text style={isUser ? styles.userText : styles.botText} selectable>
+                      {isPending ? "Thinking…" : shown}
+                    </Text>
+                  ) : (
+                    <ChatReply text={shown} style={styles.botText} />
+                  ))}
                 {note && (
                   <Pressable
                     onPress={() => navigation.navigate("LocalAi")}

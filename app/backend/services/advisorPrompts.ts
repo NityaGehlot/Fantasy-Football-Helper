@@ -215,6 +215,48 @@ export function describeTradeIdea(idea: TradeIdea, index?: number): string {
 ${idea.reasons.map(r => `• ${r}`).join("\n")}`;
 }
 
+// ---------- Readable trade answers (shown when no AI writes the reply) ----------
+const one = (n: number) => n.toFixed(1);
+const signed = (n: number) => `${n >= 0 ? "+" : ""}${one(n)}`;
+const person = (p: TradePlayer) => {
+  const hurt = p.injuryStatus && p.injuryStatus !== "ACTIVE" ? `, ${p.injuryStatus.toLowerCase()}` : "";
+  return `${p.name} (${p.position}, ${one(p.value)} pts/g${hurt})`;
+};
+const swaps = (changes: { in: TradePlayer | null; out: TradePlayer | null }[]) =>
+  changes
+    .map(c => (c.in && c.out ? `${c.in.name} over ${c.out.name}` : c.in ? `${c.in.name} in an open spot` : c.out ? `loses ${c.out.name}` : ""))
+    .filter(Boolean)
+    .join(", ");
+
+/** One trade as a short card: who moves, what it does to both lineups, and why. */
+export function tradeIdeaReply(idea: TradeIdea, index?: number): string {
+  const title = index !== undefined ? `**Trade ${index + 1} with ${idea.partner.teamName}**` : `**Trade with ${idea.partner.teamName}**`;
+  const mine = swaps(idea.myLineup ?? []);
+  const theirs = swaps(idea.theirLineup ?? []);
+  const lines = [
+    title,
+    `• **Give:** ${idea.give.map(person).join(", ")}`,
+    `• **Get:** ${idea.get.map(person).join(", ")}`,
+    `• Your lineup ${signed(idea.myGain)} pts/week · theirs ${signed(idea.theirGain)} · ${(idea.fairness * 100).toFixed(0)}% fair`,
+  ];
+  if (mine) lines.push(`• You start ${mine}`);
+  if (theirs) lines.push(`• They start ${theirs}`);
+  if (idea.give.length !== idea.get.length) {
+    lines.push(idea.get.length > idea.give.length ? "• You'll need to drop a bench player." : `• ${idea.partner.teamName} will need to drop a bench player.`);
+  }
+  const hurt = idea.get.filter(p => p.injuryStatus && p.injuryStatus !== "ACTIVE");
+  if (hurt.length) lines.push(`• Heads up: ${hurt.map(p => p.name).join(" and ")} ${hurt.length === 1 ? "is" : "are"} hurt.`);
+  return lines.join("\n");
+}
+
+/** Several trades with a one-line intro. */
+export function tradeIdeasReply(ideas: TradeIdea[], target?: string): string {
+  const intro = target
+    ? ideas.length === 1 ? `One offer that gets you ${target}:` : `${ideas.length} offers that get you ${target}:`
+    : ideas.length === 1 ? "One trade that helps your lineup:" : `${ideas.length} trades that help your lineup:`;
+  return [intro, ...ideas.map((idea, i) => tradeIdeaReply(idea, i))].join("\n\n");
+}
+
 export function buildTradeIdeasPrompt(question: string, ideas: TradeIdea[], roster: TradePlayer[], target?: string): string {
   const data = ideas.length
     ? `${target ? `EVERY OFFER BELOW GETS YOU ${target.toUpperCase()}. Only talk about these offers; do not suggest trades without ${target}.\n\n` : ""}${ideas

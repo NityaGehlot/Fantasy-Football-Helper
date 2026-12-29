@@ -40,7 +40,8 @@ import {
   buildPickupPrompt,
   buildTradeEvaluationPrompt,
   buildTradeIdeasPrompt,
-  describeTradeIdea,
+  tradeIdeaReply,
+  tradeIdeasReply,
 } from "./advisorPrompts";
 
 export type AdvisorTeamPayload = {
@@ -287,6 +288,9 @@ async function handleWaiver(message: string, ctx: LeagueContext, me: LeagueTeam)
 }
 
 // ---------- Trades ----------
+const tradeVerdict = (idea: { myGain: number }) =>
+  idea.myGain > 0.5 ? "Take it: it makes your lineup better." : idea.myGain >= -0.5 ? "About even for your lineup." : "Pass: it makes your lineup worse.";
+
 function handleTrade(message: string, ctx: LeagueContext, me: LeagueTeam): AdvisorResult {
   const others = ctx.teams.filter(t => t.rosterId !== me.rosterId);
   const pool = ctx.teams.flatMap(t => t.players);
@@ -304,11 +308,11 @@ function handleTrade(message: string, ctx: LeagueContext, me: LeagueTeam): Advis
         const p = gradeProposal(me, partner, give, get, ctx.slots);
         return {
           prompt: buildTradeEvaluationPrompt(message, p.idea, { headline: p.headline, edits: p.counters }),
-          fallback: [p.headline, ...p.counters.map(c => `• ${c.summary}`)].join("\n"),
+          fallback: [`**${p.headline}**`, tradeIdeaReply(p.idea).split("\n").slice(1).join("\n"), ...(p.counters.length ? ["", "**Edits that could get a yes**", ...p.counters.map(c => `• ${c.summary}`)] : [])].join("\n"),
         };
       }
       const idea = evaluateTrade(me, partner, give, get, ctx.slots);
-      return { prompt: buildTradeEvaluationPrompt(message, idea), fallback: describeTradeIdea(idea) };
+      return { prompt: buildTradeEvaluationPrompt(message, idea), fallback: `**${tradeVerdict(idea)}**\n${tradeIdeaReply(idea).split("\n").slice(1).join("\n")}` };
     }
     return {
       reply: "Those players are on different teams. Ask about a trade with one team at a time.",
@@ -324,7 +328,7 @@ function handleTrade(message: string, ctx: LeagueContext, me: LeagueTeam): Advis
     if (owner) {
       const offers = tradeForPlayer(me, owner, target.id, ctx.slots, 3);
       const fallback = offers.length
-        ? offers.map((idea, i) => describeTradeIdea(idea, i)).join("\n\n")
+        ? tradeIdeasReply(offers, target.name)
         : `I couldn't put together an offer for ${target.name} from your roster.`;
       return { prompt: buildTradeIdeasPrompt(message, offers, me.players, target.name), fallback };
     }
@@ -337,7 +341,7 @@ function handleTrade(message: string, ctx: LeagueContext, me: LeagueTeam): Advis
     minGain: give.length || get.length ? -5 : 0.5,
   });
   const fallback = ideas.length
-    ? ideas.map((idea, i) => describeTradeIdea(idea, i)).join("\n\n")
+    ? tradeIdeasReply(ideas)
     : "I couldn't find a trade that helps your lineup without hurting the other team's lineup.";
   return { prompt: buildTradeIdeasPrompt(message, ideas, me.players), fallback };
 }
