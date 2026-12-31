@@ -181,7 +181,7 @@ const WIDE_SCREENS = new Set(['Following', 'Trades', 'Team']);
 const READING_SCREENS = new Set(['ChatBot', 'Chat', 'Extension', 'LocalAi']);
 // One long scrolling page each: the page scrolls at full window width (scrollbar at the right
 // edge) and the screen centers its content to the column width itself (see PageColumn).
-const PAGE_SCROLL_SCREENS = new Set(['Extension', 'LocalAi', 'Following', 'Team', 'PlayerDetails', 'ComparePlayer', 'DefenseRoster', 'Trades']);
+const PAGE_SCROLL_SCREENS = new Set(['ChatBot', 'Extension', 'LocalAi', 'Following', 'Team', 'PlayerDetails', 'ComparePlayer', 'DefenseRoster', 'Trades']);
 // The player page uses two columns on laptops, so it gets more room than a plain screen.
 const PROFILE_SCREENS = new Set(['PlayerDetails']);
 

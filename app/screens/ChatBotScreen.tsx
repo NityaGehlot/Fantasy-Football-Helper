@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { usePageColumn } from '../components/PageColumn';
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import {
   View,
@@ -129,11 +130,12 @@ export default function ChatBotScreen() {
     }
   };
 
+  const pageColumn = usePageColumn();
   return (
     <View style={styles.container}>
       {/* Who the answers are for, then the AI status and chat options. On a phone the
           two groups stack; on a wide window they share one row. */}
-      <View style={styles.toolbar}>
+      <View style={[styles.toolbar, pageColumn]}>
         <TouchableOpacity
           style={styles.context}
           disabled={!!myTeam}
@@ -191,7 +193,7 @@ export default function ChatBotScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.chat}
-        contentContainerStyle={{ paddingVertical: 8 }}
+        contentContainerStyle={[pageColumn, { paddingVertical: 8, paddingHorizontal: 12 }]}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
         {chatMessages.length === 0 && (
@@ -253,7 +255,7 @@ export default function ChatBotScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={styles.suggestions}
+        style={[styles.suggestions, pageColumn]}
         contentContainerStyle={{ gap: 8, paddingRight: 8 }}
         keyboardShouldPersistTaps="handled"
       >
@@ -279,9 +281,9 @@ export default function ChatBotScreen() {
         onTypeOwn={fillTemplate}
       />
 
-      {hasBlank && <Text style={styles.blankHint}>Replace each ____ with a player name (Tab jumps to the next one).</Text>}
+      {hasBlank && <Text style={[styles.blankHint, pageColumn]}>Replace each ____ with a player name (Tab jumps to the next one).</Text>}
 
-      <View style={styles.inputRow}>
+      <View style={[styles.inputRow, pageColumn]}>
         <TextInput
           ref={inputRef}
           value={input}
@@ -325,7 +327,8 @@ const makeStyles = (c: Palette) => ({
   contextText: { flex: 1, fontSize: 13, color: c.textMuted },
   optionBtn: { width: 34, height: 34, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: c.surface, borderRadius: 17, borderWidth: 1, borderColor: c.border },
   optionBtnText: { color: c.text, fontSize: 12, fontWeight: "600" as const },
-  chat: { flex: 1 },
+  // Reaches the window edges so its scrollbar sits at the far right; the padding comes back inside.
+  chat: { flex: 1, marginHorizontal: -12 },
   welcome: { alignItems: "center" as const, padding: 24, gap: 8 },
   welcomeIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: c.primarySoft, alignItems: "center" as const, justifyContent: "center" as const },
   welcomeTitle: { ...display, fontSize: 36, lineHeight: 38, color: c.text },
