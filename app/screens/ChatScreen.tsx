@@ -2,6 +2,7 @@
 // One chat: the league chat or a one-to-one chat. Trade cards, delete your own messages,
 // mute, and block (one-to-one).
 
+import { VISIBLE_SCROLLBAR } from '../components/visibleScrollbar';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { enterKeyAction, insertNewline } from '../services/composerKeys';
@@ -165,7 +166,7 @@ myUid ? (
           Here: {claims.map(c => `${c.teamName}${c.displayName ? ` (${c.displayName})` : ''}`).join(', ') || 'just you so far'}
         </Text>
       )}
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 8 }}>
+      <ScrollView ref={scrollRef} {...(embedded ? VISIBLE_SCROLLBAR : null)} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 8 }}>
         {shown.length === 0 && <Text style={styles.empty}>No messages yet. Say hi!</Text>}
         {shown.map(m => {
           if (m.system === 'join') return <Text key={m.id} style={styles.system}>{m.text}</Text>;
