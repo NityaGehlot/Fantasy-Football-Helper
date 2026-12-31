@@ -2,6 +2,7 @@
 // "Use AI on your computer": set up Ollama (free, runs on your own computer), allow this site,
 // test the connection and turn it on. Without it the chat answers with the app's computed advice.
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { GuideHero, GuidePanel, HeroChip, StepTrack } from '../components/Guide';
@@ -36,6 +37,7 @@ function checkMessage(check: LocalAiCheck, model: string): string {
 }
 
 export default function LocalAiScreen() {
+  const pageColumn = usePageColumn();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const wide = useWindowDimensions().width >= 900;
@@ -221,7 +223,7 @@ export default function LocalAiScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, styles.content]}>
       <GuideHero
         icon="sparkles"
         title="Use AI on your computer"

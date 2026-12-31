@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { usePageColumn } from '../components/PageColumn';
 import {
   View,
   Text,
@@ -33,6 +34,7 @@ type NavigationProp = NativeStackNavigationProp<
 >;
 
 export default function ComparePlayerScreen({ route }: any) {
+  const pageColumn = usePageColumn();
   const { colors: th, isDark } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
   const navigation = useNavigation<NavigationProp>();
@@ -598,7 +600,7 @@ export default function ComparePlayerScreen({ route }: any) {
   const nameTwo = selectedPlayer?.full_name ?? '';
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, { paddingBottom: 32 }]}>
 
       <View style={styles.header}>
         <Text style={styles.subtitle}>Pick two players from the same position to see their stats side by side.</Text>

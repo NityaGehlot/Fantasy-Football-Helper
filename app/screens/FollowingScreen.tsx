@@ -4,6 +4,7 @@
 // week's Sleeper projection and injury tag. Filter by position; tap a row to open the player.
 // Wide windows: teams on the left, players on the right. Follow players by searching right here.
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '../components/Icon';
@@ -23,6 +24,7 @@ import { getWeekProjections, projectedPoints } from '../services/projections';
 import { display, getPositionColor, radius, type Palette } from '../theme';
 
 export default function FollowingScreen() {
+  const pageColumn = usePageColumn();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -336,7 +338,7 @@ export default function FollowingScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, styles.content]}>
       {wide ? (
         <View style={styles.columns}>
           <View style={styles.leftCol}>{teamsSection}</View>

@@ -1,5 +1,6 @@
 // screens/PlayerDetailsScreen.tsx
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useMemo, useState } from "react";
 import PosBadge from '../components/PosBadge';
 import {
@@ -74,6 +75,7 @@ const getRookieSeason = (player: any, stats?: any): number | null => {
 };
 
 export default function PlayerDetailsScreen({ route }: any) {
+  const pageColumn = usePageColumn();
   const { colors: th } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
   // Laptop windows: the player on the left, everything about his season on the right
@@ -2183,7 +2185,7 @@ export default function PlayerDetailsScreen({ route }: any) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, { paddingBottom: 32 }]}>
       {part_header}
       {part_range}
       {part_injury}

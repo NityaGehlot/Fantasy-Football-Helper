@@ -2,6 +2,7 @@
 // The FF Helper browser extension: what it does, download + install, connect it to your account
 // with a one-time code, and the browsers you've linked.
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { TourTarget } from '../components/TourTarget';
@@ -36,6 +37,7 @@ const TROUBLESHOOTING: { q: string; a: string }[] = [
 const labelFor = (u: User) => (u.displayName?.trim() || 'your FF Helper account').slice(0, 60);
 
 export default function ExtensionScreen() {
+  const pageColumn = usePageColumn();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const wide = useWindowDimensions().width >= 900;
@@ -302,7 +304,7 @@ export default function ExtensionScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, styles.content]}>
       <GuideHero
         icon="swap-horizontal"
         title="Grade your Sleeper offers"

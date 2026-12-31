@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { usePageColumn } from '../components/PageColumn';
 import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -46,6 +47,7 @@ const getHeadshotUrl = (player: any) => {
 };
 
 export default function DefenseRosterScreen() {
+  const pageColumn = usePageColumn();
   const { colors: th, isDark } = useTheme();
   const styles = useLooseThemedStyles(makeStyles);
   const navigation = useNavigation<NavProp>();
@@ -106,7 +108,7 @@ export default function DefenseRosterScreen() {
   }, [allPlayersById, team]);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, styles.content]}>
       {/* Team-color banner, like the Team page */}
       <View style={[styles.hero, { backgroundColor: teamColor(team, th.primary) }]}>
         <Text style={[styles.heroCity, { color: readableOn(teamColor(team, th.primary)) }]}>{NFL_TEAM_INFO[team]?.city ?? team}</Text>

@@ -2,6 +2,7 @@
 // One NFL team: record and rank header in the team's color, then Overview (ranked offense /
 // defense / special teams, leaders, fantasy split), Players (usage shares), Games and Depth chart.
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -33,6 +34,7 @@ const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`
 const n0 = (v: unknown) => (typeof v === 'number' ? String(Math.round(v)) : '0');
 
 export default function TeamScreen() {
+  const pageColumn = usePageColumn();
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const team = String(route.params?.team ?? '').toUpperCase();
@@ -85,7 +87,7 @@ export default function TeamScreen() {
   const onBand = textOn(bandColor) === 'dark' ? '#14161c' : '#ffffff';
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <ScrollView style={styles.page} contentContainerStyle={[pageColumn, styles.pageContent]}>
       {/* Header band in the team's own color: the one loud thing on the page. */}
       <View style={[styles.band, { backgroundColor: bandColor }]}>
         <View style={styles.bandInner}>

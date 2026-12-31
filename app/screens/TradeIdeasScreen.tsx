@@ -1,6 +1,7 @@
 // app/screens/TradeIdeasScreen.tsx
 // Trade agent inbox: trade ideas that improve your lineup without hurting your partner's.
 
+import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Pressable, ActivityIndicator, Modal, TextInput, Linking, Platform, Share, useWindowDimensions,
@@ -289,6 +290,7 @@ function Untouchables() {
 }
 
 export default function TradeIdeasScreen() {
+  const pageColumn = usePageColumn();
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const {
@@ -428,7 +430,7 @@ export default function TradeIdeasScreen() {
   );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[pageColumn, styles.content]}>
       <View style={styles.pageHead}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title} numberOfLines={1}>{myTeam.teamName}</Text>
