@@ -1,7 +1,7 @@
 // app/screens/MessagesScreen.tsx
 // League chat, one-to-one chats with teams on FF Helper, and invites for everyone else.
 
-import { VISIBLE_SCROLLBAR, useVisibleScrollbars } from '../components/visibleScrollbar';
+import { VISIBLE_SCROLLBAR } from '../components/visibleScrollbar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { ChatPane } from './ChatScreen';
@@ -42,7 +42,6 @@ export default function MessagesScreen() {
   // Laptop layout (like iMessage or Discord): the open chat on the left, every chat on the right.
   const { width } = useWindowDimensions();
   const split = width >= 1000;
-  useVisibleScrollbars();
   const [openChatId, setOpenChatId] = useState<string | null>(null);
   useEffect(() => setOpenChatId(null), [activeLeagueId]);
   const shownChatId = openChatId ?? (myClaim && activeLeagueId ? leagueChatId(activeLeagueId) : null);

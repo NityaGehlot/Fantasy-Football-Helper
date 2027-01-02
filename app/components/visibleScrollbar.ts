@@ -1,5 +1,5 @@
 // components/visibleScrollbar.ts
-// Web only: some side-by-side panes (Messages) each scroll on their own, but macOS hides
+// Web only: side-by-side panes (Messages, Home, player pages) each scroll on their own, but macOS hides
 // scrollbars until you scroll, so it looks like one page. Panes marked with
 // VISIBLE_SCROLLBAR always show a thin themed scrollbar of their own.
 
@@ -11,7 +11,7 @@ import { scrollbarCss } from '../services/scrollbarCss';
 /** Spread onto a ScrollView: <ScrollView {...VISIBLE_SCROLLBAR} />. */
 export const VISIBLE_SCROLLBAR: any = Platform.OS === 'web' ? { dataSet: { scrollbar: 'visible' } } : {};
 
-/** Adds (and keeps in step with the theme) the stylesheet for VISIBLE_SCROLLBAR panes. */
+/** Adds (and keeps in step with the theme) the stylesheet for VISIBLE_SCROLLBAR panes. Called once, in AppNavigator. */
 export function useVisibleScrollbars(): void {
   const { colors } = useTheme();
   useEffect(() => {

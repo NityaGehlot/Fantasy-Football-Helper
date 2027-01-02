@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { VISIBLE_SCROLLBAR } from '../components/visibleScrollbar';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Ionicons } from '../components/Icon';
 import { getLeagueUsers, getPlayersFromGithub, getRosters, getTrendingPlayers, TrendType } from '../services/sleeperAPI';
@@ -213,7 +214,7 @@ export default function HomeScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.columns}>
-          <ScrollView style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
+          <ScrollView {...VISIBLE_SCROLLBAR} style={styles.mainColumn} contentContainerStyle={styles.columnContent} keyboardShouldPersistTaps="handled">
             {/* Search, alerts about your players, what you follow, then league news. Compare and
                 trending sit in the right column. */}
             <SearchBarAndFilter players={players} onSelect={openPlayer} />
@@ -222,7 +223,7 @@ export default function HomeScreen() {
             <LeagueNewsCarousel />
             <ExtensionPromoCard />
           </ScrollView>
-          <ScrollView style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
+          <ScrollView {...VISIBLE_SCROLLBAR} style={styles.sideColumn} contentContainerStyle={styles.columnContent}>
             {compareCard}
             {trendingSection}
           </ScrollView>

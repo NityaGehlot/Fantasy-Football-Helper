@@ -1,4 +1,5 @@
 // AppNavigator.tsx
+import { useVisibleScrollbars } from './components/visibleScrollbar';
 import { PageColumnContext } from './components/PageColumn';
 import React, { useEffect, useRef, useState } from 'react';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -421,6 +422,8 @@ function TabNavigator() {
  */
 export default function AppNavigator() {
   const { colors, isDark } = useTheme();
+  // Stylesheet for side-by-side panes that show their own scrollbar (see visibleScrollbar).
+  useVisibleScrollbars();
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,

@@ -1,5 +1,6 @@
 // screens/PlayerDetailsScreen.tsx
 
+import { VISIBLE_SCROLLBAR } from '../components/visibleScrollbar';
 import { usePageColumn } from '../components/PageColumn';
 import React, { useEffect, useMemo, useState } from "react";
 import PosBadge from '../components/PosBadge';
@@ -2166,13 +2167,13 @@ export default function PlayerDetailsScreen({ route }: any) {
   if (wide) {
     return (
       <View style={[styles.container, styles.wideRow]}>
-        <ScrollView style={[styles.sideCol, { width: windowWidth < 1300 ? 340 : 400 }]} contentContainerStyle={styles.sideContent}>
+        <ScrollView {...VISIBLE_SCROLLBAR} style={[styles.sideCol, { width: windowWidth < 1300 ? 340 : 400 }]} contentContainerStyle={styles.sideContent}>
           {part_header}
           {part_week}
           {part_season}
           {part_def}
         </ScrollView>
-        <ScrollView style={styles.mainCol} contentContainerStyle={styles.mainContent}>
+        <ScrollView {...VISIBLE_SCROLLBAR} style={styles.mainCol} contentContainerStyle={styles.mainContent}>
           <View style={styles.pairRow}>
             <View style={styles.pairCol}>{part_range}</View>
             <View style={styles.pairCol}>{part_injury}{part_compare}</View>
